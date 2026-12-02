@@ -100,7 +100,9 @@ function onMessage(m) {
 }
 
 function send(msg) {
-  if (authed && ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
+  if (!(authed && ws && ws.readyState === 1)) return false;
+  ws.send(JSON.stringify(msg));
+  return true;
 }
 
 document.addEventListener("visibilitychange", () => {

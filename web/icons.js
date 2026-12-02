@@ -27,12 +27,14 @@ export const ICONS = {
   fallback: '<rect x="4" y="4" width="16" height="16" rx="4"/>',
 };
 
+export const iconMarkup = (name) => (Object.hasOwn(ICONS, name) ? ICONS[name] : ICONS.fallback);
+
 export function iconSvg(name, cls = "") {
   const ns = "http://www.w3.org/2000/svg";
   const s = document.createElementNS(ns, "svg");
   s.setAttribute("viewBox", "0 0 24 24");
   s.setAttribute("aria-hidden", "true");
   if (cls) s.setAttribute("class", cls);
-  s.innerHTML = ICONS[name] || ICONS.fallback; // static markup from this file only
+  s.innerHTML = iconMarkup(name); // static markup from this file only
   return s;
 }
