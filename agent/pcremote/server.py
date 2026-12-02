@@ -10,10 +10,13 @@ from aiohttp import WSMsgType, web
 from . import protocol
 from .auth import PairResult
 from .curve import MotionCurve
+from .macros import MacroError, is_protected, public_view
+from .runner import Busy
 
 log = logging.getLogger("pcremote")
 AUTH_TIMEOUT = 10.0
 MAX_MSG = 64 * 1024
+MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps"})
 HEARTBEAT = 15.0  # pings; closes the socket when pongs stop, so release_all runs after a silent drop
 
 
@@ -84,7 +87,10 @@ def _dispatch(backend, cmd, curve):
         backend.media(a["action"])
 
 
-def make_app(cfg, backend, store, pairing, web_dir: Path) -> web.Application:
+def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None) -> web.Application:
+    tasks: set = set()  # strong refs to running macro tasks
+    launcher = launcher or getattr(runner, "launcher", None)
+
     async def ws_handler(request):
         origin = request.headers.get("Origin")
         if origin is not None and urlsplit(origin).netloc != request.host:
@@ -125,6 +131,8 @@ def make_app(cfg, backend, store, pairing, web_dir: Path) -> web.Application:
         if kind == "devices":
             await ws.send_json({"t": "devices", "list": [
                 {"name": d.name, "added": d.added} for d in store.list()]})
+        elif kind in MACRO_KINDS and macros is not None and runner is not None:
+            await _macro(ws, kind, m)
         elif kind == "settings":
             g, a = _clamp(m.get("gain"), 0.1, 5.0), _clamp(m.get("accel"), 0.0, 0.5)
             if g is not None:
@@ -136,10 +144,73 @@ def make_app(cfg, backend, store, pairing, web_dir: Path) -> web.Application:
             if cmd:
                 _dispatch(backend, cmd, curve)
 
+    async def _macro(ws, kind, m):
+        if kind == "macros":
+            await ws.send_json({"t": "macros", **public_view(macros.load())})
+        elif kind == "apps":
+            apps = await asyncio.get_running_loop().run_in_executor(None, launcher.list_apps)
+            await ws.send_json({"t": "apps", "list": [{"id": a["id"], "name": a["name"]} for a in apps]})
+        elif kind == "macro_save":
+            await ws.send_json(_save(m.get("pages"), m.get("rev")))
+        else:
+            await _run(ws, m)
+
+    def _save(pages, rev):
+        if not isinstance(pages, list) or not isinstance(rev, str):
+            return {"t": "macro_err", "reason": "invalid"}
+        try:
+            return {"t": "macros", **public_view(macros.save(pages, rev))}
+        except MacroError as e:  # reason only: details may sit near command text
+            err = {"t": "macro_err", "reason": e.reason}
+            if e.reason == "stale":
+                err["current"] = {"t": "macros", **public_view(macros.load())}
+            return err
+        except Exception:
+            log.debug("macro_save failed", exc_info=True)
+            return {"t": "macro_err", "reason": "invalid"}
+
+    async def _run(ws, m):
+        bid = m.get("id")
+        button = macros.button(bid) if isinstance(bid, str) else None
+        if button is None:
+            await ws.send_json({"t": "macro_err", "reason": "not_found"})
+        elif is_protected(button) and m.get("confirm") is not True:
+            await ws.send_json({"t": "macro_err", "reason": "confirm_required"})
+        elif runner.running is not None:
+            await ws.send_json({"t": "macro_err", "reason": "busy", "running": runner.running})
+        else:
+            task = asyncio.create_task(_run_task(ws, button))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+
+    async def _run_task(ws, button):
+        try:
+            try:
+                r = await runner.run(button)
+                out = {"t": "macro_done", "id": button["id"], "ok": r.ok, "step": r.step, "error": r.error}
+            except Busy as e:
+                out = {"t": "macro_err", "reason": "busy", "running": e.running}
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.debug("macro failed", exc_info=True)
+                out = {"t": "macro_done", "id": button["id"], "ok": False, "step": None, "error": "error"}
+            await ws.send_json(out)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # phone went away
+            pass
+
+    async def _cancel_tasks(app):
+        for t in list(tasks):
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
     async def index(request):
         return web.FileResponse(web_dir / "index.html")
 
     app = web.Application()
+    app.on_shutdown.append(_cancel_tasks)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)
     app.router.add_static("/", web_dir, follow_symlinks=False)

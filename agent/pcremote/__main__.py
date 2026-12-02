@@ -9,6 +9,9 @@ from aiohttp import web
 from . import autostart, netinfo
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
+from .launcher import Launcher
+from .macros import MacroStore
+from .runner import MacroRunner
 from .server import make_app
 from .winput import WinputBackend
 
@@ -33,7 +36,11 @@ async def watch_pin(pairing, out=print, interval: float = 1.0) -> None:
 
 
 async def _serve(cfg, store, pairing) -> int:
-    app = make_app(cfg, WinputBackend(fullscreen_key=cfg.fullscreen_key), store, pairing, WEB_DIR)
+    backend, launcher = WinputBackend(fullscreen_key=cfg.fullscreen_key), Launcher()
+    macros = MacroStore(appdata_dir() / "macros.json")
+    if warning := macros.load().warning:
+        print(f"Macros: {warning}", flush=True)
+    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher)
     runner = web.AppRunner(app)
     await runner.setup()
     try:
