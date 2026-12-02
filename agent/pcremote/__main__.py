@@ -38,7 +38,11 @@ async def watch_pin(pairing, out=print, interval: float = 1.0) -> None:
 async def _serve(cfg, store, pairing) -> int:
     backend, launcher = WinputBackend(fullscreen_key=cfg.fullscreen_key), Launcher()
     macros = MacroStore(appdata_dir() / "macros.json")
-    if warning := macros.load().warning:
+    try:
+        warning = macros.load().warning
+    except Exception as e:  # a bad macros file must never stop the agent
+        warning = f"could not load macros ({type(e).__name__})"
+    if warning:
         print(f"Macros: {warning}", flush=True)
     app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher)
     runner = web.AppRunner(app)

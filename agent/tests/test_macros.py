@@ -345,3 +345,44 @@ def test_key_names_match_web_list():
     web = json.loads(out)
     assert len(web) == len(set(web)) == len(KEY_NAMES)
     assert set(web) == set(KEY_NAMES)
+
+
+def _deny(*a, **k):
+    raise PermissionError("denied")
+
+
+def test_load_survives_write_back_failure_as_readonly(store, path, monkeypatch):
+    b = btn()
+    del b["id"]
+    write(path, [page(b)])
+    monkeypatch.setattr("pcremote.macros.os.replace", _deny)
+    cur = store.load()
+    assert cur.readonly and "could not write" in cur.warning
+    assert not list(path.parent.glob("*.tmp"))
+
+
+def test_load_survives_quarantine_and_seed_failure(store, path, monkeypatch):
+    path.write_text("{not json", encoding="utf-8")
+    monkeypatch.setattr("pcremote.macros.os.replace", _deny)
+    cur = store.load()
+    assert cur.readonly and cur.warning and cur.pages
+    assert not list(path.parent.glob("*.tmp"))
+
+
+def test_load_deeply_nested_json_is_quarantined_not_crash(store, path):
+    path.write_text("[" * 100000, encoding="utf-8")
+    assert store.load().warning
+
+
+def test_save_write_failure_is_write_failed(store, monkeypatch):
+    cur = store.load()
+    monkeypatch.setattr("pcremote.macros.os.replace", _deny)
+    with pytest.raises(MacroError) as e:
+        store.save(cur.pages, cur.rev)
+    assert e.value.reason == "write_failed"
+    assert not list(store.path.parent.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("u", [" https://x", "ht\ttps://x", "https://x y", "https://x\n", "https://x\x7f"])
+def test_url_with_control_or_space_is_invalid(u):
+    assert validate_pages([page(btn(steps=[{"url": u}]))], False)

@@ -7,8 +7,8 @@ import secrets
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlparse
 
+from .launcher import url_ok
 from .protocol import KEY_NAMES, MEDIA, MODS
 
 MAX_PAGES, MAX_BUTTONS, MAX_STEPS, MAX_LABEL, MAX_TEXT = 8, 60, 12, 24, 300
@@ -89,11 +89,7 @@ def _step_errors(s, allow_protected: bool) -> tuple[list[str], int]:
             return ["bad wait"], 0
         return [], v
     elif k == "url":
-        try:
-            u = urlparse(v) if isinstance(v, str) and len(v) <= 2048 else None
-        except ValueError:
-            u = None
-        if not u or u.scheme not in ("http", "https") or not u.netloc:
+        if not (isinstance(v, str) and len(v) <= 2048 and url_ok(v)):
             return ["bad url"], 0
     elif k == "app":
         if not isinstance(v, str) or not _APP_ID.fullmatch(v):
@@ -198,12 +194,21 @@ class MacroStore:
         pages = data["pages"]
         raw = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_bytes(raw)
-        os.replace(tmp, self.path)
+        try:
+            tmp.write_bytes(raw)
+            os.replace(tmp, self.path)
+        except OSError:
+            tmp.unlink(missing_ok=True)
+            raise
         return Loaded(pages, _rev(raw), False, None)
 
     def _seed(self, warning: str | None = None) -> Loaded:
-        loaded = self._dump({"version": 1, "pages": copy.deepcopy(SEED_PAGES)})
+        data = {"version": 1, "pages": copy.deepcopy(SEED_PAGES)}
+        try:
+            loaded = self._dump(data)
+        except OSError:  # cannot write: serve the defaults from memory, read-only
+            raw = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
+            return Loaded(data["pages"], _rev(raw), True, (warning + "; " if warning else "") + "could not write macros.json")
         loaded.warning = warning
         return loaded
 
@@ -228,16 +233,21 @@ class MacroStore:
             raw = self.path.read_bytes()
         except FileNotFoundError:
             return self._seed()
+        except OSError:
+            return self._seed("could not read macros.json")
         try:
             data = json.loads(raw.decode("utf-8-sig"))
             pages = data["pages"]
             if data.get("version") != 1 or not isinstance(pages, list) or not all(
                     isinstance(p, dict) and isinstance(p.get("buttons"), list) for p in pages):
                 raise ValueError
-        except (ValueError, KeyError, TypeError, AttributeError):
-            name = self._quarantine()
+            fixed = copy.deepcopy(pages)  # hand-written ids are optional: assign missing ones and persist
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            try:
+                name = self._quarantine()
+            except OSError:
+                return self._seed("macros.json is unreadable and could not be renamed")
             return self._seed(f"macros.json was unreadable; renamed to {name} and reset to the defaults")
-        fixed = copy.deepcopy(pages)  # hand-written ids are optional: assign missing ones and persist
         used = {x["id"] for p in fixed for x in [p, *p["buttons"]]
                 if isinstance(x, dict) and isinstance(x.get("id"), str) and x["id"]}
         changed = False
@@ -250,7 +260,11 @@ class MacroStore:
             g, nb, other = self._evaluate(fixed)
             if not nb and not other:
                 data["pages"] = fixed
-                return self._dump(data)
+                try:
+                    return self._dump(data)
+                except OSError:
+                    g, _, _ = self._evaluate(pages)
+                    return Loaded(g, _rev(raw), True, "could not write macros.json")
         good, bad, other = self._evaluate(pages)
         if not bad and not other:
             return Loaded(pages, _rev(raw), False, None)
@@ -294,8 +308,11 @@ class MacroStore:
         for p in merged:
             p.setdefault("id", fresh())
             p["buttons"] = [_normalize({**b, "id": b["id"] if "id" in b else fresh()}) for b in p["buttons"]]
-        return self._dump({"version": 1, "pages": [
-            {"id": p["id"], "name": p["name"], "buttons": p["buttons"]} for p in merged]})
+        try:
+            return self._dump({"version": 1, "pages": [
+                {"id": p["id"], "name": p["name"], "buttons": p["buttons"]} for p in merged]})
+        except OSError:
+            raise MacroError("write_failed", "could not write macros.json") from None
 
 
 def public_view(loaded: Loaded) -> dict:

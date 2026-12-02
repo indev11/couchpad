@@ -12,7 +12,7 @@ export function errorText(error) {
 }
 
 const LONG_PRESS_MS = 500, MOVE_PX = 8;
-const SAVE_ERRORS = { stale: "Macros changed on the PC; your edit was not saved", invalid: "Could not save", readonly: "Macros file needs fixing on the PC" };
+const SAVE_ERRORS = { stale: "Macros changed on the PC; your edit was not saved", invalid: "Could not save", readonly: "Macros file needs fixing on the PC", write_failed: "Could not write macros.json on the PC", error: "Something went wrong on the PC" };
 
 export function initMacros({ send, root }) {
   const toastEl = document.getElementById("toast");
@@ -249,6 +249,11 @@ export function initMacros({ send, root }) {
       } else if (m.t === "macro_err" && inflight && Object.hasOwn(SAVE_ERRORS, m.reason)) {
         const { ui } = inflight;
         inflight = null;
+        if (m.reason === "stale") { // draft is dropped; the reload below shows the fresh grid
+          if (m.current) applyReply(m.current);
+          closeEditor(); closeDialog(); toast(SAVE_ERRORS.stale);
+          return;
+        }
         if (m.current) applyReply(m.current); // same path as a `macros` reply
         else if (m.reason === "readonly") { readonly = true; render(); send({ t: "macros" }); }
         ui.setError(SAVE_ERRORS[m.reason]);
@@ -258,7 +263,7 @@ export function initMacros({ send, root }) {
         if (m.reason === "confirm_required") { const b = findButton(lastId); if (b) openSheet(b); }
         else if (m.reason === "busy") toast("Another macro is running");
         else if (m.reason === "not_found") { toast("Button no longer exists"); send({ t: "macros" }); }
-        else toast({ stale: "Macros changed, reloaded", readonly: "Macros are read-only" }[m.reason] || "Could not run");
+        else toast({ stale: "Macros changed, reloaded", readonly: "Macros are read-only", error: "Something went wrong on the PC" }[m.reason] || "Could not run");
         render();
       }
     },

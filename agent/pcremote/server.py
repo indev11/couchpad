@@ -146,6 +146,13 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
 
     # ponytail: macros.load/save/button do sync file IO on the event loop; tiny file, so fine. Move to an executor if it ever grows.
     async def _macro(ws, kind, m):
+        try:
+            await _macro_inner(ws, kind, m)
+        except Exception:  # every request gets an answer
+            log.debug("macro request failed", exc_info=True)
+            await ws.send_json({"t": "macro_err", "reason": "error"})
+
+    async def _macro_inner(ws, kind, m):
         if kind == "macros":
             await ws.send_json({"t": "macros", **public_view(macros.load())})
         elif kind == "apps":

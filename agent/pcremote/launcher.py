@@ -9,6 +9,17 @@ MAX_APPS = 500
 DEFAULT_TIMEOUT, MAX_TIMEOUT = 30, 300
 
 
+def url_ok(url) -> bool:
+    """http(s) with a host and no whitespace/control characters (startfile would act on the raw string)."""
+    if not isinstance(url, str) or any(ord(c) <= 0x20 or ord(c) == 0x7F for c in url):
+        return False
+    try:
+        u = urlparse(url)
+    except ValueError:
+        return False
+    return u.scheme in ("http", "https") and bool(u.netloc)
+
+
 class AppNotFound(Exception):
     pass
 
@@ -23,8 +34,7 @@ class Launcher:
         self.roots = _default_roots() if start_menu_roots is None else [Path(r) for r in start_menu_roots]
 
     def open_url(self, url: str) -> None:
-        u = urlparse(url)
-        if u.scheme not in ("http", "https") or not u.netloc:
+        if not url_ok(url):
             raise ValueError("invalid url")
         os.startfile(url)
 
@@ -69,7 +79,8 @@ class Launcher:
 def _kill_tree(proc) -> None:
     if sys.platform == "win32":
         try:  # /T also kills children
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, timeout=10)
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.SubprocessError):
             pass
     proc.kill()

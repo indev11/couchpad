@@ -225,3 +225,18 @@ async def test_runner_exception_gives_done_error_and_clears_running(aiohttp_clie
     r = await rpc(ws, {"t": "macro_run", "id": "b-mute"})
     assert r == {"t": "macro_done", "id": "b-mute", "ok": False, "step": None, "error": "error"}
     assert await rpc(ws, {"t": "apps"}) == APPS
+
+
+async def test_macro_handler_exception_still_replies_error(client, mx, monkeypatch):
+    ws, _ = await pair(client, mx)
+    monkeypatch.setattr(mx["macros"], "load", lambda: 1 / 0)
+    r = await rpc(ws, {"t": "macros"})
+    assert r == {"t": "macro_err", "reason": "error"}
+
+
+async def test_save_write_failure_reason(client, mx, monkeypatch):
+    ws, _ = await pair(client, mx)
+    cur = await rpc(ws, {"t": "macros"})
+    monkeypatch.setattr("pcremote.macros.os.replace", lambda *a: (_ for _ in ()).throw(PermissionError()))
+    r = await rpc(ws, {"t": "macro_save", "pages": cur["pages"], "rev": cur["rev"]})
+    assert r["reason"] == "write_failed"

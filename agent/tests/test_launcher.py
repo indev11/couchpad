@@ -109,3 +109,22 @@ def test_open_app_deleted_shortcut_is_app_not_found(tmp_path, monkeypatch):
     ln = Launcher([make_root(tmp_path)])
     with pytest.raises(AppNotFound):
         ln.open_app(ln.list_apps()[0]["id"])
+
+
+@pytest.mark.parametrize("u", [" https://x", "ht\ttps://x", "https://x y", "https://x\r\n"])
+def test_open_url_rejects_whitespace_and_controls(started, u):
+    with pytest.raises(ValueError):
+        Launcher([]).open_url(u)
+    assert not started
+
+
+def test_taskkill_has_no_window(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(L.sys, "platform", "win32")
+    monkeypatch.setattr(L.subprocess, "run", lambda *a, **k: seen.update(k))
+    class P:
+        pid = 1
+        def kill(self): pass
+        def wait(self): pass
+    L._kill_tree(P())
+    assert seen.get("creationflags") == getattr(L.subprocess, "CREATE_NO_WINDOW", 0) != 0
