@@ -16,13 +16,17 @@ cd agent
 ..\.venv\Scripts\python -m pcremote
 ```
 
-It prints the address to open on the phone and a 6-digit pairing PIN (a new one is printed whenever it changes).
+It prints the address to open on the phone and a 6-digit pairing PIN (a new one is printed whenever it changes), followed by a QR code for the same address with the PIN attached.
 
 ## First-time pairing (iPhone)
 
 1. Phone and PC on the same Wi-Fi. Open the printed `http://<ip>:<port>` in Safari. Use the IP: `pcname.local` may not resolve on every network.
 2. Share button, then Add to Home Screen.
 3. Launch the app FROM THE HOME-SCREEN ICON and enter the PIN there. Home-screen apps have storage separate from Safari, so pairing in Safari first would leave a useless duplicate device.
+
+**Pair with the QR code:** scan the console QR with the iPhone Camera app. It opens in Safari and pairs automatically. The PIN travels in the URL fragment (`#pin=...`), which the browser never sends to the server. If the console cannot draw the QR (some old code pages), the address and PIN lines above still work.
+
+Safari and the home-screen app have separate storage on iOS. After Add to Home Screen, the installed icon needs the PIN once more (type it from the console). Pairing in Safari alone does not carry over.
 
 The phone stays paired afterwards (devices show as "iPhone" or "phone"). Re-pairing needs the current PIN from the PC console; the autostart window shows it.
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import autostart, netinfo
+from . import autostart, netinfo, qr
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
 from .launcher import Launcher
@@ -25,7 +25,7 @@ def pairing_event_printer(out=print):
     return lambda kind: out(msgs[kind])
 
 
-async def watch_pin(pairing, out=print, interval: float = 1.0) -> None:
+async def watch_pin(pairing, out=print, interval: float = 1.0, show_qr=None) -> None:
     last = pairing.pin
     while True:
         await asyncio.sleep(interval)
@@ -33,6 +33,8 @@ async def watch_pin(pairing, out=print, interval: float = 1.0) -> None:
         if pin != last:
             last = pin
             out(f"Pairing PIN: {pin}")
+            if show_qr:
+                show_qr(pin)
 
 
 async def _serve(cfg, store, pairing) -> int:
@@ -60,10 +62,15 @@ async def _serve(cfg, store, pairing) -> int:
     print(f"Open on phone: http://{netinfo.lan_ip()}:{cfg.port}  "
           f"(or http://{netinfo.hostname()}.local:{cfg.port})")
     print(f"Pairing PIN: {pairing.pin}", flush=True)
+    ip = netinfo.lan_ip()
+
+    def show_qr(pin):
+        qr.print_qr(qr.pairing_url(ip, cfg.port, pin), lambda s: print(s, flush=True))
+    show_qr(pairing.pin)
     if not netinfo.ensure_firewall_rule(cfg.port):
         print("Phone can't connect? Allow it through the firewall (run as Administrator):\n  "
               + netinfo.firewall_hint(cfg.port), flush=True)
-    watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True)))
+    watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr))
     try:
         await asyncio.Event().wait()
     finally:
