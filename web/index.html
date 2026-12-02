@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="PC Remote">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>PC Remote</title>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM17 5v14M21 5v14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M12 6L4 12l8 6zM21 6l-8 6 8 6z"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M12 6l8 6-8 6zM3 6l8 6-8 6z"/></symbol>
+    <symbol id="i-vdn" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h4"/></symbol>
+    <symbol id="i-vup" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 12h5M18.5 9.5v5"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l5 6M21 9l-5 6"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 15h16"/></symbol>
+    <symbol id="i-media" viewBox="0 0 24 24"><path d="M9 18V6l10 6z"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01"/></symbol>
+  </defs>
+</svg>
+
+<header id="bar">
+  <span id="dot" class="dot amber"></span>
+  <span id="status">Reconnecting</span>
+</header>
+
+<main>
+  <section id="tab-trackpad" class="tab">
+    <div id="pad" aria-label="Trackpad"></div>
+    <div class="row media" id="mini">
+      <button data-media="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
+      <button data-media="play_pause" aria-label="Play or pause"><svg><use href="#i-play"/></svg></button>
+      <button data-media="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+      <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
+      <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
+    </div>
+  </section>
+
+  <section id="tab-media" class="tab" hidden>
+    <div class="grid media">
+      <button data-media="seek_back" aria-label="Seek back"><svg><use href="#i-back"/></svg></button>
+      <button data-media="play_pause" aria-label="Play or pause"><svg><use href="#i-play"/></svg></button>
+      <button data-media="seek_fwd" aria-label="Seek forward"><svg><use href="#i-fwd"/></svg></button>
+      <button data-media="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
+      <button data-media="stop" aria-label="Stop"><svg><use href="#i-stop"/></svg></button>
+      <button data-media="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+      <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
+      <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
+      <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
+      <button data-media="fullscreen" class="wide" aria-label="Fullscreen"><svg><use href="#i-full"/></svg></button>
+    </div>
+  </section>
+
+  <section id="tab-keys" class="tab" hidden>
+    <input id="txt" type="text" placeholder="Type here" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Text to send">
+    <div class="keyrow" id="keyrow">
+      <button data-key="esc">esc</button>
+      <button data-key="tab">tab</button>
+      <button data-key="enter">enter</button>
+      <button data-key="backspace">bksp</button>
+      <button data-key="win">win</button>
+      <button data-key="tab" data-mods="alt">alt+tab</button>
+      <button data-key="left" aria-label="Left">&larr;</button>
+      <button data-key="up" aria-label="Up">&uarr;</button>
+      <button data-key="down" aria-label="Down">&darr;</button>
+      <button data-key="right" aria-label="Right">&rarr;</button>
+    </div>
+  </section>
+
+  <section id="tab-more" class="tab scroll" hidden>
+    <label class="slider">Sensitivity <output id="gain-out"></output>
+      <input id="gain" type="range" min="0.5" max="3" step="0.1">
+    </label>
+    <label class="slider">Acceleration <output id="accel-out"></output>
+      <input id="accel" type="range" min="0" max="0.2" step="0.01">
+    </label>
+    <h2>Paired devices</h2>
+    <ul id="devices"><li class="muted">None</li></ul>
+  </section>
+</main>
+
+<nav id="tabs">
+  <button data-tab="trackpad" aria-selected="true"><svg><use href="#i-pad"/></svg><span>Trackpad</span></button>
+  <button data-tab="media" aria-selected="false"><svg><use href="#i-media"/></svg><span>Media</span></button>
+  <button data-tab="keys" aria-selected="false"><svg><use href="#i-keys"/></svg><span>Keys</span></button>
+  <button data-tab="more" aria-selected="false"><svg><use href="#i-more"/></svg><span>More</span></button>
+</nav>
+
+<div id="pair" hidden>
+  <form id="pair-form">
+    <h1>Pair this phone</h1>
+    <p class="muted">Enter the 6-digit PIN shown on the PC.</p>
+    <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="PIN">
+    <p id="pair-err" role="alert"></p>
+    <button id="pair-go" type="submit" disabled>Pair</button>
+  </form>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
