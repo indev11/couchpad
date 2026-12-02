@@ -90,21 +90,26 @@ class PairingState:
         self._lockout = lockout_seconds
         self._fails = 0
         self._locked_until: float | None = None
-        self.pin = _new_pin()
+        self._pin = _new_pin()
+
+    @property
+    def pin(self) -> str:
+        self._unlock_if_expired()
+        return self._pin
 
     def _unlock_if_expired(self) -> None:
         if self._locked_until is not None and self._clock() >= self._locked_until:
             self._locked_until = None
             self._fails = 0
-            self.pin = _new_pin()
+            self._pin = _new_pin()
 
     def try_pin(self, candidate: str) -> PairResult:
         self._unlock_if_expired()
         if self._locked_until is not None:
             return PairResult.LOCKED
-        if isinstance(candidate, str) and hmac.compare_digest(candidate.encode(), self.pin.encode()):
+        if isinstance(candidate, str) and hmac.compare_digest(candidate.encode(), self._pin.encode()):
             self._fails = 0
-            self.pin = _new_pin()
+            self._pin = _new_pin()
             return PairResult.OK
         self._fails += 1
         if self._fails >= self._max:

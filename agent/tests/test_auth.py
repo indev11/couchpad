@@ -46,23 +46,27 @@ def test_pin_is_six_digits():
     assert len(pin) == 6 and pin.isdigit()
 
 
-def test_correct_pin_ok_and_rotates():
+def _pins(monkeypatch, *pins):
+    it = iter(pins)
+    monkeypatch.setattr("pcremote.auth._new_pin", lambda: next(it))
+
+
+def test_correct_pin_ok_and_rotates(monkeypatch):
+    _pins(monkeypatch, "111111", "222222")
     st = PairingState()
-    old = st.pin
-    assert st.try_pin(old) is PairResult.OK
-    st.pin = "000000" if old != "000000" else "111111"  # avoid 1e-6 collision with old
-    assert st.try_pin(old) is PairResult.WRONG
+    assert st.try_pin("111111") is PairResult.OK
+    assert st.pin == "222222"
+    assert st.try_pin("111111") is PairResult.WRONG
 
 
-def test_lockout_after_five_wrong():
+def test_lockout_after_five_wrong(monkeypatch):
+    _pins(monkeypatch, "111111", "222222", "333333")
     c = Clock()
     st = PairingState(clock=c)
-    old = st.pin
-    bad = "000000" if old != "000000" else "111111"
     for _ in range(5):
-        assert st.try_pin(bad) is PairResult.WRONG
-    assert st.try_pin(old) is PairResult.LOCKED
+        assert st.try_pin("000000") is PairResult.WRONG
+    assert st.try_pin("111111") is PairResult.LOCKED
     c.t = 61
-    st.pin = "123456" if old != "123456" else "654321"  # avoid 1e-6 collision with old
-    assert st.try_pin(old) is PairResult.WRONG
-    assert st.try_pin(st.pin) is PairResult.OK
+    assert st.pin == "222222"
+    assert st.try_pin("111111") is PairResult.WRONG
+    assert st.try_pin("222222") is PairResult.OK
