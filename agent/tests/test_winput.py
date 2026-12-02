@@ -26,3 +26,7 @@ def test_media_actions_all_mapped():
     for a in protocol.MEDIA:
         assert a in MEDIA_VK or a in ("seek_fwd", "seek_back", "fullscreen")
     assert WinputBackend(fullscreen_key="f")  # constructs without injecting
+
+
+def test_comma_period_have_vk():
+    assert KEY_VK["comma"] == 0xBC and KEY_VK["period"] == 0xBE

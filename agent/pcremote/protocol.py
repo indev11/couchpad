@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 KEY_NAMES = frozenset(
     ["esc", "tab", "enter", "backspace", "delete", "space", "up", "down", "left",
-     "right", "home", "end", "pgup", "pgdn", "win"]
+     "right", "home", "end", "pgup", "pgdn", "win", "comma", "period"]
     + [f"f{i}" for i in range(1, 13)]
     + list(string.ascii_lowercase + string.digits)
 )

@@ -39,3 +39,9 @@ def test_invalid():
     assert parse(j(t="text", s="x" * 501)) is None
     assert parse(j(t="media", action="explode")) is None
     assert parse(j(t="move", dx="a", dy=0)) is None
+
+
+def test_parse_accepts_comma_and_period_keys():
+    for k in ("comma", "period"):
+        assert parse(json.dumps({"t": "key", "key": k})) is not None
+    assert parse(json.dumps({"t": "key", "key": "semicolon"})) is None

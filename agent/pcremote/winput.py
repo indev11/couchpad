@@ -16,6 +16,7 @@ KEY_VK = {
     "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28,
     "home": 0x24, "end": 0x23, "pgup": 0x21, "pgdn": 0x22,
     "ctrl": 0x11, "alt": 0x12, "shift": 0x10, "win": 0x5B,
+    "comma": 0xBC, "period": 0xBE,
 }
 KEY_VK.update({f"f{i}": 0x6F + i for i in range(1, 13)})
 KEY_VK.update({c: ord(c.upper()) for c in string.ascii_lowercase + string.digits})
