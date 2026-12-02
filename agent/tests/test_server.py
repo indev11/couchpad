@@ -76,7 +76,7 @@ async def test_hello_with_token_ok(client, env):
     _, tok = await pair(client, env)
     ws = await client.ws_connect("/ws")
     await ws.send_json({"t": "hello", "token": tok})
-    assert await ws.receive_json() == {"t": "ok", "token": tok}
+    assert await ws.receive_json() == {"t": "ok", "token": tok, "gain": Config().gain, "accel": Config().accel}
 
 
 async def test_hello_bad_token_err(client, env):
@@ -142,12 +142,12 @@ async def test_button_held_is_released_on_disconnect(client, env):
     assert ("release_all",) in env["backend"].calls
 
 
-async def test_release_all_on_auth_failure(client, env):
+async def test_no_release_all_for_unauthenticated_socket(client, env):
     ws = await client.ws_connect("/ws")
     await ws.send_json({"t": "hello", "token": "bad"})
     await closed(ws)
     await asyncio.sleep(0.1)
-    assert ("release_all",) in env["backend"].calls
+    assert ("release_all",) not in env["backend"].calls
 
 
 async def test_garbage_messages_do_not_close_socket(client, env):
@@ -208,7 +208,7 @@ async def test_auth_timeout(client, env, monkeypatch):
     ws = await client.ws_connect("/ws")
     assert await closed(ws)
     await asyncio.sleep(0.1)
-    assert ("release_all",) in env["backend"].calls
+    assert ("release_all",) not in env["backend"].calls
 
 
 async def test_oversized_message_closes(client, env):
@@ -244,3 +244,59 @@ async def test_silent_peer_is_dropped_and_released(aiohttp_client, env, monkeypa
     await ws.send_json({"t": "button", "button": "left", "state": "down"})
     await asyncio.sleep(1.0)
     assert ("release_all",) in env["backend"].calls
+
+
+async def test_ok_replies_carry_cfg_gain_and_accel(aiohttp_client, env):
+    cfg = Config(gain=2.5, accel=0.1)
+    c = await aiohttp_client(make_app(cfg, env["backend"], env["store"], env["pairing"], env["web"]))
+    ws = await c.ws_connect("/ws")
+    await ws.send_json({"t": "pair", "pin": env["pairing"].pin, "name": "p"})
+    r = await ws.receive_json()
+    assert (r["gain"], r["accel"]) == (2.5, 0.1)
+    ws2 = await c.ws_connect("/ws")
+    await ws2.send_json({"t": "hello", "token": r["token"]})
+    r2 = await ws2.receive_json()
+    assert (r2["gain"], r2["accel"]) == (2.5, 0.1)
+
+
+async def test_cfg_gain_applies_without_settings_message(aiohttp_client, env):
+    cfg = Config(gain=2.0, accel=0.0)
+    c = await aiohttp_client(make_app(cfg, env["backend"], env["store"], env["pairing"], env["web"]))
+    ws, _ = await pair(c, env)
+    await ws.send_json({"t": "move", "dx": 10, "dy": 0})
+    await asyncio.sleep(0.2)
+    assert ("move_by", 20, 0) in env["backend"].calls
+
+
+async def test_pairing_disabled_reply_then_close(aiohttp_client, env):
+    env["pairing"] = PairingState(clock=lambda: 0.0, max_total_failures=2, max_failures=1, lockout_seconds=0)
+    c = await aiohttp_client(make_app(Config(), env["backend"], env["store"], env["pairing"], env["web"]))
+    for _ in range(2):
+        ws = await c.ws_connect("/ws")
+        await ws.send_json({"t": "pair", "pin": "x", "name": "a"})
+        await ws.receive_json()
+    ws = await c.ws_connect("/ws")
+    await ws.send_json({"t": "pair", "pin": env["pairing"]._pin, "name": "a"})  # even the right PIN
+    assert await ws.receive_json() == {"t": "err", "reason": "pairing_disabled"}
+    assert await closed(ws)
+
+
+async def test_cross_origin_ws_rejected_403(client, env):
+    import aiohttp
+    with pytest.raises(aiohttp.WSServerHandshakeError) as e:
+        await client.ws_connect("/ws", headers={"Origin": "http://evil.example"})
+    assert e.value.status == 403
+
+
+async def test_same_origin_ws_allowed(client, env):
+    host = f"{client.host}:{client.port}"
+    ws = await client.ws_connect("/ws", headers={"Origin": f"http://{host}"})
+    await ws.send_json({"t": "pair", "pin": env["pairing"].pin, "name": "p"})
+    assert (await ws.receive_json())["t"] == "ok"
+
+
+async def test_garbage_origin_rejected(client):
+    import aiohttp
+    with pytest.raises(aiohttp.WSServerHandshakeError) as e:
+        await client.ws_connect("/ws", headers={"Origin": "null"})
+    assert e.value.status == 403

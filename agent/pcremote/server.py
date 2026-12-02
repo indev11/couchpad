@@ -3,6 +3,8 @@ import json
 import logging
 from pathlib import Path
 
+from urllib.parse import urlsplit
+
 from aiohttp import WSMsgType, web
 
 from . import protocol
@@ -26,7 +28,7 @@ def _clamp(v, lo, hi):
     return max(lo, min(hi, float(v)))
 
 
-async def _auth(ws, store, pairing):
+async def _auth(ws, store, pairing, cfg):
     """Return the token of the authenticated device, or None after sending an error."""
     async def fail(reason):
         await ws.send_json({"t": "err", "reason": reason})
@@ -48,16 +50,16 @@ async def _auth(ws, store, pairing):
     if kind == "hello":
         tok = m.get("token")
         if store.verify(tok):
-            await ws.send_json({"t": "ok", "token": tok})
+            await ws.send_json({"t": "ok", "token": tok, "gain": cfg.gain, "accel": cfg.accel})
             return tok
         await fail("bad_token")
     elif kind == "pair":
         res = pairing.try_pin(m.get("pin"))
         if res is PairResult.OK:
             tok = store.add(_clean_name(m.get("name")))
-            await ws.send_json({"t": "ok", "token": tok})
+            await ws.send_json({"t": "ok", "token": tok, "gain": cfg.gain, "accel": cfg.accel})
             return tok
-        await fail("locked" if res is PairResult.LOCKED else "wrong_pin")
+        await fail({PairResult.LOCKED: "locked", PairResult.DISABLED: "pairing_disabled"}.get(res, "wrong_pin"))
     else:
         await fail("auth_required")
     return None
@@ -84,11 +86,15 @@ def _dispatch(backend, cmd, curve):
 
 def make_app(cfg, backend, store, pairing, web_dir: Path) -> web.Application:
     async def ws_handler(request):
+        origin = request.headers.get("Origin")
+        if origin is not None and urlsplit(origin).netloc != request.host:
+            raise web.HTTPForbidden(text="cross-origin websocket refused")
         ws = web.WebSocketResponse(max_msg_size=MAX_MSG, heartbeat=HEARTBEAT)
         await ws.prepare(request)
         curve = MotionCurve(cfg.gain, cfg.accel)
+        token = None
         try:
-            token = await _auth(ws, store, pairing)
+            token = await _auth(ws, store, pairing, cfg)
             if token is None:
                 return ws
             async for msg in ws:
@@ -102,10 +108,11 @@ def make_app(cfg, backend, store, pairing, web_dir: Path) -> web.Application:
                 except Exception:  # one bad message must never kill the socket
                     log.debug("bad message", exc_info=True)
         finally:
-            try:
-                backend.release_all()
-            except Exception:
-                log.exception("release_all failed")
+            if token is not None:
+                try:
+                    backend.release_all()
+                except Exception:
+                    log.exception("release_all failed")
             await ws.close()
         return ws
 

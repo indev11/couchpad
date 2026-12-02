@@ -16,6 +16,12 @@ WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 IN_USE = {errno.EADDRINUSE, 10048}
 
 
+def pairing_event_printer(out=print):
+    msgs = {"locked": "Pairing locked for 60 s after 5 wrong PINs.",
+            "disabled": "Pairing disabled after repeated wrong PINs; restart PC Remote."}
+    return lambda kind: out(msgs[kind])
+
+
 async def watch_pin(pairing, out=print, interval: float = 1.0) -> None:
     last = pairing.pin
     while True:
@@ -59,7 +65,7 @@ def serve() -> int:
     cfg = load()
     store = DeviceStore(appdata_dir() / "devices.json")
     try:
-        return asyncio.run(_serve(cfg, store, PairingState()))
+        return asyncio.run(_serve(cfg, store, PairingState(on_event=pairing_event_printer(lambda s: print(s, flush=True)))))
     except KeyboardInterrupt:
         return 0
 

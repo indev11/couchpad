@@ -15,7 +15,7 @@ def test_disable_and_status_when_absent(tmp_path):
     assert autostart.is_enabled(tmp_path) is False
 
 
-def test_enable_runs_powershell_with_pythonw_and_agent_dir(tmp_path):
+def test_enable_runs_powershell_minimized_with_python_and_agent_dir(tmp_path):
     seen = {}
 
     def run(cmd, **kw):
@@ -23,7 +23,9 @@ def test_enable_runs_powershell_with_pythonw_and_agent_dir(tmp_path):
 
     autostart.enable(tmp_path, run=run)
     script = seen["cmd"][-1]
-    assert "pythonw" in script.lower() and "-m pcremote" in script
+    assert "pythonw" not in script.lower() and "-m pcremote" in script
+    assert "WindowStyle = 7" in script
+    assert sys.executable in script
     assert str(tmp_path / autostart.LNK_NAME) in script
     assert "WorkingDirectory" in script
 

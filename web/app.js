@@ -71,7 +71,11 @@ function onMessage(m) {
     authed = true;
     $("#pair").hidden = true;
     setStatus("ok");
-    sendSettings();
+    if (hasStoredSettings) sendSettings();
+    else if (typeof m.gain === "number" && typeof m.accel === "number") {
+      settings = { gain: m.gain, accel: m.accel }; // PC config.json values, not saved locally
+      syncSliders();
+    }
     send({ t: "devices" });
   } else if (m.t === "err") {
     if (m.reason === "bad_token" || m.reason === "revoked") {
@@ -79,6 +83,8 @@ function onMessage(m) {
       showPin(m.reason === "revoked" ? "This phone was removed. Pair again." : "");
     } else if (m.reason === "wrong_pin") {
       showPin("Wrong PIN. Try again.");
+    } else if (m.reason === "pairing_disabled") {
+      showPin("Pairing disabled. Restart PC Remote on the PC.");
     } else if (m.reason === "locked") {
       showPin("Too many attempts. Wait about a minute, then try again.");
     }
@@ -92,6 +98,7 @@ function send(msg) {
 }
 
 document.addEventListener("visibilitychange", () => {
+  emit(engine.cancel()); // release a held drag button before the page sleeps or wakes
   if (document.visibilityState !== "visible") return;
   frame = 0; // a rAF scheduled before backgrounding may never fire
   if (needsPin) return; // PIN overlay or pairing in flight: not ours to reconnect
@@ -146,10 +153,11 @@ function emit(msgs) {
 }
 
 const pad = $("#pad");
-const list = (e) => [...e.touches].map((t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
-for (const [type, fn] of [["touchstart", "touchStart"], ["touchmove", "touchMove"], ["touchend", "touchEnd"], ["touchcancel", "touchEnd"]]) {
+const list = (e) => [...e.targetTouches].map((t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
+for (const [type, fn] of [["touchstart", "touchStart"], ["touchmove", "touchMove"], ["touchend", "touchEnd"]]) {
   pad.addEventListener(type, (e) => { e.preventDefault(); emit(engine[fn](list(e), e.timeStamp)); }, { passive: false });
 }
+pad.addEventListener("touchcancel", (e) => { e.preventDefault(); emit(engine.cancel()); }, { passive: false });
 
 // ---------- buttons ----------
 document.addEventListener("click", (e) => {
@@ -186,14 +194,17 @@ txt.addEventListener("keydown", (e) => {
 // ---------- settings ----------
 const defaults = { gain: 1.0, accel: 0.04 };
 let settings = { ...defaults };
+const hasStoredSettings = store.get("pcr.settings") !== null;
+const sliders = {};
+function syncSliders() { for (const k in sliders) sliders[k](); }
 try { settings = { ...defaults, ...JSON.parse(store.get("pcr.settings") || "{}") }; } catch {}
 
 function sendSettings() { send({ t: "settings", gain: settings.gain, accel: settings.accel }); }
 for (const k of ["gain", "accel"]) {
   const el = $("#" + k), out = $(`#${k}-out`);
   const show = () => { out.textContent = Number(el.value).toFixed(k === "gain" ? 1 : 2); };
-  el.value = settings[k];
-  show();
+  sliders[k] = () => { el.value = settings[k]; show(); };
+  sliders[k]();
   el.addEventListener("input", show);
   el.addEventListener("change", () => {
     settings[k] = Number(el.value);

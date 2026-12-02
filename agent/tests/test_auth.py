@@ -70,3 +70,42 @@ def test_lockout_after_five_wrong(monkeypatch):
     assert st.pin == "222222"
     assert st.try_pin("111111") is PairResult.WRONG
     assert st.try_pin("222222") is PairResult.OK
+
+
+def test_total_failure_cap_disables_pairing_forever(monkeypatch):
+    _pins(monkeypatch, *[f"{i:06d}" for i in range(1, 20)])
+    c = Clock()
+    st = PairingState(clock=c, max_failures=2, max_total_failures=4)
+    for _ in range(4):
+        st.try_pin("x")
+        c.t += 100  # lockouts expire
+    assert st.try_pin(st._pin) is PairResult.DISABLED
+    c.t += 10_000
+    assert st.try_pin(st._pin) is PairResult.DISABLED
+
+
+def test_on_event_lock_and_disabled(monkeypatch):
+    ev = []
+    c = Clock()
+    st = PairingState(clock=c, max_failures=2, max_total_failures=4, on_event=ev.append)
+    st.try_pin("x"); assert ev == []
+    st.try_pin("x"); assert ev == ["locked"]
+    c.t += 100
+    st.try_pin("x"); st.try_pin("x")
+    assert ev == ["locked", "disabled"]
+
+
+def test_transient_oserror_keeps_last_good_rows(tmp_path, monkeypatch):
+    from pathlib import Path
+    s = DeviceStore(tmp_path / "devices.json")
+    tok = s.add("phone")
+    assert s.verify(tok)
+    orig = Path.read_text
+
+    def boom(self, *a, **k):
+        raise PermissionError("locked by os.replace")
+    monkeypatch.setattr(Path, "read_text", boom)
+    assert s.verify(tok) is not None
+    monkeypatch.setattr(Path, "read_text", orig)
+    (tmp_path / "devices.json").unlink()
+    assert s.verify(tok) is None  # genuinely missing file means empty

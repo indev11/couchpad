@@ -93,3 +93,21 @@ test("drag moves sum correctly", () => {
   assert.equal(sum(m, "move", "dx"), 7);
   assert.equal(sum(m, "move", "dy"), 2);
 });
+
+test("cancel after a short touch emits nothing (no click)", () => {
+  const g = new GestureEngine();
+  g.touchStart([f(1, 10, 10)], 0);
+  assert.deepEqual(g.cancel(), []);
+  assert.deepEqual(g.touchEnd([], 50), []); // state is gone: later end is inert
+});
+
+test("cancel mid-drag releases the button once", () => {
+  const g = new GestureEngine();
+  g.touchStart([f(1, 10, 10)], 0);
+  g.touchEnd([], 50); // tap arms drag
+  g.touchStart([f(1, 10, 10)], 100);
+  const mv = g.touchMove([f(1, 30, 10)], 120);
+  assert.ok(mv.some((m) => m.t === "button" && m.state === "down"));
+  assert.deepEqual(g.cancel(), [{ t: "button", button: "left", state: "up" }]);
+  assert.deepEqual(g.cancel(), []);
+});

@@ -72,6 +72,10 @@ def _mouse(flags, data=0) -> INPUT:
 class WinputBackend:
     def __init__(self, fullscreen_key: str = "f"):
         self.fullscreen_key = fullscreen_key
+        try:  # per-monitor v2 DPI awareness so small moves are 1:1 on scaled monitors
+            ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+        except Exception:
+            pass  # unsupported or already set
         self._buttons: set[str] = set()
         self._keys: set[int] = set()
 

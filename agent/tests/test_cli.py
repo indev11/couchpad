@@ -78,3 +78,11 @@ async def test_pin_watcher_reprints_on_rotation():
     await asyncio.sleep(0.05)
     t.cancel()
     assert out == ["Pairing PIN: 222222"]
+
+
+def test_pairing_event_messages():
+    out = []
+    cb = cli.pairing_event_printer(out.append)
+    cb("locked"); cb("disabled")
+    assert out == ["Pairing locked for 60 s after 5 wrong PINs.",
+                   "Pairing disabled after repeated wrong PINs; restart PC Remote."]

@@ -51,6 +51,14 @@ export class GestureEngine {
     return out;
   }
 
+  // Touch interrupted (touchcancel, app backgrounded): drop the gesture, never click,
+  // and release the drag button if one is held.
+  cancel() {
+    const g = this.g;
+    this.g = null;
+    return g && g.down ? [{ t: "button", button: "left", state: "up" }] : [];
+  }
+
   touchEnd(touches, t) {
     const g = this.g;
     if (!g) return [];

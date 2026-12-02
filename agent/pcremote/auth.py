@@ -25,13 +25,17 @@ def _hash(token: str) -> str:
 class DeviceStore:
     def __init__(self, path: Path):
         self.path = path
+        self._rows: list[dict] = []  # last successfully loaded rows
 
     def _load(self) -> list[dict]:
         try:
             rows = json.loads(self.path.read_text(encoding="utf-8"))
-            return [r for r in rows if isinstance(r, dict) and {"id", "name", "added", "hash"} <= r.keys()]
-        except (OSError, ValueError, TypeError):
-            return []
+            self._rows = [r for r in rows if isinstance(r, dict) and {"id", "name", "added", "hash"} <= r.keys()]
+        except (FileNotFoundError, ValueError, TypeError):
+            self._rows = []
+        except OSError:  # transient (e.g. mid os.replace): keep serving the last good rows
+            pass
+        return list(self._rows)
 
     def _save(self, rows: list[dict]) -> None:
         tmp = self.path.with_suffix(".tmp")
@@ -76,6 +80,7 @@ class PairResult(Enum):
     OK = "ok"
     WRONG = "wrong"
     LOCKED = "locked"
+    DISABLED = "disabled"
 
 
 def _new_pin() -> str:
@@ -84,10 +89,14 @@ def _new_pin() -> str:
 
 class PairingState:
     def __init__(self, clock: Callable[[], float] = time.monotonic,
-                 max_failures: int = 5, lockout_seconds: float = 60):
+                 max_failures: int = 5, lockout_seconds: float = 60,
+                 max_total_failures: int = 30, on_event: Callable[[str], None] | None = None):
         self._clock = clock
         self._max = max_failures
         self._lockout = lockout_seconds
+        self._max_total = max_total_failures
+        self._on_event = on_event or (lambda kind: None)
+        self._total = 0  # process lifetime; never reset
         self._fails = 0
         self._locked_until: float | None = None
         self._pin = _new_pin()
@@ -104,6 +113,8 @@ class PairingState:
             self._pin = _new_pin()
 
     def try_pin(self, candidate: str) -> PairResult:
+        if self._total >= self._max_total:
+            return PairResult.DISABLED
         self._unlock_if_expired()
         if self._locked_until is not None:
             return PairResult.LOCKED
@@ -112,6 +123,10 @@ class PairingState:
             self._pin = _new_pin()
             return PairResult.OK
         self._fails += 1
-        if self._fails >= self._max:
+        self._total += 1
+        if self._total >= self._max_total:
+            self._on_event("disabled")
+        elif self._fails >= self._max:
             self._locked_until = self._clock() + self._lockout
+            self._on_event("locked")
         return PairResult.WRONG
