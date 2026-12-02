@@ -38,16 +38,26 @@ function connect() {
   if (ws && ws.readyState <= 1) return;
   if (needsPin && !pairMsg) return;
   const sock = (ws = new WebSocket(`ws://${location.host}/ws`));
+  const tried = pairMsg ? pairMsg.pin : null;
+  let replied = false;
   sock.onopen = () => {
     const first = pairMsg || { t: "hello", token: store.get("pcr.token") };
     pairMsg = null;
     sock.send(JSON.stringify(first));
   };
-  sock.onmessage = (e) => { if (sock === ws) onMessage(JSON.parse(e.data)); };
+  sock.onmessage = (e) => { if (sock === ws) { replied = true; onMessage(JSON.parse(e.data)); } };
   sock.onclose = () => {
     if (sock !== ws) return;
     authed = false;
-    if (needsPin) return;
+    if (needsPin) {
+      if (tried && !replied) { // pair attempt died without an answer: give the PIN back
+        pin.value = tried;
+        pairMsg = null;
+        $("#pair-go").disabled = pin.value.length !== 6;
+        showPin("Can't reach the PC. Check it is on and try again.");
+      }
+      return;
+    }
     setStatus("retry");
     retry = setTimeout(connect, 1000);
   };
@@ -84,7 +94,15 @@ function send(msg) {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   frame = 0; // a rAF scheduled before backgrounding may never fire
-  if (!authed) connect();
+  if (needsPin) return; // PIN overlay or pairing in flight: not ours to reconnect
+  // After lock/background the socket can look OPEN but be dead; there is no app-level
+  // ping, so always drop it (late events are ignored via `sock === ws`) and reconnect.
+  const old = ws;
+  ws = null;
+  authed = false;
+  if (old) old.close();
+  setStatus("retry");
+  connect();
 });
 
 // ---------- pairing ----------

@@ -40,18 +40,20 @@ test("two-finger drag scrolls; sign follows naturalScroll", () => {
   }
 });
 
-test("1 -> 2 fingers mid-gesture causes no move jump", () => {
+test("1 -> 2 -> 1 -> 2 fingers re-bases: no scroll/move jump", () => {
   const g = new GestureEngine();
   g.touchStart([f(1, 100, 100)], 0);
   g.touchMove([f(1, 110, 100)], 16);
-  // second finger lands far away: centroid would jump 100px if not re-based
-  assert.deepEqual(g.touchStart([f(1, 110, 100), f(2, 310, 100)], 32), []);
-  const out = g.touchMove([f(1, 110, 100), f(2, 310, 100)], 48);
-  assert.deepEqual(out, []);
-  // back to 1 finger: no jump, and no moves after a multi-finger gesture
-  assert.deepEqual(g.touchEnd([f(1, 110, 100)], 64), []);
-  assert.deepEqual(g.touchMove([f(1, 150, 100)], 80), []);
-  assert.deepEqual(g.touchEnd([], 90), []);
+  // second finger lands 200px lower: raw centroid y would jump by 100
+  assert.deepEqual(g.touchStart([f(1, 110, 100), f(2, 110, 300)], 32), []);
+  assert.deepEqual(g.touchMove([f(1, 110, 110), f(2, 110, 310)], 48), [{ t: "scroll", dy: 10 }]);
+  // back to one finger: nothing emitted, even when it moves
+  assert.deepEqual(g.touchEnd([f(2, 110, 310)], 64), []);
+  assert.deepEqual(g.touchMove([f(2, 150, 330)], 80), []);
+  // third landing far away again: still only the real 10px delta
+  assert.deepEqual(g.touchStart([f(2, 150, 330), f(3, 150, 700)], 96), []);
+  assert.deepEqual(g.touchMove([f(2, 150, 340), f(3, 150, 710)], 112), [{ t: "scroll", dy: 10 }]);
+  assert.deepEqual(g.touchEnd([], 500), []);
 });
 
 test("tap then drag within 300ms holds left button", () => {
