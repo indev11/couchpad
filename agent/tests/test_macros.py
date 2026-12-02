@@ -207,3 +207,106 @@ def test_atomic_write_leaves_no_temp_file(store, path):
     loaded = store.load()
     store.save(public_view(loaded)["pages"], loaded.rev)
     assert sorted(p.name for p in path.parent.iterdir()) == ["macros.json"]
+
+
+def test_hand_written_missing_ids_assigned_and_persisted(store, path):
+    raw = {"version": 1, "pages": [{"name": "Mine", "buttons": [
+        {"label": "Backup", "steps": [{"run": ["robocopy.exe", "a", "b"], "timeout": 60, "cwd": "C:\\"}]}]}]}
+    path.write_text(json.dumps(raw))
+    loaded = store.load()
+    assert not loaded.readonly
+    b = loaded.pages[0]["buttons"][0]
+    assert b["id"] and loaded.pages[0]["id"]
+    on_disk = json.loads(path.read_text())
+    assert on_disk["pages"][0]["buttons"][0]["steps"] == raw["pages"][0]["buttons"][0]["steps"]
+    assert "color" not in on_disk["pages"][0]["buttons"][0]  # nothing normalized
+    assert list(on_disk["pages"][0]["buttons"][0]) == ["label", "steps", "id"]
+    assert store.load().rev == loaded.rev and store.button(b["id"])["steps"] == b["steps"]
+    assert public_view(loaded)["pages"][0]["buttons"][0]["protected"] is True
+
+
+def test_missing_ids_with_invalid_button_stay_untouched(store, path):
+    write(path, [{"name": "P", "buttons": [{"label": "ok", "steps": [{"text": "a"}]},
+                                           {"label": "bad", "steps": [{"run": "x"}]}]}])
+    before = path.read_bytes()
+    loaded = store.load()
+    assert loaded.readonly and path.read_bytes() == before
+    public_view(loaded)
+
+
+def test_nameless_or_odd_pages_never_crash(store, path):
+    write(path, [{"id": "p", "buttons": [btn()]}])
+    loaded = store.load()
+    assert loaded.readonly
+    public_view(loaded)
+    for pages in ([{"id": "p", "name": 5, "buttons": [btn()]}], [{"buttons": [btn()]}]):
+        write(path, pages)
+        public_view(store.load())
+
+
+def test_null_and_empty_ids_treated_as_missing_on_save(store, path):
+    loaded = store.load()
+    pages = public_view(loaded)["pages"]
+    pages[0]["id"] = None
+    pages[0]["buttons"][0]["id"] = None
+    pages[0]["buttons"][1]["id"] = ""
+    pages.append({"id": "", "name": "Two", "buttons": [{"id": None, "label": "n", "steps": [{"text": "a"}]}]})
+    saved = store.save(pages, loaded.rev)
+    ids = [x["id"] for p in saved.pages for x in [p, *p["buttons"]]]
+    assert all(isinstance(i, str) and i for i in ids) and len(set(ids)) == len(ids)
+    assert not store.load().readonly
+
+
+NASTY = [None, [], {}, [[]], [{}], "x", 0, 1.5, True, 10 ** 400, float("nan"), [None], {"a": 1}]
+
+
+def _mutations():
+    base = lambda: [page(btn())]
+    yield None
+    yield from NASTY
+    for v in NASTY:
+        yield [v]
+        yield [{"id": v, "name": "n", "buttons": []}]
+        yield [{"id": "p", "name": v, "buttons": []}]
+        yield [{"id": "p", "name": "n", "buttons": v}]
+        yield [{"id": "p", "name": "n", "buttons": [v]}]
+        for field in ("id", "label", "icon", "color", "steps"):
+            ps = base()
+            ps[0]["buttons"][0][field] = v
+            yield ps
+        for step in ({"key": v}, {"key": "a", "mods": v}, {"key": "a", "mods": [v]}, {"media": v},
+                     {"wait": v}, {"url": v}, {"app": v}, {"text": v}, {"run": v}, {"run": [v]},
+                     {"script": v}, {"run": ["x"], "cwd": v}, {"run": ["x"], "timeout": v}, v):
+            ps = base()
+            ps[0]["buttons"][0]["steps"] = [step]
+            yield ps
+    ps = base()
+    ps[0]["buttons"][0]["steps"] = [{"url": "http://[bad"}]
+    yield ps
+
+
+def test_save_never_raises_anything_but_macroerror(store, path):
+    loaded = store.load()
+    before = path.read_bytes()
+    for pages in _mutations():
+        try:
+            store.save(pages, loaded.rev)
+        except MacroError as e:
+            assert e.reason == "invalid"
+            assert path.read_bytes() == before, pages
+        else:  # accepted payloads must leave a loadable, non-readonly file
+            assert not store.load().readonly
+            path.write_bytes(before)
+
+
+def test_hand_written_nasty_file_never_raises(store, path):
+    for pages in _mutations():
+        if not isinstance(pages, list):
+            continue
+        path.write_text(json.dumps({"version": 1, "pages": pages}).replace("NaN", "null"))
+        loaded = store.load()
+        public_view(loaded)
+        store.button("x1")
+        path.unlink(missing_ok=True)
+        for f in path.parent.glob("macros.json.corrupt-*"):
+            f.unlink()

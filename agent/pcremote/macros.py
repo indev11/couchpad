@@ -75,20 +75,24 @@ def _step_errors(s, allow_protected: bool) -> tuple[list[str], int]:
     v = s[k]
     if k == "key":
         mods = s.get("mods", [])
-        if v not in KEY_NAMES or not isinstance(mods, list) or not set(mods) <= MODS:
+        if (not isinstance(v, str) or v not in KEY_NAMES or not isinstance(mods, list)
+                or not all(isinstance(m, str) and m in MODS for m in mods)):
             return ["bad key or mods"], 0
     elif k == "text":
         if not isinstance(v, str) or not 1 <= len(v) <= MAX_TEXT:
             return ["bad text"], 0
     elif k == "media":
-        if v not in MEDIA:
+        if not isinstance(v, str) or v not in MEDIA:
             return ["bad media"], 0
     elif k == "wait":
         if not _num(v) or not 0 <= v <= MAX_WAIT:
             return ["bad wait"], 0
         return [], v
     elif k == "url":
-        u = urlparse(v) if isinstance(v, str) and len(v) <= 2048 else None
+        try:
+            u = urlparse(v) if isinstance(v, str) and len(v) <= 2048 else None
+        except ValueError:
+            u = None
         if not u or u.scheme not in ("http", "https") or not u.netloc:
             return ["bad url"], 0
     elif k == "app":
@@ -116,7 +120,8 @@ def _button_errors(b, allow_protected: bool) -> list[str]:
     errs = []
     if not isinstance(b.get("label"), str) or not 1 <= len(b["label"]) <= MAX_LABEL:
         errs.append("bad label")
-    if b.get("color", "accent") not in COLORS:
+    color = b.get("color", "accent")
+    if not isinstance(color, str) or color not in COLORS:
         errs.append("bad color")
     icon = b.get("icon", "bolt")
     if not isinstance(icon, str) or not 1 <= len(icon) <= 24:
@@ -143,7 +148,7 @@ def validate_pages(pages: list, allow_protected: bool, need_ids: bool = False) -
 
     def check_id(x, what):
         i = x.get("id")
-        if i is None and not need_ids:
+        if i in (None, "") and not need_ids:
             return
         if not isinstance(i, str) or not 1 <= len(i) <= 64:
             errs.append(f"{what} has bad id")
@@ -169,6 +174,13 @@ def validate_pages(pages: list, allow_protected: bool, need_ids: bool = False) -
     return errs
 
 
+def _fresh(used: set) -> str:
+    while (i := secrets.token_hex(4)) in used:
+        pass
+    used.add(i)
+    return i
+
+
 def _rev(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()[:16]
 
@@ -182,15 +194,16 @@ class MacroStore:
     def __init__(self, path: Path):
         self.path = path
 
-    def _write(self, pages: list) -> Loaded:
-        raw = json.dumps({"version": 1, "pages": pages}, indent=2).encode("utf-8")
+    def _dump(self, data: dict) -> Loaded:
+        pages = data["pages"]
+        raw = json.dumps(data, indent=2).encode("utf-8")
         tmp = self.path.with_suffix(".tmp")
         tmp.write_bytes(raw)
         os.replace(tmp, self.path)
         return Loaded(pages, _rev(raw), False, None)
 
     def _seed(self, warning: str | None = None) -> Loaded:
-        loaded = self._write(copy.deepcopy(SEED_PAGES))
+        loaded = self._dump({"version": 1, "pages": copy.deepcopy(SEED_PAGES)})
         loaded.warning = warning
         return loaded
 
@@ -200,6 +213,15 @@ class MacroStore:
             n += 1
         os.replace(self.path, dest)
         return dest.name
+
+    @staticmethod
+    def _evaluate(pages: list):
+        good, bad = [], 0
+        for p in pages:
+            ok = [b for b in p["buttons"] if not _button_errors(b, True) and isinstance(b.get("id"), str)]
+            bad += len(p["buttons"]) - len(ok)
+            good.append({**p, "buttons": ok})
+        return good, bad, validate_pages(good, True, need_ids=True)
 
     def load(self) -> Loaded:
         try:
@@ -215,12 +237,21 @@ class MacroStore:
         except (ValueError, KeyError, TypeError, AttributeError):
             name = self._quarantine()
             return self._seed(f"macros.json was unreadable; renamed to {name} and reset to the defaults")
-        good, bad = [], 0
-        for p in pages:
-            ok = [b for b in p["buttons"] if not _button_errors(b, True) and isinstance(b.get("id"), str)]
-            bad += len(p["buttons"]) - len(ok)
-            good.append({**p, "buttons": ok})
-        other = validate_pages(good, True, need_ids=True)
+        fixed = copy.deepcopy(pages)  # hand-written ids are optional: assign missing ones and persist
+        used = {x["id"] for p in fixed for x in [p, *p["buttons"]]
+                if isinstance(x, dict) and isinstance(x.get("id"), str) and x["id"]}
+        changed = False
+        for p in fixed:
+            for x in [p, *[b for b in p["buttons"] if isinstance(b, dict)]]:
+                if x.get("id") in (None, ""):
+                    x["id"] = _fresh(used)
+                    changed = True
+        if changed:
+            g, nb, other = self._evaluate(fixed)
+            if not nb and not other:
+                data["pages"] = fixed
+                return self._dump(data)
+        good, bad, other = self._evaluate(pages)
         if not bad and not other:
             return Loaded(pages, _rev(raw), False, None)
         why = f"{bad} invalid button(s) skipped" if bad else other[0]
@@ -246,8 +277,11 @@ class MacroStore:
             raise MacroError("invalid", "pages malformed")
         merged = copy.deepcopy(pages)
         for p in merged:
+            for x in [p, *p["buttons"]]:
+                if x.get("id") in (None, ""):  # null/empty id means "assign one"
+                    x.pop("id", None)
             for b in p["buttons"]:
-                if b.get("id") in stored:
+                if isinstance(b.get("id"), str) and b["id"] in stored:
                     b["steps"] = copy.deepcopy(stored[b["id"]]["steps"])
                 elif is_protected(b):
                     raise MacroError("invalid", "command steps cannot be created from the phone")
@@ -255,17 +289,13 @@ class MacroStore:
         if errs:
             raise MacroError("invalid", errs[0])
         used = {x["id"] for p in merged for x in [p, *p["buttons"]] if "id" in x}
-
-        def fresh():
-            while (i := secrets.token_hex(4)) in used:
-                pass
-            used.add(i)
-            return i
+        fresh = lambda: _fresh(used)
 
         for p in merged:
             p.setdefault("id", fresh())
             p["buttons"] = [_normalize({**b, "id": b["id"] if "id" in b else fresh()}) for b in p["buttons"]]
-        return self._write([{"id": p["id"], "name": p["name"], "buttons": p["buttons"]} for p in merged])
+        return self._dump({"version": 1, "pages": [
+            {"id": p["id"], "name": p["name"], "buttons": p["buttons"]} for p in merged]})
 
 
 def public_view(loaded: Loaded) -> dict:
@@ -279,5 +309,5 @@ def public_view(loaded: Loaded) -> dict:
             if not prot:
                 out["steps"] = copy.deepcopy(b["steps"])
             buttons.append(out)
-        pages.append({"id": p["id"], "name": p["name"], "buttons": buttons})
+        pages.append({"id": p.get("id"), "name": p.get("name"), "buttons": buttons})
     return {"pages": pages, "rev": loaded.rev, "readonly": loaded.readonly, "warning": loaded.warning}
