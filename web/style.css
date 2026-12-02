@@ -74,3 +74,57 @@ li { padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; justi
 #pair-err { color: var(--bad); min-height: 1.4em; font-size: 14px; }
 #pair-go { height: 56px; background: var(--accent); color: var(--bg); border: 0; font-weight: 600; }
 #pair-go:disabled { opacity: 0.4; }
+
+/* macros */
+:root {
+  --c-accent: #8ab4f8; --c-red: #d98a8a; --c-green: #7fbf95;
+  --c-blue: #7ea6d9; --c-amber: #d9b36a; --c-violet: #b49ad9;
+}
+#macros { display: flex; flex-direction: column; gap: 12px; }
+.macros-empty { margin: 48px 0; text-align: center; color: var(--muted); }
+.macros-banner { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--warn); font-size: 14px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; padding: 0 16px; border-radius: 24px; color: var(--muted); }
+.chip[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: transparent; }
+.macro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.macro {
+  position: relative; overflow: hidden; aspect-ratio: 1; padding: 8px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; color: var(--c-accent); transition: opacity .15s, transform .1s;
+}
+.macro[data-color="red"] { color: var(--c-red); }
+.macro[data-color="green"] { color: var(--c-green); }
+.macro[data-color="blue"] { color: var(--c-blue); }
+.macro[data-color="amber"] { color: var(--c-amber); }
+.macro[data-color="violet"] { color: var(--c-violet); }
+.macro:active { transform: scale(.97); }
+.macro svg { width: 28px; height: 28px; stroke-width: 1.75; }
+.macro-label {
+  color: var(--text); font-size: 13px; line-height: 1.2; max-width: 100%; text-align: center; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.macro .macro-lock { position: absolute; top: 8px; right: 8px; width: 14px; height: 14px; color: var(--muted); }
+.macro.busy { opacity: .55; }
+.macro.busy::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 40%; background: currentColor;
+  animation: macro-bar 1.1s ease-in-out infinite;
+}
+@keyframes macro-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .macro.busy::after { animation: none; width: 100%; opacity: .5; } }
+
+#toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: none;
+  bottom: calc(env(safe-area-inset-bottom) + 68px); max-width: calc(100% - 32px);
+  padding: 8px 16px; border-radius: 20px; background: var(--line); color: var(--text); font-size: 14px;
+}
+#toast[hidden] { display: none; }
+#confirm { position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; }
+#confirm[hidden] { display: none; }
+.sheet {
+  width: 100%; background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px;
+}
+.sheet h2 { margin: 0; font-size: 18px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.sheet-actions { display: flex; gap: 12px; }
+.sheet-actions button { flex: 1; min-height: 52px; }
+.sheet-actions .primary { background: var(--accent); color: var(--bg); border: 0; font-weight: 600; }

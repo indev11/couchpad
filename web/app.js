@@ -1,5 +1,6 @@
 import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
+import { initMacros } from "./macros-ui.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -50,6 +51,7 @@ function connect() {
   sock.onclose = () => {
     if (sock !== ws) return;
     authed = false;
+    macros.reset();
     if (needsPin) {
       if (tried && !replied) { // pair attempt died without an answer: give the PIN back
         pin.value = tried;
@@ -78,6 +80,9 @@ function onMessage(m) {
     if (r.settings) { settings = { ...defaults, ...r.settings }; syncSliders(); } // no-stored case: PC values, not saved locally
     if (r.send) sendSettings();
     send({ t: "devices" });
+    if (!$("#tab-macros").hidden) macros.onShow();
+  } else if (["macros", "macro_done", "macro_err", "apps"].includes(m.t)) {
+    macros.handle(m);
   } else if (m.t === "err") {
     if (m.reason === "bad_token" || m.reason === "revoked") {
       store.del("pcr.token");
@@ -174,7 +179,9 @@ function showTab(name) {
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   for (const s of document.querySelectorAll(".tab")) s.hidden = s.id !== "tab-" + name;
   if (name === "more") send({ t: "devices" });
+  if (name === "macros") macros.onShow();
 }
+const macros = initMacros({ send, root: $("#macros") });
 
 // ---------- keys ----------
 // The field is only a keyboard buffer: whatever is typed is sent and cleared, so an
