@@ -1,0 +1,209 @@
+import copy
+import json
+
+import pytest
+
+from pcremote.macros import MacroError, MacroStore, public_view, validate_pages
+
+
+@pytest.fixture
+def path(tmp_path):
+    return tmp_path / "macros.json"
+
+
+@pytest.fixture
+def store(path):
+    return MacroStore(path)
+
+
+def btn(**kw):
+    return {"id": "x1", "label": "L", "icon": "bolt", "color": "accent",
+            "steps": [{"key": "a", "mods": []}], **kw}
+
+
+def write(path, pages, version=1):
+    path.write_text(json.dumps({"version": version, "pages": pages}), encoding="utf-8")
+
+
+def page(*buttons):
+    return {"id": "p1", "name": "Main", "buttons": list(buttons)}
+
+
+def find(loaded, label):
+    return next(b for p in loaded.pages for b in p["buttons"] if b["label"] == label)
+
+
+def test_missing_file_creates_seeds(store, path):
+    loaded = store.load()
+    assert path.exists()
+    assert [p["name"] for p in loaded.pages] == ["Main"]
+    view = public_view(loaded)
+    assert len(view["pages"][0]["buttons"]) == 6
+    assert sum(b["protected"] for b in view["pages"][0]["buttons"]) == 2
+    assert not loaded.readonly and loaded.warning is None
+    assert store.load().rev == loaded.rev
+
+
+def test_corrupt_file_renamed_not_overwritten(store, path):
+    path.write_bytes(b"{not json")
+    loaded = store.load()
+    moved = list(path.parent.glob("macros.json.corrupt-*"))
+    assert len(moved) == 1 and moved[0].read_bytes() == b"{not json"
+    assert json.loads(path.read_text())["version"] == 1
+    assert moved[0].name in loaded.warning and not loaded.readonly
+
+
+def test_wrong_version_or_shape_is_corrupt(store, path):
+    write(path, [], version=2)
+    store.load()
+    path.write_text('{"version":1}')
+    store.load()
+    path.write_text("[]")
+    store.load()
+    assert len(list(path.parent.glob("macros.json.corrupt-*"))) == 3
+
+
+def test_invalid_button_makes_readonly(store, path):
+    bad = btn(id="bad", label="Bad", steps=[{"run": "notalist"}])
+    write(path, [page(btn(), bad)])
+    before = path.read_bytes()
+    loaded = store.load()
+    assert loaded.readonly and loaded.warning
+    assert [b["id"] for b in loaded.pages[0]["buttons"]] == ["x1"]  # invalid omitted
+    assert [b["id"] for b in public_view(loaded)["pages"][0]["buttons"]] == ["x1"]
+    assert path.read_bytes() == before
+    assert store.button("x1")["label"] == "L" and store.button("bad") is None
+    with pytest.raises(MacroError) as e:
+        store.save(loaded.pages, loaded.rev)
+    assert e.value.reason == "readonly"
+    assert path.read_bytes() == before
+
+
+def test_validate_limits():
+    assert validate_pages([page(btn())], False) == []
+    pages = lambda *b: [page(*b)]
+    cases = [
+        [page(btn()) for _ in range(9)],
+        [{"id": f"p{i}", "name": "n", "buttons": [btn(id=f"b{i}_{j}") for j in range(8)]} for i in range(8)],
+        pages(btn(steps=[{"wait": 1}] * 13)),
+        pages(btn(label="x" * 25)),
+        pages(btn(steps=[{"text": "x" * 301}])),
+        pages(btn(steps=[{"wait": 2001}])),
+        pages(btn(steps=[{"wait": 2000}] * 3)),
+        pages(btn(steps=[{"url": "ftp://x"}])),
+        pages(btn(steps=[{"app": "nothex"}])),
+        pages(btn(steps=[{"key": "nope", "mods": []}])),
+        pages(btn(steps=[{"key": "a", "mods": ["hyper"]}])),
+        pages(btn(steps=[{"media": "nope"}])),
+        pages(btn(steps=[{"key": "a", "text": "x"}])),
+        pages(btn(color="pink")),
+        [page(btn(), btn())],  # duplicate id
+        pages(btn(steps=[{"run": ["x"]}])),  # protected not allowed
+    ]
+    for c in cases:
+        assert validate_pages(c, False), c
+    assert validate_pages([page(btn(steps=[{"run": ["x"], "timeout": 301}]))], True)
+    assert validate_pages([page(btn(steps=[{"run": ["x"], "timeout": 300, "cwd": "C:\\"}]))], True) == []
+    assert validate_pages([page(btn(steps=[{"script": ""}]))], True)
+    assert validate_pages([page(btn(steps=[{"run": []}]))], True)
+    ok = [{"url": "https://a.b"}, {"app": "0123456789ab"}, {"media": "mute"}, {"text": "hi"}, {"key": "comma", "mods": ["ctrl"]}]
+    assert validate_pages(pages(btn(steps=ok)), False) == []
+
+
+def test_validation_errors_never_echo_commands():
+    errs = validate_pages([page(btn(steps=[{"run": ["SECRETCMD", 5]}]), btn(id="y", steps=[{"script": 7, "cwd": "SECRETCWD"}]))], True)
+    assert errs and "SECRET" not in " ".join(errs)
+
+
+def test_public_view_hides_command_text(store):
+    text = json.dumps(public_view(store.load()))
+    for word in ("rundll32", "LockWorkStation", "powrprof", "SetSuspendState"):
+        assert word not in text
+
+
+def test_save_assigns_ids_and_round_trips(store, path):
+    loaded = store.load()
+    pages = [{"name": "Two", "buttons": [{"label": "Hi", "steps": [{"text": "hi"}]}]}]
+    saved = store.save(pages, loaded.rev)
+    b = saved.pages[0]["buttons"][0]
+    assert saved.pages[0]["id"] and b["id"] and b["color"] == "accent" and b["icon"] == "bolt"
+    again = store.load()
+    assert again.pages == saved.pages and again.rev == saved.rev
+    assert find(store.save(copy.deepcopy(again.pages), again.rev), "Hi")["id"] == b["id"]
+
+
+def test_save_stale_rev_refused_file_unchanged(store, path):
+    loaded = store.load()
+    data = json.loads(path.read_text())
+    data["pages"][0]["buttons"].append(btn(id="hand", label="Hand", steps=[{"run": ["calc.exe"]}]))
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    with pytest.raises(MacroError) as e:
+        store.save(loaded.pages, loaded.rev)
+    assert e.value.reason == "stale"
+    assert path.read_bytes() == before
+
+
+def test_save_keeps_protected_steps_from_file(store):
+    loaded = store.load()
+    stored = copy.deepcopy(find(loaded, "Lock PC"))
+    phone = public_view(loaded)["pages"]
+    lock = next(b for b in phone[0]["buttons"] if b["label"] == "Lock PC")
+    assert "steps" not in lock
+    lock["label"] = "Lock It"
+    lock["steps"] = [{"text": "evil"}]  # ignored
+    saved = store.save(phone, loaded.rev)
+    new = find(saved, "Lock It")
+    assert new["steps"] == stored["steps"] and new["id"] == stored["id"]
+    assert store.button(stored["id"])["steps"] == stored["steps"]
+
+
+def test_save_rejects_new_run_step(store, path):
+    loaded = store.load()
+    before = path.read_bytes()
+    for mutate in (
+        lambda ps: ps[0]["buttons"][0].update(steps=[{"run": ["calc.exe"]}]),
+        lambda ps: ps[0]["buttons"][0].update(steps=[{"script": "C:\\x.ps1"}]),
+        lambda ps: ps[0]["buttons"].append(btn(id="unknown", steps=[{"run": ["calc.exe"]}])),
+        lambda ps: ps[0]["buttons"].append(btn(steps=[{"run": ["calc.exe"]}])),  # no id
+    ):
+        pages = public_view(loaded)["pages"]
+        mutate(pages)
+        with pytest.raises(MacroError) as e:
+            store.save(pages, loaded.rev)
+        assert e.value.reason == "invalid" and "calc" not in e.value.detail
+        assert path.read_bytes() == before
+
+
+def test_save_invalid_writes_nothing(store, path):
+    loaded = store.load()
+    before = path.read_bytes()
+    pages = public_view(loaded)["pages"]
+    pages[0]["buttons"][0]["label"] = "x" * 25
+    with pytest.raises(MacroError) as e:
+        store.save(pages, loaded.rev)
+    assert e.value.reason == "invalid"
+    assert path.read_bytes() == before
+
+
+def test_phone_can_delete_and_move_protected_button(store):
+    loaded = store.load()
+    pages = public_view(loaded)["pages"]
+    btns = pages[0]["buttons"]
+    lock = next(b for b in btns if b["label"] == "Lock PC")
+    sleep = next(b for b in btns if b["label"] == "Sleep")
+    pages[0]["buttons"] = [sleep] + [b for b in btns if b["label"] not in ("Lock PC", "Sleep")]
+    pages.append({"name": "Other", "buttons": [lock]})
+    saved = store.save(pages, loaded.rev)
+    assert saved.pages[0]["buttons"][0]["label"] == "Sleep"
+    assert saved.pages[1]["buttons"][0]["steps"][0]["run"][0] == "rundll32.exe"
+    pages = public_view(saved)["pages"]
+    pages[1]["buttons"] = []
+    saved = store.save(pages, saved.rev)
+    assert store.button(lock["id"]) is None
+
+
+def test_atomic_write_leaves_no_temp_file(store, path):
+    loaded = store.load()
+    store.save(public_view(loaded)["pages"], loaded.rev)
+    assert sorted(p.name for p in path.parent.iterdir()) == ["macros.json"]

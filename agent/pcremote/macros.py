@@ -1,0 +1,283 @@
+import copy
+import hashlib
+import json
+import os
+import re
+import secrets
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlparse
+
+from .protocol import KEY_NAMES, MEDIA, MODS
+
+MAX_PAGES, MAX_BUTTONS, MAX_STEPS, MAX_LABEL, MAX_TEXT = 8, 60, 12, 24, 300
+MAX_WAIT, MAX_WAIT_TOTAL, MAX_ARGV = 2000, 5000, 32
+COLORS = frozenset("accent red green blue amber violet".split())
+KINDS = ("key", "text", "media", "wait", "url", "app", "run", "script")
+_EXTRA = {"key": {"mods"}, "run": {"cwd", "timeout"}, "script": {"cwd", "timeout"}}
+_APP_ID = re.compile(r"[0-9a-f]{12}")
+
+
+class MacroError(Exception):
+    def __init__(self, reason: str, detail: str = ""):
+        super().__init__(f"{reason}: {detail}" if detail else reason)
+        self.reason = reason
+        self.detail = detail
+
+
+@dataclass
+class Loaded:
+    pages: list
+    rev: str
+    readonly: bool
+    warning: str | None
+
+
+def _key(label, key, mods, icon, bid):
+    return {"id": bid, "label": label, "icon": icon, "color": "accent",
+            "steps": [{"key": key, "mods": mods}]}
+
+
+def _run(label, argv, icon, bid):
+    return {"id": bid, "label": label, "icon": icon, "color": "accent", "steps": [{"run": argv}]}
+
+
+SEED_PAGES = [{"id": "p-main", "name": "Main", "buttons": [
+    _key("Mute Mic", "k", ["win", "alt"], "mic-off", "b-mute"),
+    _key("Show Desktop", "d", ["win"], "monitor", "b-desktop"),
+    _key("Screenshot", "s", ["win", "shift"], "camera", "b-shot"),
+    _key("Task Manager", "esc", ["ctrl", "shift"], "chart", "b-taskmgr"),
+    _run("Lock PC", ["rundll32.exe", "user32.dll,LockWorkStation"], "lock", "b-lock"),
+    _run("Sleep", ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"], "moon", "b-sleep"),
+]}]
+
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def is_protected(button: dict) -> bool:
+    steps = button.get("steps")
+    return isinstance(steps, list) and any(isinstance(s, dict) and ("run" in s or "script" in s) for s in steps)
+
+
+def _step_errors(s, allow_protected: bool) -> tuple[list[str], int]:
+    """Errors never echo values (they may be command text). Returns (errors, wait ms)."""
+    if not isinstance(s, dict):
+        return ["step is not an object"], 0
+    kinds = [k for k in KINDS if k in s]
+    if len(kinds) != 1:
+        return ["step needs exactly one kind"], 0
+    k = kinds[0]
+    if set(s) - {k} - _EXTRA.get(k, set()):
+        return [f"{k} step has unknown fields"], 0
+    v = s[k]
+    if k == "key":
+        mods = s.get("mods", [])
+        if v not in KEY_NAMES or not isinstance(mods, list) or not set(mods) <= MODS:
+            return ["bad key or mods"], 0
+    elif k == "text":
+        if not isinstance(v, str) or not 1 <= len(v) <= MAX_TEXT:
+            return ["bad text"], 0
+    elif k == "media":
+        if v not in MEDIA:
+            return ["bad media"], 0
+    elif k == "wait":
+        if not _num(v) or not 0 <= v <= MAX_WAIT:
+            return ["bad wait"], 0
+        return [], v
+    elif k == "url":
+        u = urlparse(v) if isinstance(v, str) and len(v) <= 2048 else None
+        if not u or u.scheme not in ("http", "https") or not u.netloc:
+            return ["bad url"], 0
+    elif k == "app":
+        if not isinstance(v, str) or not _APP_ID.fullmatch(v):
+            return ["bad app id"], 0
+    else:  # run / script
+        if not allow_protected:
+            return [f"{k} steps cannot be authored here"], 0
+        if k == "run":
+            ok = isinstance(v, list) and 0 < len(v) <= MAX_ARGV and all(isinstance(a, str) and a for a in v)
+        else:
+            ok = isinstance(v, str) and bool(v)
+        if not ok:
+            return [f"bad {k}"], 0
+        if "cwd" in s and not isinstance(s["cwd"], str):
+            return ["bad cwd"], 0
+        if "timeout" in s and not (_num(s["timeout"]) and 1 <= s["timeout"] <= 300):
+            return ["bad timeout"], 0
+    return [], 0
+
+
+def _button_errors(b, allow_protected: bool) -> list[str]:
+    if not isinstance(b, dict):
+        return ["button is not an object"]
+    errs = []
+    if not isinstance(b.get("label"), str) or not 1 <= len(b["label"]) <= MAX_LABEL:
+        errs.append("bad label")
+    if b.get("color", "accent") not in COLORS:
+        errs.append("bad color")
+    icon = b.get("icon", "bolt")
+    if not isinstance(icon, str) or not 1 <= len(icon) <= 24:
+        errs.append("bad icon")
+    steps = b.get("steps")
+    if not isinstance(steps, list) or not 1 <= len(steps) <= MAX_STEPS:
+        return errs + ["bad steps list"]
+    waited = 0
+    for i, s in enumerate(steps):
+        e, w = _step_errors(s, allow_protected)
+        errs += [f"step {i + 1}: {m}" for m in e]
+        waited += w
+    if waited > MAX_WAIT_TOTAL:
+        errs.append("total wait too long")
+    return errs
+
+
+def validate_pages(pages: list, allow_protected: bool, need_ids: bool = False) -> list[str]:
+    if not isinstance(pages, list):
+        return ["pages is not a list"]
+    errs, ids, total = [], set(), 0
+    if len(pages) > MAX_PAGES:
+        errs.append("too many pages")
+
+    def check_id(x, what):
+        i = x.get("id")
+        if i is None and not need_ids:
+            return
+        if not isinstance(i, str) or not 1 <= len(i) <= 64:
+            errs.append(f"{what} has bad id")
+        elif i in ids:
+            errs.append(f"duplicate id in {what}")
+        else:
+            ids.add(i)
+
+    for pi, p in enumerate(pages):
+        if not isinstance(p, dict) or not isinstance(p.get("buttons"), list):
+            errs.append(f"page {pi + 1} malformed")
+            continue
+        if not isinstance(p.get("name"), str) or not 1 <= len(p["name"]) <= MAX_LABEL:
+            errs.append(f"page {pi + 1} bad name")
+        check_id(p, f"page {pi + 1}")
+        for bi, b in enumerate(p["buttons"]):
+            total += 1
+            errs += [f"page {pi + 1} button {bi + 1}: {m}" for m in _button_errors(b, allow_protected)]
+            if isinstance(b, dict):
+                check_id(b, f"page {pi + 1} button {bi + 1}")
+    if total > MAX_BUTTONS:
+        errs.append("too many buttons")
+    return errs
+
+
+def _rev(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def _normalize(b: dict) -> dict:
+    return {"id": b["id"], "label": b["label"], "icon": b.get("icon", "bolt"),
+            "color": b.get("color", "accent"), "steps": b["steps"]}
+
+
+class MacroStore:
+    def __init__(self, path: Path):
+        self.path = path
+
+    def _write(self, pages: list) -> Loaded:
+        raw = json.dumps({"version": 1, "pages": pages}, indent=2).encode("utf-8")
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_bytes(raw)
+        os.replace(tmp, self.path)
+        return Loaded(pages, _rev(raw), False, None)
+
+    def _seed(self, warning: str | None = None) -> Loaded:
+        loaded = self._write(copy.deepcopy(SEED_PAGES))
+        loaded.warning = warning
+        return loaded
+
+    def _quarantine(self) -> str:
+        n = int(time.time())
+        while (dest := self.path.with_name(f"{self.path.name}.corrupt-{n}")).exists():
+            n += 1
+        os.replace(self.path, dest)
+        return dest.name
+
+    def load(self) -> Loaded:
+        try:
+            raw = self.path.read_bytes()
+        except FileNotFoundError:
+            return self._seed()
+        try:
+            data = json.loads(raw.decode("utf-8"))
+            pages = data["pages"]
+            if data.get("version") != 1 or not isinstance(pages, list) or not all(
+                    isinstance(p, dict) and isinstance(p.get("buttons"), list) for p in pages):
+                raise ValueError
+        except (ValueError, KeyError, TypeError, AttributeError):
+            name = self._quarantine()
+            return self._seed(f"macros.json was unreadable; renamed to {name} and reset to the defaults")
+        good, bad = [], 0
+        for p in pages:
+            ok = [b for b in p["buttons"] if not _button_errors(b, True) and isinstance(b.get("id"), str)]
+            bad += len(p["buttons"]) - len(ok)
+            good.append({**p, "buttons": ok})
+        other = validate_pages(good, True, need_ids=True)
+        if not bad and not other:
+            return Loaded(pages, _rev(raw), False, None)
+        why = f"{bad} invalid button(s) skipped" if bad else other[0]
+        return Loaded(good, _rev(raw), True, f"macros.json has errors ({why}); editing is disabled until it is fixed")
+
+    def button(self, button_id: str) -> dict | None:
+        for p in self.load().pages:
+            for b in p["buttons"]:
+                if b.get("id") == button_id:
+                    return copy.deepcopy(b)
+        return None
+
+    def save(self, pages: list, rev: str) -> Loaded:
+        cur = self.load()
+        if cur.rev != rev:
+            raise MacroError("stale", "macros changed on the PC")
+        if cur.readonly:
+            raise MacroError("readonly", "macros.json has errors")
+        stored = {b["id"]: b for p in cur.pages for b in p["buttons"] if is_protected(b)}
+        if not isinstance(pages, list) or not all(
+                isinstance(p, dict) and isinstance(p.get("buttons"), list) and all(isinstance(b, dict) for b in p["buttons"])
+                for p in pages):
+            raise MacroError("invalid", "pages malformed")
+        merged = copy.deepcopy(pages)
+        for p in merged:
+            for b in p["buttons"]:
+                if b.get("id") in stored:
+                    b["steps"] = copy.deepcopy(stored[b["id"]]["steps"])
+                elif is_protected(b):
+                    raise MacroError("invalid", "command steps cannot be created from the phone")
+        errs = validate_pages(merged, True)
+        if errs:
+            raise MacroError("invalid", errs[0])
+        used = {x["id"] for p in merged for x in [p, *p["buttons"]] if "id" in x}
+
+        def fresh():
+            while (i := secrets.token_hex(4)) in used:
+                pass
+            used.add(i)
+            return i
+
+        for p in merged:
+            p.setdefault("id", fresh())
+            p["buttons"] = [_normalize({**b, "id": b["id"] if "id" in b else fresh()}) for b in p["buttons"]]
+        return self._write([{"id": p["id"], "name": p["name"], "buttons": p["buttons"]} for p in merged])
+
+
+def public_view(loaded: Loaded) -> dict:
+    pages = []
+    for p in loaded.pages:
+        buttons = []
+        for b in p["buttons"]:
+            prot = is_protected(b)
+            out = {k: v for k, v in b.items() if k != "steps"}
+            out["protected"] = prot
+            if not prot:
+                out["steps"] = copy.deepcopy(b["steps"])
+            buttons.append(out)
+        pages.append({"id": p["id"], "name": p["name"], "buttons": buttons})
+    return {"pages": pages, "rev": loaded.rev, "readonly": loaded.readonly, "warning": loaded.warning}
