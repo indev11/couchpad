@@ -1,0 +1,102 @@
+import argparse
+import asyncio
+import errno
+import sys
+from pathlib import Path
+
+from aiohttp import web
+
+from . import autostart, netinfo
+from .auth import DeviceStore, PairingState
+from .config import appdata_dir, load
+from .server import make_app
+from .winput import WinputBackend
+
+WEB_DIR = Path(__file__).resolve().parents[2] / "web"
+IN_USE = {errno.EADDRINUSE, 10048}
+
+
+async def watch_pin(pairing, out=print, interval: float = 1.0) -> None:
+    last = pairing.pin
+    while True:
+        await asyncio.sleep(interval)
+        pin = pairing.pin
+        if pin != last:
+            last = pin
+            out(f"Pairing PIN: {pin}")
+
+
+async def _serve(cfg, store, pairing) -> int:
+    app = make_app(cfg, WinputBackend(fullscreen_key=cfg.fullscreen_key), store, pairing, WEB_DIR)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    try:
+        await web.TCPSite(runner, "0.0.0.0", cfg.port).start()
+    except OSError as e:
+        await runner.cleanup()
+        if e.errno in IN_USE:
+            print(f'Port {cfg.port} is in use. Change "port" in {appdata_dir() / "config.json"} '
+                  "or close the other program.", file=sys.stderr)
+        else:
+            print(f"Cannot listen on port {cfg.port}: {e.strerror or e}", file=sys.stderr)
+        return 1
+    print(f"Open on phone: http://{netinfo.lan_ip()}:{cfg.port}  "
+          f"(or http://{netinfo.hostname()}.local:{cfg.port})")
+    print(f"Pairing PIN: {pairing.pin}", flush=True)
+    if not netinfo.ensure_firewall_rule(cfg.port):
+        print("Phone can't connect? Allow it through the firewall (run as Administrator):\n  "
+              + netinfo.firewall_hint(cfg.port), flush=True)
+    watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True)))
+    try:
+        await asyncio.Event().wait()
+    finally:
+        watcher.cancel()
+        await runner.cleanup()
+    return 0
+
+
+def serve() -> int:
+    cfg = load()
+    store = DeviceStore(appdata_dir() / "devices.json")
+    try:
+        return asyncio.run(_serve(cfg, store, PairingState()))
+    except KeyboardInterrupt:
+        return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="pcremote")
+    sub = ap.add_subparsers(dest="cmd")
+    dev = sub.add_parser("devices").add_subparsers(dest="action", required=True)
+    dev.add_parser("list")
+    dev.add_parser("revoke").add_argument("id")
+    sub.add_parser("autostart").add_argument("state", choices=["on", "off", "status"])
+    a = ap.parse_args(argv)
+
+    if a.cmd == "devices":
+        store = DeviceStore(appdata_dir() / "devices.json")
+        if a.action == "list":
+            rows = store.list()
+            if not rows:
+                print("No devices paired.")
+            for d in rows:
+                print(f"{d.id}  {d.name}  {d.added}")
+            return 0
+        d = next((d for d in store.list() if d.id == a.id), None)
+        if d is None or not store.revoke(a.id):
+            print("No such device.")
+            return 1
+        print(f"Revoked {d.name}.")
+        return 0
+    if a.cmd == "autostart":
+        if a.state == "on":
+            autostart.enable()
+        elif a.state == "off":
+            autostart.disable()
+        print("Autostart is " + ("on" if autostart.is_enabled() else "off") + ".")
+        return 0
+    return serve()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
