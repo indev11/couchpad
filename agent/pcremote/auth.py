@@ -73,6 +73,7 @@ class DeviceStore:
         if len(kept) == len(rows):
             return False
         self._save(kept)
+        self._rows = kept  # a transient read error must not resurrect the revoked token
         return True
 
 

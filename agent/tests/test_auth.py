@@ -109,3 +109,16 @@ def test_transient_oserror_keeps_last_good_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "read_text", orig)
     (tmp_path / "devices.json").unlink()
     assert s.verify(tok) is None  # genuinely missing file means empty
+
+
+def test_revoked_token_not_resurrected_by_transient_read_error(tmp_path, monkeypatch):
+    from pathlib import Path
+    s = DeviceStore(tmp_path / "devices.json")
+    tok = s.add("phone")
+    assert s.verify(tok)
+    assert s.revoke(s.list()[0].id)
+
+    def boom(self, *a, **k):
+        raise PermissionError("locked")
+    monkeypatch.setattr(Path, "read_text", boom)
+    assert s.verify(tok) is None

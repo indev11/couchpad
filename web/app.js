@@ -1,4 +1,5 @@
 import { GestureEngine } from "./gestures.js";
+import { resolveSettings } from "./settings.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -71,11 +72,11 @@ function onMessage(m) {
     authed = true;
     $("#pair").hidden = true;
     setStatus("ok");
-    if (hasStoredSettings) sendSettings();
-    else if (typeof m.gain === "number" && typeof m.accel === "number") {
-      settings = { gain: m.gain, accel: m.accel }; // PC config.json values, not saved locally
-      syncSliders();
-    }
+    let stored = null; // live read: a slider moved earlier this session must survive reconnects
+    try { stored = JSON.parse(store.get("pcr.settings") || "null"); } catch {}
+    const r = resolveSettings(stored, m);
+    if (r.settings) { settings = { ...defaults, ...r.settings }; syncSliders(); } // no-stored case: PC values, not saved locally
+    if (r.send) sendSettings();
     send({ t: "devices" });
   } else if (m.t === "err") {
     if (m.reason === "bad_token" || m.reason === "revoked") {
@@ -194,7 +195,6 @@ txt.addEventListener("keydown", (e) => {
 // ---------- settings ----------
 const defaults = { gain: 1.0, accel: 0.04 };
 let settings = { ...defaults };
-const hasStoredSettings = store.get("pcr.settings") !== null;
 const sliders = {};
 function syncSliders() { for (const k in sliders) sliders[k](); }
 try { settings = { ...defaults, ...JSON.parse(store.get("pcr.settings") || "{}") }; } catch {}
