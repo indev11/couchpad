@@ -1,5 +1,5 @@
 import { iconSvg } from "./icons.js";
-import { needsConfirm, pageButtons } from "./macros.js";
+import { applyMacros, needsConfirm, pageButtons } from "./macros.js";
 
 const SLOW_MS = 400; // quieter: only runs slower than this get a "Done" toast
 const TOAST_MS = 2500;
@@ -95,12 +95,7 @@ export function initMacros({ send, root }) {
     reset() { connected = false; busyId = null; closeSheet(); render(); },
     handle(m) {
       if (m.t === "macros") {
-        connected = true;
-        pages = m.pages || [];
-        rev = m.rev;
-        readonly = !!m.readonly;
-        warning = m.warning || null;
-        if (!pages.some((p) => p.id === pageId)) pageId = pages[0] ? pages[0].id : null;
+        ({ connected, pages, pageId, rev, readonly, warning, busyId } = applyMacros({ pageId }, m));
         render();
       } else if (m.t === "apps") {
         apps = m.list || [];

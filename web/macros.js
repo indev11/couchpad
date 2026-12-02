@@ -16,3 +16,10 @@ export function stepSummary(s) {
 export const pageButtons = (pages, pageId) => (pages.find((p) => p.id === pageId) || { buttons: [] }).buttons;
 export const serializedSize = (payload) => new TextEncoder().encode(JSON.stringify(payload)).length;
 export const needsConfirm = (button) => button.protected === true;
+
+// A `macros` reply is a fresh grid: connected again, any earlier busy state is stale.
+export function applyMacros(prev, m) {
+  const pages = m.pages || [];
+  const pageId = pages.some((p) => p.id === prev.pageId) ? prev.pageId : pages[0] ? pages[0].id : null;
+  return { connected: true, pages, pageId, rev: m.rev, readonly: !!m.readonly, warning: m.warning || null, busyId: null };
+}

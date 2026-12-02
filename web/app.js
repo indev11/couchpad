@@ -114,6 +114,7 @@ document.addEventListener("visibilitychange", () => {
   ws = null;
   authed = false;
   if (old) old.close();
+  macros.reset(); // the dropped socket's onclose is ignored, so reset here
   setStatus("retry");
   connect();
 });

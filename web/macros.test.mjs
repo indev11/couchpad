@@ -37,3 +37,12 @@ test("ICONS has the 24 names plus fallback", () => {
   assert.equal(names.length, 24);
   for (const n of [...names, "fallback"]) assert.ok(typeof ICONS[n] === "string" && ICONS[n].length > 0, n);
 });
+
+test("applyMacros clears busy, reconnects and keeps the current page if it exists", async () => {
+  const { applyMacros } = await import("./macros.js");
+  const pages = [{ id: "a", buttons: [] }, { id: "b", buttons: [] }];
+  const prev = { connected: false, pageId: "b", busyId: "x" };
+  const s = applyMacros(prev, { pages, rev: 3, readonly: true, warning: "w" });
+  assert.deepEqual([s.connected, s.busyId, s.pageId, s.rev, s.readonly, s.warning], [true, null, "b", 3, true, "w"]);
+  assert.equal(applyMacros({ pageId: "gone" }, { pages }).pageId, "a");
+});
