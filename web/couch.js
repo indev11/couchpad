@@ -1,0 +1,31 @@
+// Pure helpers for the Couchpad UI (modifier chips, typed keys, pairing link, layout, install banner). No DOM access.
+import { MODS } from "./macros.js";
+
+// Union of modifier lists in the protocol's canonical order.
+export const mergeMods = (a, b = []) => MODS.filter((m) => a.includes(m) || b.includes(m));
+export const toggleMod = (armed, m) => (armed.includes(m) ? armed.filter((x) => x !== m) : mergeMods(armed, [m]));
+
+// One typed character as a `key` message, so an armed modifier can apply to it (ctrl + c). null: send as text.
+const PUNCT = { " ": "space", ",": "comma", ".": "period" };
+export function charKey(ch) {
+  if (/^[a-z0-9]$/.test(ch)) return { key: ch, mods: [] };
+  if (/^[A-Z]$/.test(ch)) return { key: ch.toLowerCase(), mods: ["shift"] };
+  return Object.hasOwn(PUNCT, ch) ? { key: PUNCT[ch], mods: [] } : null;
+}
+
+// `#pin=123456` from the QR link. null: no pin in the fragment; "": present but not 6 digits.
+export function pinFromHash(hash) {
+  const v = new URLSearchParams(String(hash).replace(/^#/, "")).get("pin");
+  if (v === null) return null;
+  return /^\d{6}$/.test(v) ? v : "";
+}
+
+// The on-screen keyboard shrinks the visual viewport, not the layout one.
+export const keyboardOpen = (layoutH, visualH) => layoutH - visualH > 150;
+
+// Which install banner to show: "android" (native prompt available), "ios" (Share sheet hint) or null.
+export function installMode({ ua, standalone, dismissed, canPrompt }) {
+  if (standalone || dismissed) return null;
+  if (canPrompt) return "android";
+  return /iPhone|iPad|iPod/.test(ua) ? "ios" : null;
+}

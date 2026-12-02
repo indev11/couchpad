@@ -3,35 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0b0c0e">
+<meta name="theme-color" content="#0f1216">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="PC Remote">
+<meta name="apple-mobile-web-app-title" content="Couchpad">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<title>PC Remote</title>
+<title>Couchpad</title>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM17 5v14M21 5v14"/></symbol>
-    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 5l9 7-9 7zM16 5v14M20 5v14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M12 6L4 12l8 6zM21 6l-8 6 8 6z"/></symbol>
     <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M12 6l8 6-8 6zM3 6l8 6-8 6z"/></symbol>
     <symbol id="i-vdn" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h4"/></symbol>
     <symbol id="i-vup" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 12h5M18.5 9.5v5"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l5 6M21 9l-5 6"/></symbol>
     <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
-    <symbol id="i-pad" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 15h16"/></symbol>
-    <symbol id="i-media" viewBox="0 0 24 24"><path d="M9 18V6l10 6z"/></symbol>
+    <symbol id="i-theater" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/></symbol>
+    <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 10a2.2 2.2 0 1 0 0 4M17 10a2.2 2.2 0 1 0 0 4"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M12 15v4"/></symbol>
     <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
+    <symbol id="i-media" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
     <symbol id="i-macros" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-bksp" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><path d="M19 5v7H5M9 8l-4 4 4 4"/></symbol>
+    <symbol id="i-start" viewBox="0 0 24 24"><path d="M5 5v14M19 12H9M13 8l-4 4 4 4"/></symbol>
+    <symbol id="i-end" viewBox="0 0 24 24"><path d="M19 5v14M5 12h10M11 8l4 4-4 4"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 
@@ -41,45 +54,87 @@
 </header>
 
 <main>
-  <section id="tab-trackpad" class="tab">
-    <div id="pad" aria-label="Trackpad"></div>
-    <div class="row media" id="mini">
-      <button data-media="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
-      <button data-media="play_pause" aria-label="Play or pause"><svg><use href="#i-play"/></svg></button>
-      <button data-media="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+  <section id="tab-pad" class="tab">
+    <div class="pad" aria-label="Trackpad"></div>
+    <div class="row" id="mini">
+      <button id="kbd" class="accent-btn" aria-label="Keyboard"><svg><use href="#i-keys"/></svg></button>
+      <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+      <button data-media="play_pause" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+      <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
       <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
       <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
     </div>
   </section>
 
-  <section id="tab-media" class="tab" hidden>
-    <div class="grid media">
-      <button data-media="seek_back" aria-label="Seek back"><svg><use href="#i-back"/></svg></button>
-      <button data-media="play_pause" aria-label="Play or pause"><svg><use href="#i-play"/></svg></button>
-      <button data-media="seek_fwd" aria-label="Seek forward"><svg><use href="#i-fwd"/></svg></button>
-      <button data-media="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
-      <button data-media="stop" aria-label="Stop"><svg><use href="#i-stop"/></svg></button>
-      <button data-media="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+  <section id="tab-type" class="tab" hidden>
+    <div class="pad slim" aria-label="Trackpad"></div>
+    <div class="kb armable">
+      <div class="keyline">
+        <button class="mod" data-mod="ctrl" aria-pressed="false">Ctrl</button>
+        <button class="mod" data-mod="shift" aria-pressed="false">Shift</button>
+        <button class="mod" data-mod="alt" aria-pressed="false">Alt</button>
+        <button class="mod" data-mod="win" aria-pressed="false">Win</button>
+        <button data-key="esc">Esc</button>
+        <button data-key="tab">Tab</button>
+        <button id="morekeys-open" aria-label="More keys">More</button>
+      </div>
+      <div class="keyline">
+        <button data-key="left" aria-label="Left"><svg><use href="#i-left"/></svg></button>
+        <button data-key="up" aria-label="Up"><svg><use href="#i-up"/></svg></button>
+        <button data-key="down" aria-label="Down"><svg><use href="#i-down"/></svg></button>
+        <button data-key="right" aria-label="Right"><svg><use href="#i-right"/></svg></button>
+        <button data-key="backspace" aria-label="Backspace"><svg><use href="#i-bksp"/></svg></button>
+        <button data-key="enter" aria-label="Enter"><svg><use href="#i-enter"/></svg></button>
+      </div>
+      <input id="txt" type="text" placeholder="Type to the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Text to send">
+    </div>
+  </section>
+
+  <section id="tab-media" class="tab scroll" hidden>
+    <div class="seg" role="tablist" aria-label="Media mode">
+      <button role="tab" data-mode="player" aria-selected="true">Player</button>
+      <button role="tab" data-mode="youtube" aria-selected="false">YouTube</button>
+    </div>
+    <div id="media-player" class="grid media">
+      <button data-media="seek_back" aria-label="Seek back"><svg class="fill"><use href="#i-back"/></svg></button>
+      <button data-media="play_pause" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+      <button data-media="seek_fwd" aria-label="Seek forward"><svg class="fill"><use href="#i-fwd"/></svg></button>
+      <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+      <button data-media="stop" aria-label="Stop"><svg class="fill"><use href="#i-stop"/></svg></button>
+      <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
       <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
       <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
       <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
       <button data-media="fullscreen" class="wide" aria-label="Fullscreen"><svg><use href="#i-full"/></svg></button>
     </div>
-  </section>
-
-  <section id="tab-keys" class="tab" hidden>
-    <input id="txt" type="text" placeholder="Type here" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Text to send">
-    <div class="keyrow" id="keyrow">
-      <button data-key="esc">esc</button>
-      <button data-key="tab">tab</button>
-      <button data-key="enter">enter</button>
-      <button data-key="backspace">bksp</button>
-      <button data-key="win">win</button>
-      <button data-key="tab" data-mods="alt">alt+tab</button>
-      <button data-key="left" aria-label="Left">&larr;</button>
-      <button data-key="up" aria-label="Up">&uarr;</button>
-      <button data-key="down" aria-label="Down">&darr;</button>
-      <button data-key="right" aria-label="Right">&rarr;</button>
+    <div id="media-youtube" class="yt" hidden>
+      <div class="ytgrid">
+        <button class="span2" data-key="space" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg><small>Play / pause</small></button>
+        <button data-key="down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg><small>Quieter</small></button>
+        <button data-key="up" aria-label="Volume up"><svg><use href="#i-vup"/></svg><small>Louder</small></button>
+        <button data-key="j" aria-label="Back 10 seconds"><b>&minus;10</b><small>sec</small></button>
+        <button data-key="left" aria-label="Back 5 seconds"><b>&minus;5</b><small>sec</small></button>
+        <button data-key="right" aria-label="Forward 5 seconds"><b>+5</b><small>sec</small></button>
+        <button data-key="l" aria-label="Forward 10 seconds"><b>+10</b><small>sec</small></button>
+        <button data-key="comma" data-mods="shift" aria-label="Slower"><b>&lt;</b><small>Slower</small></button>
+        <button data-key="comma" aria-label="Previous frame"><b>,</b><small>Frame back</small></button>
+        <button data-key="period" aria-label="Next frame"><b>.</b><small>Frame fwd</small></button>
+        <button data-key="period" data-mods="shift" aria-label="Faster"><b>&gt;</b><small>Faster</small></button>
+        <button data-key="p" data-mods="shift" aria-label="Previous video"><svg class="fill"><use href="#i-prev"/></svg><small>Prev video</small></button>
+        <button data-key="m" aria-label="Mute"><svg><use href="#i-mute"/></svg><small>Mute</small></button>
+        <button data-key="c" aria-label="Captions"><svg><use href="#i-cc"/></svg><small>Captions</small></button>
+        <button data-key="n" data-mods="shift" aria-label="Next video"><svg class="fill"><use href="#i-next"/></svg><small>Next video</small></button>
+        <button data-key="home" aria-label="Jump to start"><svg><use href="#i-start"/></svg><small>Start</small></button>
+        <button data-key="t" aria-label="Theater mode"><svg><use href="#i-theater"/></svg><small>Theater</small></button>
+        <button data-key="f" aria-label="Fullscreen"><svg><use href="#i-full"/></svg><small>Fullscreen</small></button>
+        <button data-key="end" aria-label="Jump to end"><svg><use href="#i-end"/></svg><small>End</small></button>
+      </div>
+      <h2>Jump to</h2>
+      <div class="digits">
+        <button data-key="0">0%</button><button data-key="1">10%</button><button data-key="2">20%</button><button data-key="3">30%</button><button data-key="4">40%</button>
+        <button data-key="5">50%</button><button data-key="6">60%</button><button data-key="7">70%</button><button data-key="8">80%</button><button data-key="9">90%</button>
+      </div>
+      <p class="hint">Keys go to the window in front. Click the video on the PC once first.</p>
     </div>
   </section>
 
@@ -88,21 +143,30 @@
   </section>
 
   <section id="tab-more" class="tab scroll" hidden>
-    <label class="slider">Sensitivity <output id="gain-out"></output>
-      <input id="gain" type="range" min="0.5" max="3" step="0.1">
-    </label>
-    <label class="slider">Acceleration <output id="accel-out"></output>
-      <input id="accel" type="range" min="0" max="0.2" step="0.01">
-    </label>
+    <div class="group">
+      <label class="slider"><span>Sensitivity</span> <output id="gain-out"></output>
+        <input id="gain" type="range" min="0.5" max="3" step="0.1">
+      </label>
+      <label class="slider"><span>Acceleration</span> <output id="accel-out"></output>
+        <input id="accel" type="range" min="0" max="0.2" step="0.01">
+      </label>
+    </div>
     <h2>Paired devices</h2>
-    <ul id="devices"><li class="muted">None</li></ul>
+    <ul id="devices" class="group"><li class="muted">None</li></ul>
   </section>
 </main>
 
+<div id="install" hidden>
+  <p class="ios"><svg><use href="#i-share"/></svg><span>Tap Share, then Add to Home Screen. The icon asks for a PIN once more.</span></p>
+  <p class="android"><span>Install Couchpad as an app.</span></p>
+  <button id="install-go" class="android primary">Install</button>
+  <button id="install-x" class="ghost" aria-label="Dismiss"><svg><use href="#i-close"/></svg></button>
+</div>
+
 <nav id="tabs">
-  <button data-tab="trackpad" aria-selected="true"><svg><use href="#i-pad"/></svg><span>Trackpad</span></button>
+  <button data-tab="pad" aria-selected="true"><svg><use href="#i-pad"/></svg><span>Pad</span></button>
+  <button data-tab="type" aria-selected="false"><svg><use href="#i-keys"/></svg><span>Type</span></button>
   <button data-tab="media" aria-selected="false"><svg><use href="#i-media"/></svg><span>Media</span></button>
-  <button data-tab="keys" aria-selected="false"><svg><use href="#i-keys"/></svg><span>Keys</span></button>
   <button data-tab="macros" aria-selected="false"><svg><use href="#i-macros"/></svg><span>Macros</span></button>
   <button data-tab="more" aria-selected="false"><svg><use href="#i-more"/></svg><span>More</span></button>
 </nav>
@@ -119,16 +183,38 @@
   </div>
 </div>
 
+<div id="morekeys" class="overlay" hidden>
+  <div class="sheet armable" role="dialog" aria-modal="true" aria-labelledby="morekeys-title">
+    <div class="sheet-head">
+      <h2 id="morekeys-title">More keys</h2>
+      <button id="morekeys-x" class="ghost" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="keygrid">
+      <button data-key="f1">F1</button><button data-key="f2">F2</button><button data-key="f3">F3</button><button data-key="f4">F4</button><button data-key="f5">F5</button><button data-key="f6">F6</button>
+      <button data-key="f7">F7</button><button data-key="f8">F8</button><button data-key="f9">F9</button><button data-key="f10">F10</button><button data-key="f11">F11</button><button data-key="f12">F12</button>
+    </div>
+    <div class="keygrid">
+      <button data-key="home">Home</button><button data-key="end">End</button><button data-key="pgup">PgUp</button>
+      <button data-key="pgdn">PgDn</button><button data-key="delete">Del</button><button data-key="win">Win</button>
+    </div>
+    <div class="keygrid three">
+      <button data-key="c" data-mods="ctrl">Copy</button><button data-key="v" data-mods="ctrl">Paste</button><button data-key="x" data-mods="ctrl">Cut</button>
+      <button data-key="a" data-mods="ctrl">Select all</button><button data-key="z" data-mods="ctrl">Undo</button><button data-key="tab" data-mods="alt">Alt+Tab</button>
+    </div>
+  </div>
+</div>
+
 <div id="editor" class="overlay" hidden></div>
 <div id="dialog" class="overlay" hidden></div>
 
 <div id="pair" hidden>
   <form id="pair-form">
-    <h1>Pair this phone</h1>
-    <p class="muted">Enter the 6-digit PIN shown on the PC.</p>
+    <img src="icon.svg" alt="" width="64" height="64">
+    <h1>Pair with your PC</h1>
+    <p class="muted">Scan the QR code on the PC, or type the 6-digit PIN shown there.</p>
     <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="PIN">
     <p id="pair-err" role="alert"></p>
-    <button id="pair-go" type="submit" disabled>Pair</button>
+    <button id="pair-go" class="primary" type="submit" disabled>Pair</button>
   </form>
 </div>
 

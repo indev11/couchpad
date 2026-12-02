@@ -1,6 +1,7 @@
 import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
+import { charKey, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -17,6 +18,9 @@ let authed = false;
 let needsPin = !store.get("pcr.token");
 let pairMsg = null; // pair message to send as the first frame of the next connection
 let retry = null;
+// QR link `#pin=NNNNNN`: read once, strip from the address bar, used the next time the PIN screen opens.
+let hashPin = pinFromHash(location.hash);
+if (hashPin !== null) history.replaceState(null, "", location.pathname + location.search);
 
 // ---------- status ----------
 function setStatus(kind) {
@@ -31,6 +35,7 @@ function showPin(msg = "") {
   setStatus("pair");
   $("#pair-err").textContent = msg;
   $("#pair").hidden = false;
+  if (hashPin) { const p = hashPin; hashPin = null; pairWith(p); return; }
   $("#pin").focus();
 }
 
@@ -129,8 +134,10 @@ pin.addEventListener("input", () => {
 });
 $("#pair-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  if (pin.value.length !== 6) return;
-  pairMsg = { t: "pair", pin: pin.value, name: DEVICE_NAME };
+  if (pin.value.length === 6) pairWith(pin.value);
+});
+function pairWith(p) {
+  pairMsg = { t: "pair", pin: p, name: DEVICE_NAME };
   pin.value = "";
   $("#pair-go").disabled = true;
   $("#pair-err").textContent = "";
@@ -138,7 +145,7 @@ $("#pair-form").addEventListener("submit", (e) => {
   if (ws && ws.readyState <= 1) { ws.onclose = null; ws.close(); }
   ws = null;
   connect();
-});
+}
 
 // ---------- trackpad ----------
 const engine = new GestureEngine();
@@ -161,22 +168,31 @@ function emit(msgs) {
   if ((mx || my || sy) && !frame) frame = requestAnimationFrame(flush);
 }
 
-const pad = $("#pad");
+// Pad and Type tabs share one engine: only one trackpad is visible at a time.
 const list = (e) => [...e.targetTouches].map((t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
-for (const [type, fn] of [["touchstart", "touchStart"], ["touchmove", "touchMove"], ["touchend", "touchEnd"]]) {
-  pad.addEventListener(type, (e) => { e.preventDefault(); emit(engine[fn](list(e), e.timeStamp)); }, { passive: false });
+for (const pad of document.querySelectorAll(".pad")) {
+  for (const [type, fn] of [["touchstart", "touchStart"], ["touchmove", "touchMove"], ["touchend", "touchEnd"]]) {
+    pad.addEventListener(type, (e) => { e.preventDefault(); emit(engine[fn](list(e), e.timeStamp)); }, { passive: false });
+  }
+  pad.addEventListener("touchcancel", (e) => { e.preventDefault(); emit(engine.cancel()); }, { passive: false });
 }
-pad.addEventListener("touchcancel", (e) => { e.preventDefault(); emit(engine.cancel()); }, { passive: false });
 
 // ---------- buttons ----------
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.media) send({ t: "media", action: b.dataset.media });
-  else if (b.dataset.key) send({ t: "key", key: b.dataset.key, mods: b.dataset.mods ? [b.dataset.mods] : [] });
+  else if (b.dataset.key) {
+    const fixed = b.dataset.mods ? b.dataset.mods.split(" ") : [];
+    if (b.closest(".armable")) pressKey(b.dataset.key, fixed); // Type tab and More keys honour the modifier chips
+    else send({ t: "key", key: b.dataset.key, mods: fixed });
+  }
+  else if (b.dataset.mod) setArmed(toggleMod(armed, b.dataset.mod));
   else if (b.dataset.tab) showTab(b.dataset.tab);
+  else if (b.dataset.mode) setMediaMode(b.dataset.mode);
 });
-$("#tab-keys").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); }); // keep keyboard up
+// Buttons near the text field must not take focus from it, or the phone keyboard drops.
+$("#tab-type").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 
 function showTab(name) {
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
@@ -186,21 +202,82 @@ function showTab(name) {
 }
 const macros = initMacros({ send, root: $("#macros") });
 
+$("#kbd").addEventListener("click", () => { showTab("type"); txt.focus(); }); // same tap, so iOS opens the keyboard
+
+function setMediaMode(mode) {
+  for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
+  $("#media-player").hidden = mode !== "player";
+  $("#media-youtube").hidden = mode !== "youtube";
+  store.set("pcr.mediaMode", mode);
+}
+setMediaMode(store.get("pcr.mediaMode") === "youtube" ? "youtube" : "player");
+
 // ---------- keys ----------
+// Modifier chips arm ctrl/shift/alt/win for the next key only.
+let armed = [];
+function setArmed(next) {
+  armed = next;
+  for (const c of document.querySelectorAll("[data-mod]")) c.setAttribute("aria-pressed", String(armed.includes(c.dataset.mod)));
+}
+function pressKey(key, fixed = []) {
+  send({ t: "key", key, mods: mergeMods(armed, fixed) });
+  if (armed.length) setArmed([]);
+}
+
 // The field is only a keyboard buffer: whatever is typed is sent and cleared, so an
 // empty field means Backspace can always be forwarded as a key press.
 const txt = $("#txt");
 function drain() {
-  if (txt.value) send({ t: "text", s: txt.value });
+  const v = txt.value;
   txt.value = "";
+  if (!v) return;
+  const k = armed.length ? charKey(v) : null; // ctrl armed + typed "c" is a shortcut, not text
+  if (k) pressKey(k.key, k.mods);
+  else send({ t: "text", s: v });
 }
 txt.addEventListener("input", (e) => { if (!e.isComposing) drain(); });
 txt.addEventListener("compositionend", drain);
 txt.addEventListener("keydown", (e) => {
   if (e.isComposing) return;
-  if (e.key === "Enter") { e.preventDefault(); drain(); send({ t: "key", key: "enter", mods: [] }); }
-  else if (e.key === "Backspace" && !txt.value) send({ t: "key", key: "backspace", mods: [] });
+  if (e.key === "Enter") { e.preventDefault(); drain(); pressKey("enter"); }
+  else if (e.key === "Backspace" && !txt.value) pressKey("backspace");
 });
+
+const moreKeys = $("#morekeys");
+$("#morekeys-open").addEventListener("click", () => { txt.blur(); moreKeys.hidden = false; $("#morekeys-x").focus(); });
+const closeMoreKeys = () => { moreKeys.hidden = true; };
+$("#morekeys-x").addEventListener("click", closeMoreKeys);
+moreKeys.addEventListener("click", (e) => { if (e.target === moreKeys) closeMoreKeys(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !moreKeys.hidden) closeMoreKeys(); });
+
+// iOS keeps the layout viewport full height under the keyboard: size the app to the visible part instead,
+// so the text field and key rows sit right above the keyboard and the trackpad strip shrinks.
+const vv = window.visualViewport;
+function fitViewport() {
+  const open = keyboardOpen(window.innerHeight, vv.height);
+  document.body.classList.toggle("kb-open", open);
+  document.body.style.height = open ? `${vv.height}px` : "";
+  if (open && window.scrollY) window.scrollTo(0, 0);
+}
+if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
+
+// ---------- install banner ----------
+let installEvt = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function updateInstall() {
+  const mode = installMode({ ua: navigator.userAgent, standalone, dismissed: store.get("pcr.installDismissed") === "1", canPrompt: !!installEvt });
+  $("#install").hidden = !mode;
+  $("#install").dataset.mode = mode || "";
+}
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; updateInstall(); });
+addEventListener("appinstalled", () => { installEvt = null; updateInstall(); });
+$("#install-go").addEventListener("click", () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  installEvt.userChoice.finally(() => { installEvt = null; updateInstall(); });
+});
+$("#install-x").addEventListener("click", () => { store.set("pcr.installDismissed", "1"); updateInstall(); });
+updateInstall();
 
 // ---------- settings ----------
 const defaults = { gain: 1.0, accel: 0.04 };

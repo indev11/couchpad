@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { charKey, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
+import { KEY_NAMES, MODS } from "./macros.js";
+
+test("modifier chips: toggle keeps canonical order, merge unions", () => {
+  let armed = [];
+  armed = toggleMod(armed, "shift");
+  armed = toggleMod(armed, "ctrl");
+  assert.deepEqual(armed, ["ctrl", "shift"]);
+  assert.deepEqual(toggleMod(armed, "ctrl"), ["shift"]);
+  assert.deepEqual(mergeMods(["shift"], ["ctrl", "shift"]), ["ctrl", "shift"]);
+  assert.deepEqual(mergeMods([], []), []);
+});
+
+test("typed char to key: letters, digits, caps add shift, punctuation, else null", () => {
+  assert.deepEqual(charKey("c"), { key: "c", mods: [] });
+  assert.deepEqual(charKey("7"), { key: "7", mods: [] });
+  assert.deepEqual(charKey("V"), { key: "v", mods: ["shift"] });
+  assert.deepEqual(charKey(" "), { key: "space", mods: [] });
+  assert.deepEqual(charKey("."), { key: "period", mods: [] });
+  assert.equal(charKey("é"), null);
+  assert.equal(charKey("ab"), null);
+  assert.equal(charKey("toString"), null);
+});
+
+test("pin fragment: valid, invalid, absent", () => {
+  assert.equal(pinFromHash("#pin=123456"), "123456");
+  assert.equal(pinFromHash("#pin=12345"), "");
+  assert.equal(pinFromHash("#pin=12a456"), "");
+  assert.equal(pinFromHash("#pin="), "");
+  assert.equal(pinFromHash(""), null);
+  assert.equal(pinFromHash("#other=1"), null);
+});
+
+test("keyboard open only when the visual viewport is much shorter", () => {
+  assert.equal(keyboardOpen(844, 844), false);
+  assert.equal(keyboardOpen(844, 780), false); // Safari toolbar shifts
+  assert.equal(keyboardOpen(844, 470), true);
+});
+
+test("install banner mode", () => {
+  const ios = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari";
+  const base = { ua: ios, standalone: false, dismissed: false, canPrompt: false };
+  assert.equal(installMode(base), "ios");
+  assert.equal(installMode({ ...base, standalone: true }), null);
+  assert.equal(installMode({ ...base, dismissed: true }), null);
+  assert.equal(installMode({ ...base, ua: "Android Chrome", canPrompt: true }), "android");
+  assert.equal(installMode({ ...base, ua: "Android Chrome" }), null);
+  assert.equal(installMode({ ...base, ua: "Android Chrome", canPrompt: true, standalone: true }), null);
+});
+
+test("every key button in index.html uses a key and mods the PC accepts", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const keys = [...html.matchAll(/data-key="([^"]*)"/g)].map((m) => m[1]);
+  const mods = [...html.matchAll(/data-mods="([^"]*)"/g)].flatMap((m) => m[1].split(" "));
+  assert.ok(keys.length > 40);
+  for (const k of keys) assert.ok(KEY_NAMES.includes(k), `unknown key ${k}`);
+  for (const m of mods) assert.ok(MODS.includes(m), `unknown mod ${m}`);
+  for (const k of ["space", "j", "l", "m", "c", "comma", "period", "f", "t", "n", "p", "home", "end", "0", "9"]) {
+    assert.ok(new RegExp(`id="media-youtube"[\\s\\S]*data-key="${k}"`).test(html), `YouTube ${k} missing`);
+  }
+});
