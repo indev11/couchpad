@@ -70,6 +70,67 @@ python -m pcremote autostart status
 
 Set `PCREMOTE_HOME` to use another folder for config and paired devices.
 
+## Macros
+
+The Macros tab is a grid of buttons that each run a short list of steps on the PC. Stored in `%APPDATA%\pcremote\macros.json` (or `PCREMOTE_HOME\macros.json`). A default set (Mute Mic, Show Desktop, Screenshot, Task Manager, Lock PC, Sleep) is created on first run.
+
+```json
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "p-main",
+      "name": "Main",
+      "buttons": [
+        {
+          "id": "b-demo",
+          "label": "Demo",
+          "icon": "bolt",
+          "color": "accent",
+          "steps": [
+            { "key": "k", "mods": ["win", "alt"] },
+            { "text": "hello" },
+            { "media": "play_pause" },
+            { "wait": 300 },
+            { "url": "https://example.com" },
+            { "app": "0123456789ab" },
+            { "run": ["notepad.exe"], "cwd": "C:\\Users\\me", "timeout": 30 },
+            { "script": "C:\\Users\\me\\scripts\\hello.ps1", "timeout": 30 }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Step kinds (exactly one per step):
+
+- `key`: a key name (`a`-`z`, `0`-`9`, `f1`-`f12`, `esc`, `tab`, `enter`, `space`, `comma`, `period`, arrows, ...) plus optional `mods` from `ctrl`, `alt`, `shift`, `win`.
+- `text`: types the text.
+- `media`: one of `play_pause`, `next`, `prev`, `stop`, `vol_up`, `vol_down`, `mute`, `seek_fwd`, `seek_back`, `fullscreen`.
+- `wait`: pause in milliseconds.
+- `url`: opens an `http` or `https` link in the default browser.
+- `app`: opens a Start Menu shortcut by id. Ids are not meant to be typed by hand; pick the app in the phone editor.
+- `run`: a program and arguments as a list (no shell). Optional `cwd` and `timeout` (seconds, 1-300, default 30).
+- `script`: path to a PowerShell `.ps1` file, run with `-NoProfile -ExecutionPolicy Bypass`. Optional `cwd` and `timeout`.
+
+`id` fields are optional when hand-writing: missing ones are assigned and written back on the next load. `icon` defaults to `bolt`, `color` to `accent` (`accent`, `red`, `green`, `blue`, `amber`, `violet`).
+
+**Protected buttons.** Any button with a `run` or `script` step is protected: the phone shows it with a lock mark and asks to confirm before running, the phone never receives its steps, and the phone cannot create or change command steps (it can still rename, recolour, move or delete the button; the stored steps are kept). The reason: a paired phone must not be able to run arbitrary commands on the PC. Write these by editing the file on the PC.
+
+**Limits.** 8 pages, 60 buttons in total, 12 steps per button, labels and page names up to 24 characters, `text` up to 300 characters, each `wait` up to 2000 ms and 5000 ms per button. One macro runs at a time.
+
+**Editing the file.** Edit `macros.json` while the agent runs; no restart is needed. It is re-read on every request, so reload the Macros tab on the phone. UTF-8 with or without BOM is fine.
+
+**Stale saves.** The phone sends the version it last saw with each save. If the file changed on the PC since (for example you edited it), the save is refused with "Macros changed on the PC", the phone reloads the new grid, and you redo your edit.
+
+**Read-only mode.** If the file parses but some buttons are invalid, the Macros tab shows a warning banner, hides the invalid buttons, still runs the valid ones, and disables editing on the phone until the file is fixed (so nothing hidden can be overwritten).
+
+**Unreadable file.** If the file is not valid JSON or has the wrong shape, the agent renames it to `macros.json.corrupt-<unix time>` next to it and writes the defaults. To recover, open the `.corrupt-*` file, fix it, and save it as `macros.json`.
+
+**On the phone.** Tap a button to run it. Long-press a button to edit, move or delete it; long-press a page chip to rename or delete the page. Tap `+` in the grid to add a button and `+` next to the page chips to add a page. The phone editor can create key, text, media, wait, link and app steps.
+
 ## Tests
 
 ```
