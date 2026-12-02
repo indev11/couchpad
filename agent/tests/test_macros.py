@@ -310,3 +310,38 @@ def test_hand_written_nasty_file_never_raises(store, path):
         path.unlink(missing_ok=True)
         for f in path.parent.glob("macros.json.corrupt-*"):
             f.unlink()
+
+
+def test_public_view_whitelists_button_fields(store, path):
+    write(path, [page(btn(note="C:/secret", steps=[{"key": "a", "mods": []}]),
+                      btn(id="x2", note="s", steps=[{"run": ["a.exe"]}]))])
+    b = public_view(store.load())["pages"][0]["buttons"]
+    assert set(b[0]) == {"id", "label", "icon", "color", "protected", "steps"}
+    assert set(b[1]) == {"id", "label", "icon", "color", "protected"}
+
+
+def test_bom_file_loads_and_non_ascii_round_trips(store, path):
+    path.write_bytes(b"\xef\xbb\xbf" + json.dumps({"version": 1, "pages": [page(btn(label="Caf\u00e9 \u2615"))]}).encode())
+    cur = store.load()
+    assert not cur.readonly and cur.warning is None and cur.pages[0]["buttons"][0]["label"] == "Caf\u00e9 \u2615"
+    pages = [{"id": "p1", "name": "\u00dcber", "buttons": [{"id": "x1", "label": "Caf\u00e9 \u2615", "icon": "bolt", "color": "accent", "steps": [{"text": "\u00e9"}]}]}]
+    store.save(pages, cur.rev)
+    text = path.read_text(encoding="utf-8")
+    assert "\u00dcber" in text and "\\u" not in text
+    assert store.load().pages[0]["name"] == "\u00dcber"
+
+
+def test_key_names_match_web_list():
+    import pathlib
+    from pcremote.protocol import KEY_NAMES
+    import subprocess, shutil
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    js = pathlib.Path(__file__).parents[2] / "web" / "macros.js"
+    out = subprocess.run([node, "--input-type=module", "-e",
+                          f"import('{js.as_uri()}').then(m=>console.log(JSON.stringify(m.KEY_NAMES)))"],
+                         capture_output=True, text=True, check=True).stdout
+    web = json.loads(out)
+    assert len(web) == len(set(web)) == len(KEY_NAMES)
+    assert set(web) == set(KEY_NAMES)

@@ -93,3 +93,19 @@ def test_run_timeout_kills_process(monkeypatch):
     assert (code, err) == (None, "timeout")
     assert time.monotonic() - t < 3
     assert procs[0].wait(timeout=2) is not None  # process is dead
+
+
+def test_open_url_rejects_missing_netloc(started):
+    for u in ("http:calc.exe", "https:///x", "file:///c:/x"):
+        with pytest.raises(ValueError):
+            Launcher([]).open_url(u)
+    assert not started
+
+
+def test_open_app_deleted_shortcut_is_app_not_found(tmp_path, monkeypatch):
+    def boom(p):
+        raise FileNotFoundError(p)
+    monkeypatch.setattr(L.os, "startfile", boom, raising=False)
+    ln = Launcher([make_root(tmp_path)])
+    with pytest.raises(AppNotFound):
+        ln.open_app(ln.list_apps()[0]["id"])

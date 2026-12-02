@@ -23,7 +23,8 @@ class Launcher:
         self.roots = _default_roots() if start_menu_roots is None else [Path(r) for r in start_menu_roots]
 
     def open_url(self, url: str) -> None:
-        if urlparse(url).scheme not in ("http", "https"):
+        u = urlparse(url)
+        if u.scheme not in ("http", "https") or not u.netloc:
             raise ValueError("invalid url")
         os.startfile(url)
 
@@ -43,7 +44,10 @@ class Launcher:
         hit = self._scan().get(app_id)
         if not hit:
             raise AppNotFound(app_id)
-        os.startfile(str(hit[1]))
+        try:
+            os.startfile(str(hit[1]))
+        except OSError:  # shortcut deleted since the scan
+            raise AppNotFound(app_id) from None
 
     def run(self, argv, script, cwd, timeout) -> tuple[int | None, str | None]:
         if script is not None:

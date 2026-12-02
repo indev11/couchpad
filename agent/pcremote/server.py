@@ -144,6 +144,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             if cmd:
                 _dispatch(backend, cmd, curve)
 
+    # ponytail: macros.load/save/button do sync file IO on the event loop; tiny file, so fine. Move to an executor if it ever grows.
     async def _macro(ws, kind, m):
         if kind == "macros":
             await ws.send_json({"t": "macros", **public_view(macros.load())})

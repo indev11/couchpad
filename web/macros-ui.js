@@ -114,11 +114,17 @@ export function initMacros({ send, root }) {
       button: b, isNew, apps, appsLoaded, needApps: requestApps, canMoveEarlier: i > 0, canMoveLater: i >= 0 && i < list.length - 1,
       onCancel: closeEditor,
       onSave(draft) {
-        const errs = draftErrors(draft);
+        const d = { ...draft, label: (draft.label || "").trim() };
+        const errs = draftErrors(d);
         if (errs.length) return editor.setError(errs[0]);
-        submit(putButton(pages, pid, draft), editor);
+        submit(putButton(pages, pid, d), editor);
       },
-      onMove: (delta) => submit(moveButton(pages, pid, b.id, delta), editor),
+      onMove(delta, draft) { // saves the open draft together with the move, so no edit is lost
+        const d = { ...draft, label: (draft.label || "").trim() };
+        const errs = draftErrors(d);
+        if (errs.length) return editor.setError(errs[0]);
+        submit(moveButton(putButton(pages, pid, d), pid, b.id, delta), editor);
+      },
       onDelete() {
         dialog = openDialog(dialogHost, {
           title: `Delete ${b.label}?`,
@@ -200,10 +206,8 @@ export function initMacros({ send, root }) {
     if (e.target.closest("[data-act=run]")) { const id = pending; closeSheet(); if (id) run(id, true); }
     else if (e.target === sheet || e.target.closest("[data-act=cancel]")) closeSheet();
   });
-  for (const host of [editorHost, dialogHost]) host.addEventListener("click", (e) => {
-    if (e.target !== host) return; // backdrop tap
-    if (host === dialogHost) closeDialog(); else if (!inflight) closeEditor();
-  });
+  // A backdrop tap closes dialogs only: on the editor it would silently drop the draft (ESC and Cancel stay).
+  dialogHost.addEventListener("click", (e) => { if (e.target === dialogHost) closeDialog(); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (dialog) closeDialog(); else if (editor && !inflight) closeEditor(); else if (!sheet.hidden) closeSheet();
@@ -242,10 +246,11 @@ export function initMacros({ send, root }) {
         render();
         if (!m.ok) toast((m.step > 0 ? `Step ${m.step + 1}: ` : "") + errorText(m.error));
         else if (slow) toast("Done");
-      } else if (m.t === "macro_err" && inflight && m.reason in SAVE_ERRORS) {
+      } else if (m.t === "macro_err" && inflight && Object.hasOwn(SAVE_ERRORS, m.reason)) {
         const { ui } = inflight;
         inflight = null;
         if (m.current) applyReply(m.current); // same path as a `macros` reply
+        else if (m.reason === "readonly") { readonly = true; render(); send({ t: "macros" }); }
         ui.setError(SAVE_ERRORS[m.reason]);
         ui.setSaving(false);
       } else if (m.t === "macro_err") {

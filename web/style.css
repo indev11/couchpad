@@ -128,7 +128,7 @@ li { padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; justi
 }
 .sheet h2 { margin: 0; font-size: 18px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
 .sheet-actions { display: flex; gap: 12px; }
-.sheet-actions button { flex: 1; min-height: 52px; }
+.sheet-actions button { flex: 1; min-width: 0; min-height: 52px; }
 .sheet-actions .primary { background: var(--accent); color: var(--bg); border: 0; font-weight: 600; }
 
 /* macro editing */
@@ -137,8 +137,8 @@ li { padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; justi
 .chip-add { font-size: 20px; padding: 0 18px; }
 .sheet.tall { max-height: 85vh; }
 @supports (height: 1dvh) { .sheet.tall { max-height: 85dvh; } }
-.sheet-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; overscroll-behavior: contain; }
-.field { display: flex; flex-direction: column; gap: 8px; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; overscroll-behavior: contain; padding: 4px; margin: -4px; }
+.field { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .field h3 { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 .sheet input[type="text"], .sheet input[type="url"], .sheet select {
   width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px; font-size: 16px; color: var(--text);

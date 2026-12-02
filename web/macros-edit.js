@@ -38,8 +38,11 @@ function fillApps(s, apps, loaded, current) {
   s.value = current;
 }
 
+const restoreFocus = (n) => { if (n && n.isConnected) n.focus(); };
+
 // Small bottom dialog: title, optional input and hint, action buttons. Returns {setError, setSaving, close}.
 export function openDialog(host, { title, hint, input, actions }) {
+  const opener = document.activeElement;
   const sheet = el("div", "sheet");
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
@@ -66,20 +69,22 @@ export function openDialog(host, { title, hint, input, actions }) {
   sheet.append(err, row);
   host.replaceChildren(sheet);
   host.hidden = false;
-  if (field) field.focus();
+  (field || buttons.find((b) => !b.disabled) || sheet).focus();
   return {
     setError(t) { err.textContent = t || ""; },
     setSaving(on) { buttons.forEach((b, i) => { b.disabled = on || !!actions[i].disabled; }); },
-    close() { host.hidden = true; host.replaceChildren(); },
+    close() { host.hidden = true; host.replaceChildren(); restoreFocus(opener); },
   };
 }
 
 // Full button editor. Edits `draft` in place of the parent's state: callbacks receive the draft.
 export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCancel, onMove, onDelete, canMoveEarlier, canMoveLater, needApps }) {
+  const opener = document.activeElement;
   let draft = { ...button, steps: button.steps ? button.steps.map((s) => ({ ...s, ...(s.mods ? { mods: [...s.mods] } : {}) })) : [] };
   let curApps = apps, loaded = appsLoaded, saving = false;
   const locked = draft.protected === true;
   const sheet = el("div", "sheet tall");
+  sheet.tabIndex = -1;
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
   sheet.setAttribute("aria-label", isNew ? "New button" : "Edit button");
@@ -93,7 +98,8 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
   sheet.append(el("h2", "", isNew ? "New button" : "Edit button"), body, err, actions);
 
   const field = (title, ...kids) => { const s = el("section", "field"); s.append(el("h3", "", title), ...kids); return s; };
-  const mutate = (fn) => { fn(); render(); };
+  // Picks update aria-pressed in place: a full render() would drop keyboard focus.
+  const pressOnly = (group, on) => group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === on)));
 
   function stepEditor(s, i) {
     const k = kindOf(s);
@@ -162,14 +168,14 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
 
     const icons = el("div", "icon-grid");
     for (const name of Object.keys(ICONS).filter((x) => x !== "fallback")) {
-      const b = btn("", "icon-pick", () => mutate(() => { draft.icon = name; }), name);
+      const b = btn("", "icon-pick", () => { draft.icon = name; pressOnly(icons, b); }, name);
       b.append(iconSvg(name));
       b.setAttribute("aria-pressed", String(draft.icon === name));
       icons.append(b);
     }
     const swatches = el("div", "swatches");
     for (const c of COLORS) {
-      const b = btn("", "swatch", () => mutate(() => { draft.color = c; }), c);
+      const b = btn("", "swatch", () => { draft.color = c; pressOnly(swatches, b); }, c);
       b.dataset.color = c;
       b.setAttribute("aria-pressed", String((draft.color || "accent") === c));
       swatches.append(b);
@@ -187,7 +193,7 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
     }
     if (!isNew) {
       const row = el("div", "sheet-actions");
-      const earlier = btn("Move earlier", "", () => onMove(-1)), later = btn("Move later", "", () => onMove(1));
+      const earlier = btn("Move earlier", "", () => onMove(-1, draft)), later = btn("Move later", "", () => onMove(1, draft));
       earlier.disabled = !canMoveEarlier;
       later.disabled = !canMoveLater;
       row.append(earlier, later);
@@ -200,6 +206,7 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
   render();
   host.replaceChildren(sheet);
   host.hidden = false;
+  sheet.focus({ preventScroll: true });
   if (!locked && draft.steps.some((s) => "app" in s)) needApps();
   return {
     setError(t) { err.textContent = t || ""; },
@@ -214,6 +221,6 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
       body.querySelectorAll(".step-app").forEach((s) => fillApps(s, curApps, loaded, draft.steps[Number(s.dataset.step)].app));
     },
     get saving() { return saving; },
-    close() { host.hidden = true; host.replaceChildren(); },
+    close() { host.hidden = true; host.replaceChildren(); restoreFocus(opener); },
   };
 }

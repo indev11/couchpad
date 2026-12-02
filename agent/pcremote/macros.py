@@ -196,7 +196,7 @@ class MacroStore:
 
     def _dump(self, data: dict) -> Loaded:
         pages = data["pages"]
-        raw = json.dumps(data, indent=2).encode("utf-8")
+        raw = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
         tmp = self.path.with_suffix(".tmp")
         tmp.write_bytes(raw)
         os.replace(tmp, self.path)
@@ -229,7 +229,7 @@ class MacroStore:
         except FileNotFoundError:
             return self._seed()
         try:
-            data = json.loads(raw.decode("utf-8"))
+            data = json.loads(raw.decode("utf-8-sig"))
             pages = data["pages"]
             if data.get("version") != 1 or not isinstance(pages, list) or not all(
                     isinstance(p, dict) and isinstance(p.get("buttons"), list) for p in pages):
@@ -304,7 +304,7 @@ def public_view(loaded: Loaded) -> dict:
         buttons = []
         for b in p["buttons"]:
             prot = is_protected(b)
-            out = {k: v for k, v in b.items() if k != "steps"}
+            out = {k: b[k] for k in ("id", "label", "icon", "color") if k in b}
             out["protected"] = prot
             if not prot:
                 out["steps"] = copy.deepcopy(b["steps"])
