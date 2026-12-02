@@ -12,6 +12,7 @@ from .curve import MotionCurve
 log = logging.getLogger("pcremote")
 AUTH_TIMEOUT = 10.0
 MAX_MSG = 64 * 1024
+HEARTBEAT = 15.0  # pings; closes the socket when pongs stop, so release_all runs after a silent drop
 
 
 def _clean_name(v) -> str:
@@ -35,6 +36,8 @@ async def _auth(ws, store, pairing):
     except asyncio.TimeoutError:
         return None
     if msg.type != WSMsgType.TEXT:
+        if msg.type == WSMsgType.BINARY:
+            await fail("auth_required")
         return None
     try:
         m = json.loads(msg.data)
@@ -81,7 +84,7 @@ def _dispatch(backend, cmd, curve):
 
 def make_app(cfg, backend, store, pairing, web_dir: Path) -> web.Application:
     async def ws_handler(request):
-        ws = web.WebSocketResponse(max_msg_size=MAX_MSG)
+        ws = web.WebSocketResponse(max_msg_size=MAX_MSG, heartbeat=HEARTBEAT)
         await ws.prepare(request)
         curve = MotionCurve(cfg.gain, cfg.accel)
         try:

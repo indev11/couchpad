@@ -223,3 +223,24 @@ async def test_static_and_no_traversal(client, env):
     for p in ("/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt"):
         r = await client.get(URL(p, encoded=True))
         assert "SECRET" not in await r.text()
+
+
+async def test_binary_first_frame_gets_auth_required(client, env):
+    ws = await client.ws_connect("/ws")
+    await ws.send_bytes(b"\x00\x01")
+    assert await ws.receive_json() == {"t": "err", "reason": "auth_required"}
+    assert await closed(ws)
+    assert env["backend"].acts() == []
+
+
+async def test_silent_peer_is_dropped_and_released(aiohttp_client, env, monkeypatch):
+    monkeypatch.setattr(server, "HEARTBEAT", 0.2)
+    app = make_app(Config(), env["backend"], env["store"], env["pairing"], env["web"])
+    c = await aiohttp_client(app)
+    # autoping=False and never reading: client does not answer server pings
+    ws = await c.ws_connect("/ws", autoping=False)
+    await ws.send_json({"t": "pair", "pin": env["pairing"].pin, "name": "p"})
+    await ws.receive_json()
+    await ws.send_json({"t": "button", "button": "left", "state": "down"})
+    await asyncio.sleep(1.0)
+    assert ("release_all",) in env["backend"].calls
