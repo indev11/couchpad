@@ -28,8 +28,8 @@ Motion: `--dur 140ms`, `--ease`. Only transform and opacity animate (press `scal
 
 - **Icons:** one set, inline SVG `<symbol>`s in `index.html` (24 px grid, 1.8 stroke, round caps) plus `web/icons.js` for macro icons in the same style. Filled glyphs (play, prev, next) add `class="fill"`. No emoji. Icon-only buttons always carry `aria-label`.
 - **Buttons:** borderless `--surface` fills. Primary is an accent fill. Toggles (modifier chips) are outlined when off, accent-soft with an accent ring when on.
-- **Segmented control:** pill track in `--surface`, selected segment in `--raised` (Media: Player | YouTube, remembered in `pcr.mediaMode`).
-- **Captioned keys:** the YouTube grid shows a glyph or short number (`-10`, `<`, `,`) over a 12 px muted caption, so every shortcut says what it does.
+- **Segmented control:** pill track in `--surface`, selected segment in `--raised` (Media: Player | Spotify | Anime, remembered in `pcr.mediaMode`).
+- **Captioned keys:** the Anime grid (YouTube-style player keys) shows a glyph or short number (`-10`, `<`, `,`) over a 12 px muted caption, so every shortcut says what it does.
 - **Sheets:** bottom sheets on `--surface` with `--r-lg` top corners and safe-area padding; buttons inside use `--raised`.
 - **Grouped list:** settings and paired devices sit in a `--surface` card with hairline separators; section headings are 14 px muted sentence case.
 - **Status:** one 8 px dot + word in the top bar (Connected / Reconnecting / Needs pairing). It is the only dot in the UI and it carries state.

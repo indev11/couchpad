@@ -1,7 +1,7 @@
 import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
-import { charKey, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
+import { charKey, mediaMode, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -210,7 +210,7 @@ function setMediaMode(mode) {
   $("#media-youtube").hidden = mode !== "youtube";
   store.set("pcr.mediaMode", mode);
 }
-setMediaMode(store.get("pcr.mediaMode") === "youtube" ? "youtube" : "player");
+setMediaMode(mediaMode(store.get("pcr.mediaMode")));
 
 // ---------- keys ----------
 // Modifier chips arm ctrl/shift/alt/win for the next key only.

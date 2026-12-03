@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { charKey, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
+import { charKey, mediaMode, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
 import { KEY_NAMES, MODS } from "./macros.js";
 
 test("modifier chips: toggle keeps canonical order, merge unions", () => {
@@ -59,6 +59,14 @@ test("every key button in index.html uses a key and mods the PC accepts", () => 
   for (const k of keys) assert.ok(KEY_NAMES.includes(k), `unknown key ${k}`);
   for (const m of mods) assert.ok(MODS.includes(m), `unknown mod ${m}`);
   for (const k of ["space", "j", "l", "m", "c", "comma", "period", "f", "t", "n", "p", "home", "end", "0", "9"]) {
-    assert.ok(new RegExp(`id="media-youtube"[\\s\\S]*data-key="${k}"`).test(html), `YouTube ${k} missing`);
+    assert.ok(new RegExp(`id="media-anime"[\\s\\S]*data-key="${k}"`).test(html), `Anime ${k} missing`);
   }
+});
+
+test("media mode: old 'youtube' save becomes anime, junk falls back to player", () => {
+  assert.equal(mediaMode("youtube"), "anime");
+  assert.equal(mediaMode("anime"), "anime");
+  assert.equal(mediaMode("spotify"), "spotify");
+  assert.equal(mediaMode(null), "player");
+  assert.equal(mediaMode("x"), "player");
 });

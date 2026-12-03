@@ -29,3 +29,6 @@ export function installMode({ ua, standalone, dismissed, canPrompt }) {
   if (canPrompt) return "android";
   return /iPhone|iPad|iPod/.test(ua) ? "ios" : null;
 }
+
+// Saved Media segment. The "anime" segment was called "youtube" before; keep old saves working.
+export const mediaMode = (stored) => (stored === "youtube" ? "anime" : ["spotify", "anime"].includes(stored) ? stored : "player");
