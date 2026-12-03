@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="__CSRF__">
+<meta name="referrer" content="no-referrer">
+<title>Couchpad on this PC</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/desktop/desktop.css">
+<script type="module" src="/desktop/app.js"></script>
+</head>
+<body>
+<nav class="side" aria-label="Sections">
+  <div class="brand"><img src="/icon.svg" alt="" width="28" height="28"><span>Couchpad</span></div>
+  <a href="#connect" data-nav="connect">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-4M14 18v2"/></svg>Connect</a>
+  <a href="#phones" data-nav="phones">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Phones<span class="count" id="nav-count"></span></a>
+  <a href="#macros" data-nav="macros">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>Macros</a>
+  <a href="#settings" data-nav="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Settings</a>
+  <p class="side-foot muted" id="side-version"></p>
+</nav>
+
+<main id="main">
+  <section id="connect" aria-labelledby="h-connect" hidden>
+    <header class="head"><h1 id="h-connect">Connect a phone</h1></header>
+    <div class="cols">
+      <div class="panel card qr-card">
+        <div class="qr" id="qr" role="img" aria-label="Pairing QR code"></div>
+        <p class="muted center">Scan with the phone camera. Couchpad opens and pairs by itself.</p>
+        <p class="label center">PIN</p>
+        <p class="pin" id="pin">------</p>
+        <button type="button" id="new-pin">New PIN</button>
+      </div>
+      <div class="stack">
+        <div class="panel card">
+          <h2>Or type the address on the phone</h2>
+          <p class="addr" id="addr"></p>
+          <div id="addr-more" hidden>
+            <p class="muted small">Other addresses if that one does not connect:</p>
+            <ul class="plain" id="addr-list"></ul>
+          </div>
+          <p class="muted small">On iPhone: Share, then Add to Home Screen. Open the app from the icon and enter the PIN once more.</p>
+        </div>
+        <details class="panel card help">
+          <summary>Can't connect?</summary>
+          <ol>
+            <li>Phone and computer must be on the same Wi-Fi. Guest networks often block devices from each other.</li>
+            <li>Windows: set the network to Private, or tick Private networks in the firewall prompt. If you clicked Cancel, the firewall keeps a Block rule: delete the Couchpad or python Block rules in <code>wf.msc</code> (Inbound Rules).</li>
+            <li>Still blocked? Allow the port once, in Command Prompt as Administrator:
+              <div class="copyline"><code class="cmd" id="fw-cmd"></code><button type="button" id="fw-copy">Copy</button></div></li>
+            <li>macOS: choose Allow when asked about incoming connections. Linux: <code id="ufw"></code>.</li>
+            <li>Try another address from the list. A VPN or virtual adapter can come first.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="phones" aria-labelledby="h-phones" hidden>
+    <header class="head"><h1 id="h-phones">Paired phones</h1><p class="muted" id="phones-sum" aria-live="polite"></p></header>
+    <div class="panel card">
+      <ul class="rows" id="phone-list"></ul>
+      <p class="muted" id="phones-empty" hidden>No phones paired yet. Pair one from Connect.</p>
+    </div>
+    <p class="muted small">A revoked phone is disconnected on its next touch and has to pair again with the PIN.</p>
+  </section>
+
+  <section id="macros" aria-labelledby="h-macros" hidden>
+    <header class="head">
+      <h1 id="h-macros">Macros</h1>
+      <div class="head-actions"><button type="button" id="m-reload">Reload</button><button type="button" id="m-open">Open macros.json</button></div>
+    </header>
+    <p class="macros-banner" id="m-banner" role="status" hidden></p>
+    <div class="pagebar">
+      <div class="chips" id="m-pages" role="group" aria-label="Pages"></div>
+      <button type="button" id="m-add-page">Add page</button>
+      <button type="button" id="m-rename-page">Rename</button>
+      <button type="button" id="m-del-page" class="danger">Delete page</button>
+    </div>
+    <form class="inline-form" id="m-page-form" hidden>
+      <input type="text" id="m-page-name" maxlength="24" aria-label="Page name" required>
+      <button type="submit" class="primary">Save name</button><button type="button" id="m-page-cancel">Cancel</button>
+    </form>
+    <div class="confirm" id="m-page-confirm" hidden></div>
+    <div class="macro-layout">
+      <div class="macro-grid" id="m-grid"></div>
+      <div class="panel card editor" id="m-editor" aria-label="Button editor">
+        <p class="muted">Pick a button to edit it, or add one with +.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" aria-labelledby="h-settings" hidden>
+    <header class="head"><h1 id="h-settings">Settings</h1></header>
+    <div class="panel card settings">
+      <label class="row"><span><b>Start with Windows</b><small class="muted">Opens Couchpad in the tray when you sign in.</small></span>
+        <input type="checkbox" class="switch" id="s-autostart"></label>
+      <label class="row"><span><b>Fullscreen key</b><small class="muted">Sent by the fullscreen button in Media (YouTube and anime use F).</small></span>
+        <select id="s-fskey"></select></label>
+      <label class="row"><span><b>Default sensitivity</b><small class="muted">Pointer speed for phones that have not set their own.</small></span>
+        <span class="range"><input type="range" id="s-gain" min="0.1" max="5" step="0.1"><output id="s-gain-out"></output></span></label>
+      <label class="row"><span><b>Default acceleration</b><small class="muted">How much faster quick swipes move the pointer.</small></span>
+        <span class="range"><input type="range" id="s-accel" min="0" max="0.5" step="0.01"><output id="s-accel-out"></output></span></label>
+      <div class="row"><span><b>Answer devices outside the home network</b><small class="muted" id="s-public-why"></small></span>
+        <span class="value" id="s-public"></span></div>
+      <div class="row"><span><b>Data folder</b><small class="muted path" id="s-dir"></small></span>
+        <button type="button" id="s-open-dir">Open folder</button></div>
+      <div class="row"><span><b>Version</b></span><span class="value" id="s-version"></span></div>
+    </div>
+  </section>
+</main>
+<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+</body>
+</html>
