@@ -26,6 +26,26 @@ def is_private_peer(ip: str) -> bool:
     return a.is_loopback or a.is_link_local or (a.is_private and not a.is_unspecified)
 
 
+def _adapter_ips() -> list[str]:
+    try:
+        return [i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        return []
+
+
+def lan_addresses() -> list[str]:
+    """Private IPv4s, default-route adapter first. Loopback, link-local (169.254) and public are dropped."""
+    out: list[str] = []
+    for ip in [lan_ip(), *_adapter_ips()]:
+        try:
+            a = ipaddress.IPv4Address(ip)
+        except ValueError:
+            continue
+        if a.is_private and not (a.is_loopback or a.is_link_local or a.is_unspecified) and ip not in out:
+            out.append(ip)
+    return out
+
+
 def hostname() -> str:
     return socket.gethostname()
 

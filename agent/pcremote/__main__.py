@@ -73,10 +73,13 @@ async def _serve(cfg, store, pairing) -> int:
         else:
             print(f"Cannot listen on port {cfg.port}: {e.strerror or e}", file=sys.stderr)
         return 1
-    print(f"Open on phone: http://{netinfo.lan_ip()}:{cfg.port}  "
-          f"(or http://{netinfo.hostname()}.local:{cfg.port})")
+    addrs = netinfo.lan_addresses() or [netinfo.lan_ip()]
+    ip = addrs[0]
+    print(f"Open on phone: http://{ip}:{cfg.port}  (or http://{netinfo.hostname()}.local:{cfg.port})")
+    if len(addrs) > 1:
+        print("Other addresses if that one does not connect: "
+              + ", ".join(f"http://{a}:{cfg.port}" for a in addrs[1:]), flush=True)
     print(f"Pairing PIN: {pairing.pin}", flush=True)
-    ip = netinfo.lan_ip()
 
     def show_qr(pin):
         qr.print_qr(qr.pairing_url(ip, cfg.port, pin), lambda s: print(s, flush=True))
