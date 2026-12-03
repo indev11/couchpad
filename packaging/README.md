@@ -1,0 +1,41 @@
+# Packaging
+
+Windows is the only target built and tested so far. macOS and Linux scripts are untested stubs.
+
+## Build (Windows)
+
+From the repo root, with the venv active:
+
+```
+pip install -r agent\requirements.txt -r agent\requirements-dev.txt
+python tools\make_ico.py
+python -m PyInstaller packaging\pcremote.spec --noconfirm --distpath dist --workpath build
+python packaging\smoke.py dist\Couchpad\Couchpad.exe
+iscc /DAppVersion=0.1.0 packaging\windows\couchpad.iss
+```
+
+`smoke.py` also takes `--dev` to test `python -m pcremote`. Installer output: `dist\Couchpad-Setup.exe`.
+
+`packaging/entry.py` is the PyInstaller entry because `agent/pcremote/__main__.py` uses relative imports.
+
+The packaged app defaults to tray mode and has no console. Env: `PCREMOTE_HOME` (data folder), `PCREMOTE_NO_BROWSER=1` (do not auto-open the pairing page). Flags: `--port N`, `--tray`, `--no-tray`.
+
+## Manual checklist in Windows Sandbox
+
+Enable "Windows Sandbox" in Windows Features, copy `Couchpad-Setup.exe` into the sandbox, then:
+
+1. Run the installer. Expect no administrator prompt and no SmartScreen block you cannot click through (unsigned builds show "Unknown publisher": More info, Run anyway).
+2. Tick "firewall" once: expect a UAC prompt, then `netsh advfirewall firewall show rule name=Couchpad` lists a Private rule for the exe. Untick it on a second run: no prompt.
+3. Finish with "Start Couchpad now". Expect a tray icon and, because this is a first launch, the browser opening `http://127.0.0.1:8765/firstrun` with a QR, the address and a PIN.
+4. Scan the QR with a phone on the same network as the host (the sandbox NAT may hide it from the LAN: if so, test from the sandbox browser at the shown address instead). Expect the app to open and pair.
+5. Tray menu: Show pairing QR, Paired devices (revoke the phone, expect it to drop), Start with computer (a `PC Remote` shortcut appears in Startup), Open macros.json, Quit (process ends, port closes).
+6. Launch Couchpad a second time while running: expect the pairing page to open, no second process.
+7. Uninstall from Settings > Apps: the folder, Start Menu entry, Startup shortcut and (if added) the firewall rule are gone.
+
+Record the result and the date here after each release candidate.
+
+## Not verified
+
+- `couchpad.iss` has not been compiled unless a release note says so (needs Inno Setup 6, `iscc`).
+- macOS and Linux builds and input backends have never run.
+- No code signing: Windows SmartScreen and antivirus may warn on unsigned builds.

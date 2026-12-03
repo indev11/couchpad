@@ -65,7 +65,7 @@ def enable(folder: Path | None = None, run=subprocess.run) -> None:
         "$s = (New-Object -ComObject WScript.Shell).CreateShortcut(" + _q(folder / LNK_NAME) + "); "
         "$s.TargetPath = " + _q(cmd[0]) + "; "
         "$s.Arguments = " + _q(" ".join(cmd[1:])) + "; "
-        "$s.WorkingDirectory = " + _q(AGENT_DIR) + "; "
+        "$s.WorkingDirectory = " + _q(Path(cmd[0]).parent if getattr(sys, "frozen", False) else AGENT_DIR) + "; "
         "$s.WindowStyle = 7; "  # minimized, but the console (with the PIN) stays reachable
         "$s.Save()"
     )

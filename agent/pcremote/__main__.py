@@ -17,7 +17,7 @@ from .runner import MacroRunner
 from .server import make_app
 from .backends import make_backend
 
-WEB_DIR = Path(__file__).resolve().parents[2] / "web"
+WEB_DIR = (Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]) / "web"
 IN_USE = {errno.EADDRINUSE, 10048}
 
 
