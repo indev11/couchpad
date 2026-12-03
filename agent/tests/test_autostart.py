@@ -34,3 +34,23 @@ def test_enable_runs_powershell_minimized_with_python_and_agent_dir(tmp_path):
 def test_enable_creates_real_lnk_in_temp_dir(tmp_path):
     autostart.enable(tmp_path)
     assert autostart.is_enabled(tmp_path)
+
+
+def test_launchagent_plist_text():
+    t = autostart.launchagent_plist(["/Applications/Couchpad.app/Contents/MacOS/Couchpad", "--x&y"])
+    assert "<key>Label</key>" in t and "<string>app.couchpad</string>" in t
+    assert "<key>RunAtLoad</key>\n  <true/>" in t
+    assert "<string>/Applications/Couchpad.app/Contents/MacOS/Couchpad</string>" in t
+    assert "--x&amp;y" in t  # xml-escaped
+
+
+def test_desktop_entry_text_quotes_spaces():
+    t = autostart.desktop_entry(["/home/me/My Apps/couchpad", "--tray"])
+    assert t.startswith("[Desktop Entry]\n") and "Type=Application" in t
+    assert 'Exec="/home/me/My Apps/couchpad" --tray\n' in t
+    assert "Name=Couchpad" in t
+
+
+def test_frozen_launch_command_is_the_exe_alone(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert autostart.launch_command() == [sys.executable]

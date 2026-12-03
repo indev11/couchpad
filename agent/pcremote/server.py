@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import netinfo, protocol
+from . import firstrun, netinfo, protocol
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -247,5 +247,6 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     app.on_shutdown.append(_cancel_tasks)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)
+    firstrun.add_routes(app, cfg, store, pairing)
     app.router.add_static("/", web_dir, follow_symlinks=False)
     return app

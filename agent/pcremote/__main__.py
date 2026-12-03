@@ -7,7 +7,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import autostart, netinfo, qr
+from . import autostart, netinfo, qr, tray
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
 from .launcher import Launcher
@@ -48,7 +48,8 @@ def is_couchpad(port: int) -> bool:
         return False
 
 
-async def _serve(cfg, store, pairing) -> int:
+async def _serve(cfg, store, pairing, use_tray=False) -> int:
+    first_launch = not store.path.exists()
     backend, launcher = make_backend(cfg.fullscreen_key), Launcher()
     macros = MacroStore(appdata_dir() / "macros.json")
     try:
@@ -66,6 +67,7 @@ async def _serve(cfg, store, pairing) -> int:
         await runner.cleanup()
         if e.errno in IN_USE and is_couchpad(cfg.port):
             print("Couchpad is already running.", flush=True)
+            tray.open_page(cfg.port)
             return 0
         if e.errno in IN_USE:
             print(f'Port {cfg.port} is in use. Change "port" in {appdata_dir() / "config.json"} '
@@ -88,25 +90,37 @@ async def _serve(cfg, store, pairing) -> int:
         print("Phone can't connect? Allow it through the firewall (run as Administrator):\n  "
               + netinfo.firewall_hint(cfg.port), flush=True)
     watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr))
+    stop, loop = asyncio.Event(), asyncio.get_running_loop()
+    icon = tray.start(cfg.port, WEB_DIR, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
+    if first_launch:
+        tray.open_page(cfg.port)
     try:
-        await asyncio.Event().wait()
+        await stop.wait()
     finally:
+        if icon is not None:
+            icon.stop()
         watcher.cancel()
         await runner.cleanup()
     return 0
 
 
-def serve() -> int:
+def serve(port: int | None = None, use_tray: bool = False) -> int:
     cfg = load()
+    if port:
+        cfg.port = port
     store = DeviceStore(appdata_dir() / "devices.json")
     try:
-        return asyncio.run(_serve(cfg, store, PairingState(on_event=pairing_event_printer(lambda s: print(s, flush=True)))))
+        return asyncio.run(_serve(cfg, store, PairingState(on_event=pairing_event_printer(lambda s: print(s, flush=True))), use_tray))
     except KeyboardInterrupt:
         return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pcremote")
+    ap.add_argument("--port", type=int, help="listen port (overrides config.json)")
+    ap.add_argument("--tray", dest="tray", action="store_true", default=getattr(sys, "frozen", False),
+                    help="show a tray icon (default for the packaged app)")
+    ap.add_argument("--no-tray", dest="tray", action="store_false", help="console only (default for python -m pcremote)")
     sub = ap.add_subparsers(dest="cmd")
     dev = sub.add_parser("devices").add_subparsers(dest="action", required=True)
     dev.add_parser("list")
@@ -136,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
             autostart.disable()
         print("Autostart is " + ("on" if autostart.is_enabled() else "off") + ".")
         return 0
-    return serve()
+    return serve(a.port, a.tray)
 
 
 if __name__ == "__main__":

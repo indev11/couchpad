@@ -86,3 +86,21 @@ def test_pairing_event_messages():
     cb("locked"); cb("disabled")
     assert out == ["Pairing locked for 60 s after 5 wrong PINs.",
                    "Pairing disabled after repeated wrong PINs; restart PC Remote."]
+
+
+def test_tray_and_port_flags(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "serve", lambda port=None, use_tray=False: seen.append((port, use_tray)) or 0)
+    cli.main([])
+    cli.main(["--port", "9100", "--tray"])
+    cli.main(["--tray", "--no-tray"])
+    assert seen == [(None, False), (9100, True), (None, False)]
+
+
+def test_open_page_respects_no_browser_env(monkeypatch):
+    from pcremote import tray
+    calls = []
+    assert tray.open_page(8765, opener=calls.append) is False and calls == []  # conftest sets the env
+    monkeypatch.delenv("PCREMOTE_NO_BROWSER")
+    tray.open_page(8765, "/devices", opener=lambda u: calls.append(u) or True)
+    assert calls == ["http://127.0.0.1:8765/devices"]
