@@ -42,3 +42,17 @@ export function fmtTime(sec) {
   const t = Math.floor(sec), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = String(t % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
+
+// Hold-to-repeat for the D-pad arrows: one press now, then every `every` ms once held for `delay` ms. Returns stop().
+export function holdRepeat(fire, delay = 400, every = 150) {
+  let iv = 0;
+  fire();
+  const t = setTimeout(() => { fire(); iv = setInterval(fire, every); }, delay);
+  return () => { clearTimeout(t); clearInterval(iv); };
+}
+
+// The intro carousel runs once, before the first pairing; a QR link (#pin=, even a malformed one) goes straight to pairing.
+export const shouldOnboard = ({ seen, paired, hashPin }) => !seen && !paired && hashPin === null;
+
+// Saved Pad segment.
+export const padMode = (stored) => (stored === "dpad" ? "dpad" : "trackpad");

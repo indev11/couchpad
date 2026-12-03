@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import protocol
+from . import netinfo, protocol
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -236,7 +236,14 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     async def index(request):
         return web.FileResponse(web_dir / "index.html")
 
-    app = web.Application()
+    @web.middleware
+    async def lan_guard(request, handler):
+        if not cfg.allow_public and not netinfo.is_private_peer(request.remote or ""):
+            log.warning("refused non-LAN peer %s (set allow_public in config.json to allow)", request.remote)
+            raise web.HTTPForbidden(text="Couchpad only answers devices on your home network.")
+        return await handler(request)
+
+    app = web.Application(middlewares=[lan_guard])
     app.on_shutdown.append(_cancel_tasks)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)

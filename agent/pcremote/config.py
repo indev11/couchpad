@@ -12,6 +12,7 @@ class Config:
     fullscreen_key: str = "f"
     gain: float = 1.0
     accel: float = 0.04
+    allow_public: bool = False
 
 
 def appdata_dir() -> Path:

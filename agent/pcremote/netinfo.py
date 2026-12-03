@@ -1,3 +1,4 @@
+import ipaddress
 import socket
 import subprocess
 
@@ -13,6 +14,16 @@ def lan_ip() -> str:
         return "127.0.0.1"
     finally:
         s.close()
+
+
+def is_private_peer(ip: str) -> bool:
+    """True for RFC1918, link-local and loopback peers (v4 or v6). Garbage is not private."""
+    try:
+        a = ipaddress.ip_address(ip.split("%")[0])  # drop an IPv6 zone id like fe80::1%eth0
+    except ValueError:
+        return False
+    a = getattr(a, "ipv4_mapped", None) or a  # ::ffff:192.168.1.5 from a dual-stack socket
+    return a.is_loopback or a.is_link_local or (a.is_private and not a.is_unspecified)
 
 
 def hostname() -> str:

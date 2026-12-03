@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import errno
 import sys
+import urllib.request
 from pathlib import Path
 
 from aiohttp import web
@@ -38,6 +39,15 @@ async def watch_pin(pairing, out=print, interval: float = 1.0, show_qr=None) -> 
                 show_qr(pin)
 
 
+def is_couchpad(port: int) -> bool:
+    """Signal whatever holds the port: only a Couchpad page counts as 'already running'."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2) as r:
+            return b"<title>Couchpad</title>" in r.read(4096)
+    except Exception:
+        return False
+
+
 async def _serve(cfg, store, pairing) -> int:
     backend, launcher = make_backend(cfg.fullscreen_key), Launcher()
     macros = MacroStore(appdata_dir() / "macros.json")
@@ -54,6 +64,9 @@ async def _serve(cfg, store, pairing) -> int:
         await web.TCPSite(runner, "0.0.0.0", cfg.port).start()
     except OSError as e:
         await runner.cleanup()
+        if e.errno in IN_USE and is_couchpad(cfg.port):
+            print("Couchpad is already running.", flush=True)
+            return 0
         if e.errno in IN_USE:
             print(f'Port {cfg.port} is in use. Change "port" in {appdata_dir() / "config.json"} '
                   "or close the other program.", file=sys.stderr)
