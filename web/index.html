@@ -52,6 +52,16 @@
     <symbol id="i-alt" viewBox="0 0 24 24"><path d="M4 7h5l6 10h5M14 7h6"/></symbol>
     <symbol id="i-win" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><rect x="3" y="8" width="12" height="12" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/></symbol>
+    <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0M12 17l3.5-5"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17.5 20H20v-2.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.01"/></symbol>
   </defs>
 </svg>
 
@@ -61,7 +71,11 @@
 </header>
 
 <main>
-  <section id="tab-pad" class="tab">
+  <section id="tab-pad" class="tab" data-mode="trackpad">
+    <div class="seg" role="tablist" aria-label="Pad mode">
+      <button role="tab" data-padmode="trackpad" aria-selected="true">Trackpad</button>
+      <button role="tab" data-padmode="dpad" aria-selected="false">D-pad</button>
+    </div>
     <div class="pad" aria-label="Trackpad"></div>
     <div class="row" id="mini">
       <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
@@ -69,6 +83,31 @@
       <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
       <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
       <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
+    </div>
+    <div class="remote">
+      <div class="quick">
+        <button data-key="left" data-mods="alt" aria-label="Back (Alt+Left)"><span class="knob"><svg><use href="#i-undo"/></svg></span><small>Back</small></button>
+        <button data-key="esc" aria-label="Escape"><span class="knob"><b>Esc</b></span><small>Escape</small></button>
+        <button data-key="win" aria-label="Start menu (Win)"><span class="knob"><svg><use href="#i-win"/></svg></span><small>Start</small></button>
+        <button data-key="tab" data-mods="win" aria-label="Task view (Win+Tab)"><span class="knob"><svg><use href="#i-tasks"/></svg></span><small>Task view</small></button>
+      </div>
+      <div class="dpad">
+        <button class="arr up" data-key="up" data-repeat aria-label="Up"><svg><use href="#i-chev"/></svg></button>
+        <button class="arr right" data-key="right" data-repeat aria-label="Right"><svg><use href="#i-chev"/></svg></button>
+        <button class="arr down" data-key="down" data-repeat aria-label="Down"><svg><use href="#i-chev"/></svg></button>
+        <button class="arr left" data-key="left" data-repeat aria-label="Left"><svg><use href="#i-chev"/></svg></button>
+        <button class="ok" data-key="enter" aria-label="OK (Enter)">OK</button>
+      </div>
+      <div class="pills">
+        <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+        <button data-media="play_pause" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+        <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="pills">
+        <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-minus"/></svg></button>
+        <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
+        <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-plus"/></svg></button>
+      </div>
     </div>
   </section>
 
@@ -97,7 +136,7 @@
   </section>
 
   <section id="tab-media" class="tab scroll" hidden>
-    <div class="seg" role="tablist" aria-label="Media mode">
+    <div class="seg" id="media-seg" role="tablist" aria-label="Media mode">
       <button role="tab" data-mode="player" aria-selected="true">Player</button>
       <button role="tab" data-mode="spotify" aria-selected="false">Spotify</button>
       <button role="tab" data-mode="anime" aria-selected="false">Anime</button>
@@ -127,9 +166,12 @@
     <div id="media-spotify" class="sp" hidden>
       <div class="np panel">
         <p class="label">Now playing</p>
-        <div aria-live="polite">
-          <p id="np-title" class="np-title">Nothing playing</p>
-          <p id="np-artist" class="np-artist muted"></p>
+        <div class="np-head">
+          <span class="np-art" aria-hidden="true"><svg><use href="#i-media"/></svg></span>
+          <div class="np-text" aria-live="polite">
+            <p id="np-title" class="np-title">Nothing playing</p>
+            <p id="np-artist" class="np-artist muted"></p>
+          </div>
         </div>
         <div class="np-bar" aria-hidden="true"><span id="np-fill"></span></div>
         <p class="np-times muted"><span id="np-pos">-:--</span><span id="np-state"></span><span id="np-dur">-:--</span></p>
@@ -188,29 +230,31 @@
   </section>
 
   <section id="tab-more" class="tab scroll" hidden>
-    <div class="stats">
-      <div class="stat panel"><p class="label">PC</p><p id="conn-stat" class="figure">Reconnecting</p></div>
-      <div class="stat panel"><p class="label">Paired</p><p id="dev-count" class="figure">-</p></div>
+    <div class="head">
+      <h1>Devices</h1>
+      <button id="refresh" class="round" aria-label="Refresh"><svg><use href="#i-refresh"/></svg></button>
     </div>
-    <div class="dial panel">
-      <p class="label" id="gain-label">Sensitivity</p>
-      <div class="dial-face">
-        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/><circle id="gain-arc" class="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg>
-        <div class="dial-mid"><output id="gain-out" class="figure"></output><small>Pointer speed</small></div>
-        <div class="dial-steps">
-          <button data-nudge="gain:-1" aria-label="Lower sensitivity"><svg><use href="#i-minus"/></svg></button>
-          <button data-nudge="gain:1" aria-label="Raise sensitivity"><svg><use href="#i-plus"/></svg></button>
-        </div>
+    <div id="pc-card" class="device panel" data-state="retry">
+      <div class="device-top">
+        <span class="device-ic"><svg><use href="#i-pc"/></svg></span>
+        <div class="device-name"><p class="label">Connected device</p><p class="figure">This PC</p></div>
+        <p class="device-state"><svg><use href="#i-check"/></svg><span id="conn-stat">Reconnecting</span></p>
       </div>
-      <input id="gain" class="sr" type="range" min="0.5" max="3" step="0.1" aria-labelledby="gain-label">
+      <dl class="device-facts">
+        <div><dt class="label">Address</dt><dd id="pc-addr"></dd></div>
+        <div><dt class="label">Paired phones</dt><dd id="dev-count">-</dd></div>
+      </dl>
     </div>
-    <div class="group panel">
-      <label class="slider"><span>Acceleration</span> <output id="accel-out"></output>
-        <input id="accel" type="range" min="0" max="0.2" step="0.01">
-      </label>
-    </div>
-    <h2>Paired devices</h2>
+    <h2>Paired phones</h2>
     <ul id="devices" class="group panel"><li class="muted">None</li></ul>
+    <button class="link" data-help="connect">I can't connect</button>
+    <h2>Settings</h2>
+    <div class="group panel list">
+      <button class="item" data-help="sens"><svg><use href="#i-gauge"/></svg><span>Sensitivity</span><output data-out="gain"></output><svg class="chev"><use href="#i-chev"/></svg></button>
+      <button class="item" data-help="install"><svg><use href="#i-install"/></svg><span>Install the app</span><svg class="chev"><use href="#i-chev"/></svg></button>
+      <button class="item" data-help="pair"><svg><use href="#i-qr"/></svg><span>Pairing help</span><svg class="chev"><use href="#i-chev"/></svg></button>
+      <div class="item"><svg><use href="#i-info"/></svg><span>Couchpad<small>Runs on your PC, nothing leaves your network.</small></span></div>
+    </div>
   </section>
 </main>
 
@@ -226,8 +270,9 @@
   <button data-tab="type" aria-selected="false"><svg><use href="#i-keys"/></svg><span>Type</span></button>
   <button data-tab="media" aria-selected="false"><svg><use href="#i-media"/></svg><span>Media</span></button>
   <button data-tab="macros" aria-selected="false"><svg><use href="#i-macros"/></svg><span>Macros</span></button>
-  <button data-tab="more" aria-selected="false"><svg><use href="#i-more"/></svg><span>More</span></button>
+  <button data-tab="more" aria-selected="false"><svg><use href="#i-pc"/></svg><span>Devices</span></button>
   <button id="kbd" class="fab" aria-label="Keyboard"><svg><use href="#i-keys"/></svg></button>
+  <span id="tab-line" aria-hidden="true"></span>
 </nav>
 
 <div id="toast" role="status" hidden></div>
@@ -263,8 +308,103 @@
   </div>
 </div>
 
+<div id="help" class="overlay" hidden>
+  <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="sheet-head">
+      <h2 id="help-title"></h2>
+      <button id="help-x" class="ghost" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <section data-help="connect" data-title="I can't connect" class="steps-list">
+        <ol>
+          <li>Put the phone and the PC on the same Wi-Fi, and open the address the PC shows. Use the IP address.</li>
+          <li>On the first start, Windows asks to allow python.exe. Tick Private networks.</li>
+          <li>Clicked Cancel, or the Wi-Fi is set to Public? Set that network to Private in Windows settings, or delete the python Block rules under Inbound Rules in <code>wf.msc</code>.</li>
+          <li>Still nothing: allow the port once, in a Command Prompt run as administrator:</li>
+        </ol>
+        <code class="cmd" id="fw-cmd">netsh advfirewall firewall add rule name="PC Remote" dir=in action=allow protocol=TCP localport=8765</code>
+      </section>
+      <section data-help="install" data-title="Install the app" class="steps-list">
+        <ol>
+          <li>In Safari, tap Share, then Add to Home Screen.</li>
+          <li>Open Couchpad from the new icon on the Home Screen.</li>
+          <li>Type the PIN once more. The icon keeps its own storage, separate from Safari.</li>
+        </ol>
+        <button class="primary install-go" hidden>Install</button>
+      </section>
+      <section data-help="pair" data-title="Pairing help" class="steps-list">
+        <ol>
+          <li>When it starts, the PC window shows the address, a 6-digit PIN and a QR code.</li>
+          <li>Scan the QR code with the phone camera to pair in one step, or type the PIN.</li>
+          <li>After 5 wrong PINs pairing pauses for a minute.</li>
+          <li>To remove a phone, run <code>python -m pcremote devices revoke</code> with its id from <code>devices list</code> on the PC.</li>
+        </ol>
+      </section>
+      <section data-help="sens" data-title="Sensitivity">
+        <div class="dial panel">
+          <p class="label" id="gain-label">Pointer speed</p>
+          <div class="dial-face">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/><circle id="gain-arc" class="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg>
+            <div class="dial-mid"><output data-out="gain" class="figure"></output><small>Pointer speed</small></div>
+            <div class="dial-steps">
+              <button data-nudge="gain:-1" aria-label="Lower sensitivity"><svg><use href="#i-minus"/></svg></button>
+              <button data-nudge="gain:1" aria-label="Raise sensitivity"><svg><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+          <input id="gain" class="sr" type="range" min="0.5" max="3" step="0.1" aria-labelledby="gain-label">
+        </div>
+        <div class="group panel">
+          <label class="slider"><span>Acceleration</span> <output data-out="accel"></output>
+            <input id="accel" type="range" min="0" max="0.2" step="0.01">
+          </label>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <div id="editor" class="overlay" hidden></div>
 <div id="dialog" class="overlay" hidden></div>
+
+<div id="onboard" hidden>
+  <div class="ob-top">
+    <p class="ob-count" aria-live="polite"><span id="ob-n">1</span> / 3</p>
+    <button id="ob-skip" class="ghost">Skip</button>
+  </div>
+  <section class="ob-step">
+    <svg class="ob-art" viewBox="0 0 240 160" aria-hidden="true">
+      <circle class="stage" cx="120" cy="80" r="80"/>
+      <rect x="30" y="16" width="180" height="104" rx="10"/><path d="M120 120v18M98 138h44"/>
+      <rect x="46" y="36" width="16" height="16" rx="2.5"/><rect x="86" y="36" width="16" height="16" rx="2.5"/><rect x="46" y="76" width="16" height="16" rx="2.5"/>
+      <path d="M72 38v6M72 52v.01M70 64h10M86 64h4M96 62v8M86 78h6v6M102 80v12M86 92h.01M74 74v18"/>
+      <g class="hl"><rect x="122" y="58" width="9" height="15" rx="2.5"/><rect x="133" y="58" width="9" height="15" rx="2.5"/><rect x="144" y="58" width="9" height="15" rx="2.5"/><rect x="155" y="58" width="9" height="15" rx="2.5"/><rect x="166" y="58" width="9" height="15" rx="2.5"/><rect x="177" y="58" width="9" height="15" rx="2.5"/></g>
+    </svg>
+    <h1>Open <em>Couchpad</em> on your PC</h1>
+    <p>When it starts, the PC window shows a QR code and a 6-digit PIN.</p>
+  </section>
+  <section class="ob-step" hidden>
+    <svg class="ob-art" viewBox="0 0 240 160" aria-hidden="true">
+      <circle class="stage" cx="120" cy="80" r="80"/>
+      <rect x="34" y="34" width="58" height="104" rx="12"/><path d="M56 44h14"/>
+      <rect x="144" y="50" width="66" height="46" rx="6"/><path d="M177 96v14M164 110h26"/>
+      <g class="hl"><path d="M98 66q20-20 40 0M106 76q12-11 24 0"/><circle cx="118" cy="86" r="2.5" class="dotfill"/></g>
+    </svg>
+    <h1>Same <em>Wi-Fi</em></h1>
+    <p>The phone and the PC need to be on the same network.</p>
+  </section>
+  <section class="ob-step" hidden>
+    <svg class="ob-art" viewBox="0 0 240 160" aria-hidden="true">
+      <circle class="stage" cx="120" cy="80" r="80"/>
+      <rect x="80" y="6" width="80" height="148" rx="14"/><path d="M110 18h20"/>
+      <path d="M100 42v-8h8M132 34h8v8M140 62v8h-8M108 70h-8v-8"/>
+      <g class="hl"><rect x="90" y="92" width="8" height="14" rx="2.5"/><rect x="100.5" y="92" width="8" height="14" rx="2.5"/><rect x="111" y="92" width="8" height="14" rx="2.5"/><rect x="121.5" y="92" width="8" height="14" rx="2.5"/><rect x="132" y="92" width="8" height="14" rx="2.5"/><rect x="142.5" y="92" width="8" height="14" rx="2.5"/></g>
+      <rect x="96" y="122" width="48" height="14" rx="7"/>
+    </svg>
+    <h1>Pair with a <em>PIN</em></h1>
+    <p>Scan the QR code with the phone camera, or type the PIN on the next screen.</p>
+  </section>
+  <button id="ob-next" class="outline">Continue</button>
+</div>
 
 <div id="pair" hidden>
   <form id="pair-form" class="panel">

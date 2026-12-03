@@ -2,7 +2,7 @@ import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
 import { initSpotify } from "./spotify.js";
-import { charKey, mediaMode, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
+import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod } from "./couch.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -28,6 +28,7 @@ function setStatus(kind) {
   const [cls, text] = { ok: ["green", "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"] }[kind];
   $("#dot").className = "dot " + cls;
   $("#status").textContent = $("#conn-stat").textContent = text;
+  $("#pc-card").dataset.state = kind;
 }
 
 function showPin(msg = "") {
@@ -37,7 +38,7 @@ function showPin(msg = "") {
   $("#pair-err").textContent = msg;
   $("#pair").hidden = false;
   if (hashPin) { const p = hashPin; hashPin = null; pairWith(p); return; }
-  $("#pin").focus();
+  if ($("#onboard").hidden) $("#pin").focus(); // the intro focuses it when it closes
 }
 
 // ---------- connection ----------
@@ -116,6 +117,7 @@ function send(msg) {
 }
 
 document.addEventListener("visibilitychange", () => {
+  endRepeat();
   emit(engine.cancel()); // release a held drag button before the page sleeps or wakes
   syncSpotify();
   if (document.visibilityState !== "visible") return;
@@ -188,6 +190,7 @@ for (const pad of document.querySelectorAll(".pad")) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.hasAttribute("data-repeat") && e.detail) return; // pointer presses are sent by the hold-to-repeat handler below
   if (b.dataset.media) send({ t: "media", action: b.dataset.media });
   else if (b.dataset.key) {
     const fixed = b.dataset.mods ? b.dataset.mods.split(" ") : [];
@@ -197,12 +200,35 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.mod) setArmed(toggleMod(armed, b.dataset.mod));
   else if (b.dataset.tab) showTab(b.dataset.tab);
   else if (b.dataset.mode) setMediaMode(b.dataset.mode);
+  else if (b.dataset.padmode) setPadMode(b.dataset.padmode);
+  else if (b.dataset.help) openHelp(b.dataset.help);
 });
+
+// D-pad arrows: press on touch-down, repeat while held, stop on release, cancel, blur or backgrounding.
+let stopRepeat = null;
+const endRepeat = () => { if (stopRepeat) { stopRepeat(); stopRepeat = null; } };
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest("[data-repeat]");
+  if (!b || e.button) return;
+  endRepeat();
+  stopRepeat = holdRepeat(() => send({ t: "key", key: b.dataset.key, mods: [] }));
+});
+for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, endRepeat);
+addEventListener("blur", endRepeat);
+$("#tab-pad").addEventListener("contextmenu", (e) => { if (e.target.closest(".remote")) e.preventDefault(); });
 // Buttons near the text field must not take focus from it, or the phone keyboard drops.
 $("#tab-type").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 
+// Thin accent line under the selected tab; it slides with transform only.
+function placeTabLine() {
+  const b = $("#tabs [aria-selected=true]");
+  if (b.offsetWidth) $("#tab-line").style.transform = `translateX(${b.offsetLeft + b.offsetWidth / 2}px) translateX(-50%)`;
+}
+addEventListener("resize", placeTabLine);
+
 function showTab(name) {
   for (const b of document.querySelectorAll("#tabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  placeTabLine();
   for (const s of document.querySelectorAll(".tab")) s.hidden = s.id !== "tab-" + name;
   if (name === "more") send({ t: "devices" });
   if (name === "macros") macros.onShow();
@@ -218,7 +244,7 @@ function syncSpotify() {
 $("#kbd").addEventListener("click", () => { showTab("type"); txt.focus(); }); // same tap, so iOS opens the keyboard
 
 function setMediaMode(mode) {
-  for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
+  for (const b of document.querySelectorAll("#media-seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
   $("#media-player").hidden = mode !== "player";
   $("#media-spotify").hidden = mode !== "spotify";
   $("#media-anime").hidden = mode !== "anime";
@@ -226,6 +252,15 @@ function setMediaMode(mode) {
   syncSpotify();
 }
 setMediaMode(mediaMode(store.get("pcr.mediaMode")));
+
+function setPadMode(mode) {
+  for (const b of document.querySelectorAll("[data-padmode]")) b.setAttribute("aria-selected", String(b.dataset.padmode === mode));
+  $("#tab-pad").dataset.mode = mode;
+  emit(engine.cancel()); // a drag held on the hidden trackpad must not stay pressed
+  endRepeat();
+  store.set("pcr.padMode", mode);
+}
+setPadMode(padMode(store.get("pcr.padMode")));
 
 // ---------- keys ----------
 // Modifier chips arm ctrl/shift/alt/win for the next key only.
@@ -273,6 +308,7 @@ function fitViewport() {
   document.body.classList.toggle("kb-open", open);
   document.body.style.height = open ? `${vv.height}px` : "";
   if (open && window.scrollY) window.scrollTo(0, 0);
+  placeTabLine();
 }
 if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
 
@@ -283,10 +319,11 @@ function updateInstall() {
   const mode = installMode({ ua: navigator.userAgent, standalone, dismissed: store.get("pcr.installDismissed") === "1", canPrompt: !!installEvt });
   $("#install").hidden = !mode;
   $("#install").dataset.mode = mode || "";
+  for (const b of document.querySelectorAll(".install-go")) b.hidden = !installEvt;
 }
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; updateInstall(); });
 addEventListener("appinstalled", () => { installEvt = null; updateInstall(); });
-$("#install-go").addEventListener("click", () => {
+for (const b of document.querySelectorAll("#install-go, .install-go")) b.addEventListener("click", () => {
   if (!installEvt) return;
   installEvt.prompt();
   installEvt.userChoice.finally(() => { installEvt = null; updateInstall(); });
@@ -303,10 +340,10 @@ try { settings = { ...defaults, ...JSON.parse(store.get("pcr.settings") || "{}")
 
 function sendSettings() { send({ t: "settings", gain: settings.gain, accel: settings.accel }); }
 for (const k of ["gain", "accel"]) {
-  const el = $("#" + k), out = $(`#${k}-out`);
+  const el = $("#" + k), outs = document.querySelectorAll(`[data-out="${k}"]`);
   const arc = $(`#${k}-arc`); // Sensitivity dial: the arc shows where the value sits in the slider's range
   const show = () => {
-    out.textContent = Number(el.value).toFixed(k === "gain" ? 1 : 2);
+    for (const o of outs) o.textContent = Number(el.value).toFixed(k === "gain" ? 1 : 2);
     if (arc) arc.setAttribute("stroke-dasharray", `${(75 * (el.value - el.min)) / (el.max - el.min)} 100`);
   };
   sliders[k] = () => { el.value = settings[k]; show(); };
@@ -342,5 +379,51 @@ function renderDevices(items) {
   }));
 }
 
+// ---------- devices & help ----------
+$("#pc-addr").textContent = location.host;
+$("#fw-cmd").textContent = $("#fw-cmd").textContent.replace("8765", location.port || "80");
+$("#refresh").addEventListener("click", () => {
+  if (authed) send({ t: "devices" });
+  else if (!needsPin) connect(); // skip the 1 s retry wait
+});
+const help = $("#help");
+function openHelp(name) {
+  for (const s of help.querySelectorAll("section[data-help]")) s.hidden = s.dataset.help !== name;
+  $("#help-title").textContent = help.querySelector(`section[data-help="${name}"]`).dataset.title;
+  help.hidden = false;
+  $("#help-x").focus();
+}
+const closeHelp = () => { help.hidden = true; };
+$("#help-x").addEventListener("click", closeHelp);
+help.addEventListener("click", (e) => { if (e.target === help) closeHelp(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !help.hidden) closeHelp(); });
+
+// ---------- first-run intro ----------
+const onboard = $("#onboard"), obSteps = onboard.querySelectorAll(".ob-step");
+let obAt = 0;
+function obShow(i) {
+  obAt = Math.max(0, Math.min(obSteps.length - 1, i));
+  obSteps.forEach((s, j) => { s.hidden = j !== obAt; });
+  $("#ob-n").textContent = obAt + 1;
+  $("#ob-next").textContent = obAt === obSteps.length - 1 ? "Get started" : "Continue";
+}
+function obDone() {
+  store.set("pcr.onboarded", "1");
+  onboard.hidden = true;
+  if (!$("#pair").hidden) pin.focus();
+}
+$("#ob-next").addEventListener("click", () => (obAt === obSteps.length - 1 ? obDone() : obShow(obAt + 1)));
+$("#ob-skip").addEventListener("click", obDone);
+let obX = null; // horizontal swipe between steps
+onboard.addEventListener("pointerdown", (e) => { obX = e.clientX; });
+onboard.addEventListener("pointerup", (e) => {
+  const dx = obX === null ? 0 : e.clientX - obX;
+  obX = null;
+  if (Math.abs(dx) > 50) obShow(obAt + (dx < 0 ? 1 : -1));
+});
+
 // ---------- start ----------
+if (shouldOnboard({ seen: store.get("pcr.onboarded") === "1", paired: !needsPin, hashPin })) { obShow(0); onboard.hidden = false; }
+else if (hashPin !== null) store.set("pcr.onboarded", "1");
 if (needsPin) showPin(); else { setStatus("retry"); connect(); }
+placeTabLine();
