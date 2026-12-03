@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0f1216">
+<meta name="theme-color" content="#0f1620">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,6 +45,12 @@
     <symbol id="i-end" viewBox="0 0 24 24"><path d="M19 5v14M5 12h10M11 8l4 4-4 4"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+    <symbol id="i-ctrl" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></symbol>
+    <symbol id="i-shift" viewBox="0 0 24 24"><path d="M12 4l8 8h-4v7H8v-7H4z"/></symbol>
+    <symbol id="i-alt" viewBox="0 0 24 24"><path d="M4 7h5l6 10h5M14 7h6"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
@@ -58,7 +64,6 @@
   <section id="tab-pad" class="tab">
     <div class="pad" aria-label="Trackpad"></div>
     <div class="row" id="mini">
-      <button id="kbd" class="accent-btn" aria-label="Keyboard"><svg><use href="#i-keys"/></svg></button>
       <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
       <button data-media="play_pause" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
       <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
@@ -71,10 +76,10 @@
     <div class="pad slim" aria-label="Trackpad"></div>
     <div class="kb armable">
       <div class="keyline">
-        <button class="mod" data-mod="ctrl" aria-pressed="false">Ctrl</button>
-        <button class="mod" data-mod="shift" aria-pressed="false">Shift</button>
-        <button class="mod" data-mod="alt" aria-pressed="false">Alt</button>
-        <button class="mod" data-mod="win" aria-pressed="false">Win</button>
+        <button class="mod" data-mod="ctrl" aria-pressed="false"><svg><use href="#i-ctrl"/></svg><small>Ctrl</small></button>
+        <button class="mod" data-mod="shift" aria-pressed="false"><svg><use href="#i-shift"/></svg><small>Shift</small></button>
+        <button class="mod" data-mod="alt" aria-pressed="false"><svg><use href="#i-alt"/></svg><small>Alt</small></button>
+        <button class="mod" data-mod="win" aria-pressed="false"><svg><use href="#i-win"/></svg><small>Win</small></button>
         <button data-key="esc">Esc</button>
         <button data-key="tab">Tab</button>
         <button id="morekeys-open" aria-label="More keys">More</button>
@@ -97,29 +102,42 @@
       <button role="tab" data-mode="spotify" aria-selected="false">Spotify</button>
       <button role="tab" data-mode="anime" aria-selected="false">Anime</button>
     </div>
-    <div id="media-player" class="grid media">
-      <button data-media="seek_back" aria-label="Seek back"><svg class="fill"><use href="#i-back"/></svg></button>
-      <button data-media="play_pause" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
-      <button data-media="seek_fwd" aria-label="Seek forward"><svg class="fill"><use href="#i-fwd"/></svg></button>
-      <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
-      <button data-media="stop" aria-label="Stop"><svg class="fill"><use href="#i-stop"/></svg></button>
-      <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
-      <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
-      <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
-      <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
-      <button data-media="fullscreen" class="wide" aria-label="Fullscreen"><svg><use href="#i-full"/></svg></button>
+    <div id="media-player" class="player">
+      <div class="dial panel">
+        <p class="label">Volume</p>
+        <div class="dial-face">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/></svg>
+          <button data-media="mute" class="dial-mid" aria-label="Mute"><svg><use href="#i-mute"/></svg><small>Mute</small></button>
+          <div class="dial-steps">
+            <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-minus"/></svg></button>
+            <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="chipgrid">
+        <button data-media="seek_back" aria-label="Seek back"><svg class="fill"><use href="#i-back"/></svg><small>Back</small></button>
+        <button data-media="play_pause" class="on" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg><small>Play / pause</small></button>
+        <button data-media="seek_fwd" aria-label="Seek forward"><svg class="fill"><use href="#i-fwd"/></svg><small>Forward</small></button>
+        <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg><small>Previous</small></button>
+        <button data-media="stop" aria-label="Stop"><svg class="fill"><use href="#i-stop"/></svg><small>Stop</small></button>
+        <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg><small>Next</small></button>
+      </div>
+      <button data-media="fullscreen" class="wide" aria-label="Fullscreen"><svg><use href="#i-full"/></svg><span>Fullscreen</span></button>
     </div>
     <div id="media-spotify" class="sp" hidden>
-      <div class="np" aria-live="polite">
-        <p id="np-title" class="np-title">Nothing playing</p>
-        <p id="np-artist" class="np-artist muted"></p>
+      <div class="np panel">
+        <p class="label">Now playing</p>
+        <div aria-live="polite">
+          <p id="np-title" class="np-title">Nothing playing</p>
+          <p id="np-artist" class="np-artist muted"></p>
+        </div>
         <div class="np-bar" aria-hidden="true"><span id="np-fill"></span></div>
         <p class="np-times muted"><span id="np-pos">-:--</span><span id="np-state"></span><span id="np-dur">-:--</span></p>
-      </div>
-      <div class="spctl">
-        <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
-        <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
-        <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
+        <div class="spctl">
+          <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+          <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+          <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
+        </div>
       </div>
       <div class="spvol">
         <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
@@ -170,16 +188,29 @@
   </section>
 
   <section id="tab-more" class="tab scroll" hidden>
-    <div class="group">
-      <label class="slider"><span>Sensitivity</span> <output id="gain-out"></output>
-        <input id="gain" type="range" min="0.5" max="3" step="0.1">
-      </label>
+    <div class="stats">
+      <div class="stat panel"><p class="label">PC</p><p id="conn-stat" class="figure">Reconnecting</p></div>
+      <div class="stat panel"><p class="label">Paired devices</p><p id="dev-count" class="figure">-</p></div>
+    </div>
+    <div class="dial panel">
+      <p class="label" id="gain-label">Sensitivity</p>
+      <div class="dial-face">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/><circle id="gain-arc" class="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg>
+        <div class="dial-mid"><output id="gain-out" class="figure"></output><small>Pointer speed</small></div>
+        <div class="dial-steps">
+          <button data-nudge="gain:-1" aria-label="Lower sensitivity"><svg><use href="#i-minus"/></svg></button>
+          <button data-nudge="gain:1" aria-label="Raise sensitivity"><svg><use href="#i-plus"/></svg></button>
+        </div>
+      </div>
+      <input id="gain" class="sr" type="range" min="0.5" max="3" step="0.1" aria-labelledby="gain-label">
+    </div>
+    <div class="group panel">
       <label class="slider"><span>Acceleration</span> <output id="accel-out"></output>
         <input id="accel" type="range" min="0" max="0.2" step="0.01">
       </label>
     </div>
     <h2>Paired devices</h2>
-    <ul id="devices" class="group"><li class="muted">None</li></ul>
+    <ul id="devices" class="group panel"><li class="muted">None</li></ul>
   </section>
 </main>
 
@@ -196,6 +227,7 @@
   <button data-tab="media" aria-selected="false"><svg><use href="#i-media"/></svg><span>Media</span></button>
   <button data-tab="macros" aria-selected="false"><svg><use href="#i-macros"/></svg><span>Macros</span></button>
   <button data-tab="more" aria-selected="false"><svg><use href="#i-more"/></svg><span>More</span></button>
+  <button id="kbd" class="fab" aria-label="Keyboard"><svg><use href="#i-keys"/></svg></button>
 </nav>
 
 <div id="toast" role="status" hidden></div>
@@ -235,7 +267,7 @@
 <div id="dialog" class="overlay" hidden></div>
 
 <div id="pair" hidden>
-  <form id="pair-form">
+  <form id="pair-form" class="panel">
     <img src="icon.svg" alt="" width="64" height="64">
     <h1>Pair with your PC</h1>
     <p class="muted">Scan the QR code on the PC, or type the 6-digit PIN shown there.</p>

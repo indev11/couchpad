@@ -27,7 +27,7 @@ if (hashPin !== null) history.replaceState(null, "", location.pathname + locatio
 function setStatus(kind) {
   const [cls, text] = { ok: ["green", "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"] }[kind];
   $("#dot").className = "dot " + cls;
-  $("#status").textContent = text;
+  $("#status").textContent = $("#conn-stat").textContent = text;
 }
 
 function showPin(msg = "") {
@@ -202,7 +202,7 @@ document.addEventListener("click", (e) => {
 $("#tab-type").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 
 function showTab(name) {
-  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  for (const b of document.querySelectorAll("#tabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   for (const s of document.querySelectorAll(".tab")) s.hidden = s.id !== "tab-" + name;
   if (name === "more") send({ t: "devices" });
   if (name === "macros") macros.onShow();
@@ -304,7 +304,11 @@ try { settings = { ...defaults, ...JSON.parse(store.get("pcr.settings") || "{}")
 function sendSettings() { send({ t: "settings", gain: settings.gain, accel: settings.accel }); }
 for (const k of ["gain", "accel"]) {
   const el = $("#" + k), out = $(`#${k}-out`);
-  const show = () => { out.textContent = Number(el.value).toFixed(k === "gain" ? 1 : 2); };
+  const arc = $(`#${k}-arc`); // Sensitivity dial: the arc shows where the value sits in the slider's range
+  const show = () => {
+    out.textContent = Number(el.value).toFixed(k === "gain" ? 1 : 2);
+    if (arc) arc.setAttribute("stroke-dasharray", `${(75 * (el.value - el.min)) / (el.max - el.min)} 100`);
+  };
   sliders[k] = () => { el.value = settings[k]; show(); };
   sliders[k]();
   el.addEventListener("input", show);
@@ -315,7 +319,18 @@ for (const k of ["gain", "accel"]) {
   });
 }
 
+// Dial -/+ buttons step the hidden range input and replay its events, so the slider code above stays the only path.
+for (const b of document.querySelectorAll("[data-nudge]")) {
+  b.addEventListener("click", () => {
+    const [k, dir] = b.dataset.nudge.split(":"), el = $("#" + k);
+    if (dir > 0) el.stepUp(); else el.stepDown();
+    el.dispatchEvent(new Event("input"));
+    el.dispatchEvent(new Event("change"));
+  });
+}
+
 function renderDevices(items) {
+  $("#dev-count").textContent = items.length;
   const ul = $("#devices");
   ul.replaceChildren(...(items.length ? items : [null]).map((d) => {
     const li = document.createElement("li");
