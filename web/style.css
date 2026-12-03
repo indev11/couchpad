@@ -194,10 +194,12 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .arr.down { bottom: 1%; left: 33%; }
 .arr.left { left: 1%; top: 33%; }
 .arr.right { right: 1%; top: 33%; }
+.dpad .arr svg { width: 28px; height: 28px; }
 .arr.up svg { transform: rotate(-90deg); }
 .arr.down svg { transform: rotate(90deg); }
 .arr.left svg { transform: rotate(180deg); }
 .dpad .ok { position: absolute; inset: 31%; padding: 0; border-radius: 50%; background: var(--raised); font-size: var(--fs-lg); font-weight: 600; }
+.pill-rows { display: flex; flex-direction: column; gap: var(--gap); }
 .pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
 .pills button { min-width: 0; height: 52px; padding: 0; border-radius: var(--r-pill); display: grid; place-items: center; }
 
@@ -214,6 +216,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .keyline svg { width: 22px; height: 22px; }
 .keyline .mod { display: flex; }
 .keyline .mod svg { width: 18px; height: 18px; }
+/* 7 keys a row stay 44 px wide on a 360 px phone */
+@media (max-width: 370px) { #tab-type { padding-inline: 12px; } .keyline { gap: 4px; } }
 .mod[aria-pressed="true"], .mod[aria-pressed="true"]:active { background: var(--accent); color: var(--on-accent); }
 .mod[aria-pressed="true"] small { color: inherit; }
 #txt {
@@ -302,8 +306,9 @@ button.dial-mid svg { width: 30px; height: 30px; }
 .device-state svg { width: 20px; height: 20px; display: none; }
 .device[data-state="ok"] .device-state { color: var(--ok); }
 .device[data-state="ok"] .device-state svg { display: block; }
-.device-facts { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.device-facts { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .device-facts dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.count-head { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 button.link { align-self: flex-start; min-width: 0; padding: 0 4px; background: none; color: var(--accent); font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px; }
 .list { padding: 0; overflow: hidden; }
 .item { width: 100%; min-height: 56px; padding: 10px var(--edge); display: flex; align-items: center; gap: 14px; text-align: left; background: none; border-radius: 0; }
