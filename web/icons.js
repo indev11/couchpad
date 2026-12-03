@@ -29,6 +29,16 @@ export const ICONS = {
 
 export const iconMarkup = (name) => (Object.hasOwn(ICONS, name) ? ICONS[name] : ICONS.fallback);
 
+// An icon from the <symbol> set in index.html (same 24 px grid and stroke).
+export function useSvg(id) {
+  const ns = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(ns, "svg"), u = document.createElementNS(ns, "use");
+  s.setAttribute("aria-hidden", "true");
+  u.setAttribute("href", "#" + id);
+  s.append(u);
+  return s;
+}
+
 export function iconSvg(name, cls = "") {
   const ns = "http://www.w3.org/2000/svg";
   const s = document.createElementNS(ns, "svg");

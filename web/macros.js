@@ -13,6 +13,13 @@ export function stepSummary(s) {
   return "Command";
 }
 
+// Small caption over a macro tile's name: what the button does, from its real steps.
+export function buttonCaption(b) {
+  if (b.protected) return "Command";
+  const steps = b.steps || [];
+  return steps.length === 1 ? stepSummary(steps[0]) : steps.length ? `${steps.length} steps` : "No steps";
+}
+
 export const pageButtons = (pages, pageId) => (pages.find((p) => p.id === pageId) || { buttons: [] }).buttons;
 export const serializedSize = (payload) => new TextEncoder().encode(JSON.stringify(payload)).length;
 export const needsConfirm = (button) => button.protected === true;

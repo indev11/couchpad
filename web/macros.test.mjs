@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stepSummary, pageButtons, serializedSize, SAVE_LIMIT, needsConfirm } from "./macros.js";
+import { stepSummary, buttonCaption, pageButtons, serializedSize, SAVE_LIMIT, needsConfirm } from "./macros.js";
 import { ICONS } from "./icons.js";
 
 test("stepSummary covers every step kind", () => {
@@ -13,6 +13,13 @@ test("stepSummary covers every step kind", () => {
   assert.equal(stepSummary({ app: "calc" }), "App");
   assert.equal(stepSummary({ run: ["a"] }), "Command");
   assert.equal(stepSummary({ script: "x" }), "Command");
+});
+
+test("buttonCaption describes the real steps", () => {
+  assert.equal(buttonCaption({ protected: true }), "Command");
+  assert.equal(buttonCaption({ steps: [{ key: "d", mods: ["win"] }] }), "Win+D");
+  assert.equal(buttonCaption({ steps: [{ text: "a" }, { wait: 100 }] }), "2 steps");
+  assert.equal(buttonCaption({ steps: [] }), "No steps");
 });
 
 test("serializedSize counts UTF-8 bytes", () => {

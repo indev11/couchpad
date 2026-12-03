@@ -1,5 +1,5 @@
 // Edit sheets for the Macros tab: the button editor and a small dialog. DOM only; state lives in macros-ui.js.
-import { ICONS, iconSvg } from "./icons.js";
+import { ICONS, iconSvg, useSvg } from "./icons.js";
 import { COLORS, KEY_NAMES, MEDIA_ACTIONS, MODS, MAX_LABEL, MAX_TEXT, MAX_WAIT, addStep, moveStep, removeStep } from "./macros.js";
 
 export const el = (tag, cls, text) => {
@@ -107,11 +107,15 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
     const head = el("div", "step-head");
     head.append(el("span", "step-kind", KIND_NAMES[k]));
     const n = draft.steps.length;
-    const up = btn("↑", "mini", () => { draft = moveStep(draft, i, -1); render(); }, `Move step ${i + 1} up`);
-    const down = btn("↓", "mini", () => { draft = moveStep(draft, i, 1); render(); }, `Move step ${i + 1} down`);
+    const up = btn("", "mini", () => { draft = moveStep(draft, i, -1); render(); }, `Move step ${i + 1} up`);
+    const down = btn("", "mini", () => { draft = moveStep(draft, i, 1); render(); }, `Move step ${i + 1} down`);
+    const del = btn("", "mini", () => { draft = removeStep(draft, i); render(); }, `Delete step ${i + 1}`);
+    up.append(useSvg("i-up"));
+    down.append(useSvg("i-down"));
+    del.append(useSvg("i-close"));
     up.disabled = i === 0;
     down.disabled = i === n - 1;
-    head.append(up, down, btn("✕", "mini", () => { draft = removeStep(draft, i); render(); }, `Delete step ${i + 1}`));
+    head.append(up, down, del);
     card.append(head);
     if (k === "key") {
       const mods = el("div", "chips wrap");

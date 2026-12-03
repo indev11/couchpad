@@ -1,5 +1,5 @@
-import { iconSvg } from "./icons.js";
-import { MAX_BUTTONS, MAX_PAGES, MAX_LABEL, addPage, applyMacros, buildSavePayload, canSave, deleteButton, deletePage, draftErrors, moveButton, needsConfirm, newButton, pageButtons, putButton, renamePage } from "./macros.js";
+import { iconSvg, useSvg } from "./icons.js";
+import { MAX_BUTTONS, MAX_PAGES, MAX_LABEL, addPage, applyMacros, buttonCaption, buildSavePayload, canSave, deleteButton, deletePage, draftErrors, moveButton, needsConfirm, newButton, pageButtons, putButton, renamePage } from "./macros.js";
 import { el, openDialog, openEditor } from "./macros-edit.js";
 
 const SLOW_MS = 400; // quieter: only runs slower than this get a "Done" toast
@@ -43,7 +43,8 @@ export function initMacros({ send, root }) {
         chips.append(c);
       }
       if (!readonly && pages.length < MAX_PAGES) {
-        const add = el("button", "chip chip-add", "+");
+        const add = el("button", "chip chip-add");
+      add.append(useSvg("i-plus"));
         add.dataset.addpage = "1";
         add.setAttribute("aria-label", "Add page");
         chips.append(add);
@@ -55,13 +56,14 @@ export function initMacros({ send, root }) {
       const btn = el("button", "macro");
       btn.dataset.id = b.id;
       btn.dataset.color = b.color || "accent";
-      btn.append(iconSvg(b.icon), el("span", "macro-label", b.label));
+      btn.append(iconSvg(b.icon), el("span", "macro-cap", buttonCaption(b)), el("span", "macro-label", b.label));
       if (needsConfirm(b)) { btn.append(iconSvg("lock", "macro-lock")); btn.setAttribute("aria-label", `${b.label} (asks to confirm)`); }
       if (b.id === busyId) { btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); }
       grid.append(btn);
     }
     if (!readonly && pageId && totalButtons() < MAX_BUTTONS) {
-      const add = el("button", "macro macro-add", "+");
+      const add = el("button", "macro macro-add");
+      add.append(useSvg("i-plus"));
       add.dataset.add = "1";
       add.setAttribute("aria-label", "Add button");
       grid.append(add);
