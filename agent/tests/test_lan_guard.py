@@ -14,7 +14,7 @@ from pcremote.server import make_app
 
 @pytest.mark.parametrize("ip,ok", [
     ("192.168.1.5", True), ("10.0.0.2", True), ("172.20.1.1", True), ("127.0.0.1", True),
-    ("169.254.3.4", True), ("8.8.8.8", False), ("172.32.0.1", False), ("::1", True), ("fe80::1", True),
+    ("169.254.3.4", True), ("100.64.0.1", True), ("100.127.255.255", True), ("100.128.0.1", False), ("100.63.255.255", False), ("8.8.8.8", False), ("172.32.0.1", False), ("::1", True), ("fe80::1", True),
     ("fe80::1%eth0", True), ("::ffff:192.168.1.5", True), ("::ffff:8.8.8.8", False),
     ("2001:4860:4860::8888", False), ("0.0.0.0", False), ("", False), ("nonsense", False),
 ])
