@@ -138,7 +138,7 @@ body.kb-open .tab { padding-bottom: 8px; }
 .seg button:active { background: var(--raised); }
 #tab-media.scroll { gap: 12px; }
 .grid.media { flex: 1; min-height: 340px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 10px; }
-.grid.media[hidden], .anime[hidden] { display: none; }
+.grid.media[hidden], .anime[hidden], .sp[hidden] { display: none; }
 .grid.media button { display: grid; place-items: center; }
 .grid.media svg { width: 32px; height: 32px; }
 .grid.media .wide { grid-column: 1 / -1; }
@@ -150,6 +150,21 @@ body.kb-open .tab { padding-bottom: 8px; }
 .animegrid b { font-size: var(--fs-lg); font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
 .animegrid small { font-size: var(--fs-xs); color: var(--muted); line-height: 1.2; white-space: nowrap; }
 .animegrid .span2 small { color: inherit; }
+.sp { display: flex; flex-direction: column; gap: 12px; }
+.np { background: var(--surface); border-radius: var(--r-md); padding: var(--edge); }
+.np p { margin: 0; }
+.np-title { font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+.np-artist { font-size: var(--fs-sm); min-height: 1.4em; }
+.np-bar { height: 4px; margin: 14px 0 6px; background: var(--raised); border-radius: var(--r-pill); overflow: hidden; }
+.np-bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.np-times { display: flex; justify-content: space-between; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.spctl { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+.spctl button { min-height: var(--tap-lg); display: grid; place-items: center; }
+.spctl svg { width: 32px; height: 32px; }
+.spvol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sp-search { display: flex; gap: var(--gap); }
+.sp-search input { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 14px; font-size: var(--fs-md); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); -webkit-user-select: text; user-select: text; }
+.sp-search input:focus { border-color: var(--accent); outline: none; }
 .digits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .digits button { min-width: 0; padding: 0; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 

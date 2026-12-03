@@ -44,6 +44,7 @@
     <symbol id="i-start" viewBox="0 0 24 24"><path d="M5 5v14M19 12H9M13 8l-4 4 4 4"/></symbol>
     <symbol id="i-end" viewBox="0 0 24 24"><path d="M19 5v14M5 12h10M11 8l4 4-4 4"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
@@ -93,6 +94,7 @@
   <section id="tab-media" class="tab scroll" hidden>
     <div class="seg" role="tablist" aria-label="Media mode">
       <button role="tab" data-mode="player" aria-selected="true">Player</button>
+      <button role="tab" data-mode="spotify" aria-selected="false">Spotify</button>
       <button role="tab" data-mode="anime" aria-selected="false">Anime</button>
     </div>
     <div id="media-player" class="grid media">
@@ -106,6 +108,31 @@
       <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
       <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
       <button data-media="fullscreen" class="wide" aria-label="Fullscreen"><svg><use href="#i-full"/></svg></button>
+    </div>
+    <div id="media-spotify" class="sp" hidden>
+      <div class="np" aria-live="polite">
+        <p id="np-title" class="np-title">Nothing playing</p>
+        <p id="np-artist" class="np-artist muted"></p>
+        <div class="np-bar" aria-hidden="true"><span id="np-fill"></span></div>
+        <p class="np-times muted"><span id="np-pos">-:--</span><span id="np-state"></span><span id="np-dur">-:--</span></p>
+      </div>
+      <div class="spctl">
+        <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+        <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+        <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="spvol">
+        <button data-media="vol_down" aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
+        <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
+        <button data-media="vol_up" aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
+      </div>
+      <button id="sp-open">Open Spotify</button>
+      <form id="sp-search" class="sp-search">
+        <input id="sp-q" type="search" maxlength="100" placeholder="Search Spotify on the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Spotify">
+        <button class="primary" aria-label="Search"><svg><use href="#i-search"/></svg></button>
+      </form>
+      <p id="sp-msg" class="hint" aria-live="polite"></p>
+      <p class="hint">Shows whatever is playing on the PC.</p>
     </div>
     <div id="media-anime" class="anime" hidden>
       <div class="animegrid">

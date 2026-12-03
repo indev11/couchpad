@@ -87,7 +87,7 @@ def _dispatch(backend, cmd, curve):
         backend.media(a["action"])
 
 
-def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None) -> web.Application:
+def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None) -> web.Application:
     tasks: set = set()  # strong refs to running macro tasks
     launcher = launcher or getattr(runner, "launcher", None)
 
@@ -131,6 +131,10 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         if kind == "devices":
             await ws.send_json({"t": "devices", "list": [
                 {"name": d.name, "added": d.added} for d in store.list()]})
+        elif kind == "nowplaying":
+            await _nowplaying(ws)
+        elif kind == "spotify":
+            await _spotify(ws, m)
         elif kind in MACRO_KINDS and macros is not None and runner is not None:
             await _macro(ws, kind, m)
         elif kind == "settings":
@@ -143,6 +147,21 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             cmd = protocol.parse(raw)
             if cmd:
                 _dispatch(backend, cmd, curve)
+
+    async def _nowplaying(ws):
+        info = await asyncio.get_running_loop().run_in_executor(None, nowplaying.get) if nowplaying else None
+        await ws.send_json({"t": "nowplaying", **(info or {"none": True})})
+
+    async def _spotify(ws, m):
+        act, ok = m.get("act"), False
+        try:
+            if launcher is not None and (act == "open" or (act == "search" and isinstance(m.get("q"), str))):
+                await asyncio.get_running_loop().run_in_executor(
+                    None, launcher.open_spotify, m.get("q") if act == "search" else None)
+                ok = True
+        except Exception:  # bad query, Spotify not installed
+            log.debug("spotify launch failed", exc_info=True)
+        await ws.send_json({"t": "spotify_done", "ok": ok})
 
     # ponytail: macros.load/save/button do sync file IO on the event loop; tiny file, so fine. Move to an executor if it ever grows.
     async def _macro(ws, kind, m):

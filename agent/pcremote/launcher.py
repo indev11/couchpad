@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 MAX_APPS = 500
 DEFAULT_TIMEOUT, MAX_TIMEOUT = 30, 300
@@ -18,6 +18,18 @@ def url_ok(url) -> bool:
     except ValueError:
         return False
     return u.scheme in ("http", "https") and bool(u.netloc)
+
+
+MAX_QUERY = 100
+
+
+def spotify_uri(q=None) -> str:
+    """`spotify:` (open) or `spotify:search:<q>`; ValueError for anything startfile should not be handed."""
+    if q is None:
+        return "spotify:"
+    if not isinstance(q, str) or not q.strip() or len(q) > MAX_QUERY or any(ord(c) < 0x20 or ord(c) == 0x7F for c in q):
+        raise ValueError("invalid query")
+    return "spotify:search:" + quote(q.strip(), safe="")
 
 
 class AppNotFound(Exception):
@@ -37,6 +49,9 @@ class Launcher:
         if not url_ok(url):
             raise ValueError("invalid url")
         os.startfile(url)
+
+    def open_spotify(self, q=None) -> None:
+        os.startfile(spotify_uri(q))
 
     def _scan(self) -> dict[str, tuple[str, Path]]:
         found: dict[str, tuple[str, Path]] = {}

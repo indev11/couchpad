@@ -32,3 +32,13 @@ export function installMode({ ua, standalone, dismissed, canPrompt }) {
 
 // Saved Media segment. The "anime" segment was called "youtube" before; keep old saves working.
 export const mediaMode = (stored) => (stored === "youtube" ? "anime" : ["spotify", "anime"].includes(stored) ? stored : "player");
+
+// Now-playing progress. elapsedMs: time since the reply carrying pos arrived; only a playing track advances.
+export const progressAt = (pos, dur, playing, elapsedMs) =>
+  pos == null || !dur ? null : Math.min(dur, pos + (playing ? Math.max(0, elapsedMs) / 1000 : 0));
+// 75 -> "1:15", 3725 -> "1:02:05"; null -> "-:--".
+export function fmtTime(sec) {
+  if (sec == null || !(sec >= 0)) return "-:--";
+  const t = Math.floor(sec), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}

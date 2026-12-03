@@ -10,6 +10,7 @@ from . import autostart, netinfo, qr
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
 from .launcher import Launcher
+from .nowplaying import NowPlaying
 from .macros import MacroStore
 from .runner import MacroRunner
 from .server import make_app
@@ -46,7 +47,7 @@ async def _serve(cfg, store, pairing) -> int:
         warning = f"could not load macros ({type(e).__name__})"
     if warning:
         print(f"Macros: {warning}", flush=True)
-    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher)
+    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher, NowPlaying())
     runner = web.AppRunner(app)
     await runner.setup()
     try:

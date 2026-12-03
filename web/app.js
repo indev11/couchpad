@@ -1,6 +1,7 @@
 import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
+import { initSpotify } from "./spotify.js";
 import { charKey, mediaMode, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
 
 const $ = (s) => document.querySelector(s);
@@ -57,6 +58,7 @@ function connect() {
     if (sock !== ws) return;
     authed = false;
     macros.reset();
+    syncSpotify();
     if (needsPin) {
       if (tried && !replied) { // pair attempt died without an answer: give the PIN back
         pin.value = tried;
@@ -79,6 +81,7 @@ function onMessage(m) {
     authed = true;
     $("#pair").hidden = true;
     setStatus("ok");
+    syncSpotify();
     let stored = null; // live read: a slider moved earlier this session must survive reconnects
     try { stored = JSON.parse(store.get("pcr.settings") || "null"); } catch {}
     const r = resolveSettings(stored, m);
@@ -88,6 +91,8 @@ function onMessage(m) {
     if (!$("#tab-macros").hidden) macros.onShow();
   } else if (["macros", "macro_done", "macro_err", "apps"].includes(m.t)) {
     macros.handle(m);
+  } else if (m.t === "nowplaying" || m.t === "spotify_done") {
+    spotify.handle(m);
   } else if (m.t === "err") {
     if (m.reason === "bad_token" || m.reason === "revoked") {
       store.del("pcr.token");
@@ -112,6 +117,7 @@ function send(msg) {
 
 document.addEventListener("visibilitychange", () => {
   emit(engine.cancel()); // release a held drag button before the page sleeps or wakes
+  syncSpotify();
   if (document.visibilityState !== "visible") return;
   frame = 0; // a rAF scheduled before backgrounding may never fire
   if (needsPin) return; // PIN overlay or pairing in flight: not ours to reconnect
@@ -122,6 +128,7 @@ document.addEventListener("visibilitychange", () => {
   authed = false;
   if (old) old.close();
   macros.reset(); // the dropped socket's onclose is ignored, so reset here
+  syncSpotify();
   setStatus("retry");
   connect();
 });
@@ -199,16 +206,24 @@ function showTab(name) {
   for (const s of document.querySelectorAll(".tab")) s.hidden = s.id !== "tab-" + name;
   if (name === "more") send({ t: "devices" });
   if (name === "macros") macros.onShow();
+  syncSpotify();
 }
 const macros = initMacros({ send, root: $("#macros") });
+const spotify = initSpotify({ send, root: $("#media-spotify") });
+function syncSpotify() {
+  const visible = !$("#tab-media").hidden && !$("#media-spotify").hidden && document.visibilityState === "visible";
+  spotify.sync(visible, authed && !!ws && ws.readyState === 1);
+}
 
 $("#kbd").addEventListener("click", () => { showTab("type"); txt.focus(); }); // same tap, so iOS opens the keyboard
 
 function setMediaMode(mode) {
   for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
   $("#media-player").hidden = mode !== "player";
+  $("#media-spotify").hidden = mode !== "spotify";
   $("#media-anime").hidden = mode !== "anime";
   store.set("pcr.mediaMode", mode);
+  syncSpotify();
 }
 setMediaMode(mediaMode(store.get("pcr.mediaMode")));
 

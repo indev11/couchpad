@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { charKey, mediaMode, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
+import { charKey, fmtTime, mediaMode, progressAt, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
 import { KEY_NAMES, MODS } from "./macros.js";
 
 test("modifier chips: toggle keeps canonical order, merge unions", () => {
@@ -69,4 +69,20 @@ test("media mode: old 'youtube' save becomes anime, junk falls back to player", 
   assert.equal(mediaMode("spotify"), "spotify");
   assert.equal(mediaMode(null), "player");
   assert.equal(mediaMode("x"), "player");
+});
+
+test("progress: only a playing track advances, clamped to duration, unknown stays null", () => {
+  assert.equal(progressAt(10, 200, true, 2500), 12.5);
+  assert.equal(progressAt(10, 200, false, 2500), 10);
+  assert.equal(progressAt(199, 200, true, 5000), 200);
+  assert.equal(progressAt(null, 200, true, 1000), null);
+  assert.equal(progressAt(5, null, true, 1000), null);
+});
+
+test("fmtTime: m:ss, h:mm:ss, unknown", () => {
+  assert.equal(fmtTime(0), "0:00");
+  assert.equal(fmtTime(75.9), "1:15");
+  assert.equal(fmtTime(3725), "1:02:05");
+  assert.equal(fmtTime(null), "-:--");
+  assert.equal(fmtTime(-3), "-:--");
 });
