@@ -126,8 +126,17 @@ def main(argv: list[str] | None = None) -> int:
     dev.add_parser("list")
     dev.add_parser("revoke").add_argument("id")
     sub.add_parser("autostart").add_argument("state", choices=["on", "off", "status"])
+    sub.add_parser("desktop", help="open the Couchpad window of the running instance")
     a = ap.parse_args(argv)
 
+    if a.cmd == "desktop":
+        port = a.port or load().port
+        if not is_couchpad(port):
+            print(f"Couchpad is not running on port {port}. Start it first.")
+            return 1
+        print(f"Opening {tray.local_url(port)}")
+        tray.open_page(port)
+        return 0
     if a.cmd == "devices":
         store = DeviceStore(appdata_dir() / "devices.json")
         if a.action == "list":

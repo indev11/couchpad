@@ -85,9 +85,12 @@ def test_second_launch_says_already_running_and_exits_0(tmp_path, monkeypatch, c
     monkeypatch.setenv("PCREMOTE_HOME", str(tmp_path / "h"))
     (tmp_path / "h").mkdir()
     (tmp_path / "h" / "config.json").write_text(f'{{"port": {port}}}')
+    opened = []
+    monkeypatch.setattr(cli.tray, "open_page", lambda p, path="/desktop": opened.append((p, path)))
     try:
         assert cli.main([]) == 0
     finally:
         srv.shutdown()
         srv.server_close()
     assert "Couchpad is already running." in capsys.readouterr().out
+    assert opened == [(port, "/desktop")]  # the second launch opens the window of the first

@@ -1,5 +1,6 @@
 """System tray icon. pystray and Pillow are imported lazily so tests and headless runs never need them."""
 import os
+import shutil
 import subprocess
 import sys
 import webbrowser
@@ -8,15 +9,43 @@ from pathlib import Path
 from . import autostart
 
 
-def local_url(port: int, path: str = "/firstrun") -> str:
+def local_url(port: int, path: str = "/desktop") -> str:
     return f"http://127.0.0.1:{port}{path}"
 
 
-def open_page(port: int, path: str = "/firstrun", opener=webbrowser.open) -> bool:
-    """Open a loopback page in the default browser. PCREMOTE_NO_BROWSER=1 suppresses it (tests, smoke)."""
+def app_browser(env=os.environ, exists=os.path.isfile, which=shutil.which) -> str | None:
+    """Edge or Chrome, for an app-like window (--app=<url>). None means: use the default browser."""
+    if sys.platform == "win32":
+        subs = (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe")
+        cands = [str(Path(env[k]) / s) for s in subs for k in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA") if env.get(k)]
+    elif sys.platform == "darwin":
+        cands = ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+    else:
+        cands = []
+    for c in cands:
+        if exists(c):
+            return c
+    for name in ("msedge", "microsoft-edge", "google-chrome", "chrome", "chromium", "chromium-browser"):
+        if p := which(name):
+            return p
+    return None
+
+
+def open_page(port: int, path: str = "/desktop", opener=webbrowser.open, find=app_browser, popen=subprocess.Popen) -> bool:
+    """Open a loopback page as an app window (Edge/Chrome), else in the default browser.
+    PCREMOTE_NO_BROWSER=1 suppresses it (tests, smoke)."""
     if os.environ.get("PCREMOTE_NO_BROWSER"):
         return False
-    return bool(opener(local_url(port, path)))
+    url = local_url(port, path)
+    exe = find()
+    if exe:
+        try:
+            popen([exe, f"--app={url}", "--window-size=1200,820"])
+            return True
+        except OSError:
+            pass
+    return bool(opener(url))
 
 
 def open_file(path: Path) -> None:
@@ -49,8 +78,9 @@ def start(port: int, web_dir: Path, macros_path: Path, on_quit, opener=open_page
         (autostart.disable if autostart.is_enabled() else autostart.enable)()
 
     menu = pystray.Menu(
-        pystray.MenuItem("Show pairing QR", lambda i, it: opener(port, "/firstrun"), default=True),
-        pystray.MenuItem("Paired devices", lambda i, it: opener(port, "/devices")),
+        pystray.MenuItem("Open Couchpad", lambda i, it: opener(port, "/desktop"), default=True),
+        pystray.MenuItem("Show pairing QR", lambda i, it: opener(port, "/desktop#connect")),
+        pystray.MenuItem("Paired phones", lambda i, it: opener(port, "/desktop#phones")),
         pystray.MenuItem("Start with computer", toggle_autostart, checked=lambda it: autostart.is_enabled()),
         pystray.MenuItem("Open macros.json", lambda i, it: open_file(macros_path)),
         pystray.MenuItem("Quit", lambda i, it: on_quit()),

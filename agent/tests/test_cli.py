@@ -100,7 +100,70 @@ def test_tray_and_port_flags(monkeypatch):
 def test_open_page_respects_no_browser_env(monkeypatch):
     from pcremote import tray
     calls = []
-    assert tray.open_page(8765, opener=calls.append) is False and calls == []  # conftest sets the env
+    assert tray.open_page(8765, opener=calls.append, popen=calls.append) is False and calls == []  # conftest sets the env
     monkeypatch.delenv("PCREMOTE_NO_BROWSER")
-    tray.open_page(8765, "/devices", opener=lambda u: calls.append(u) or True)
-    assert calls == ["http://127.0.0.1:8765/devices"]
+    tray.open_page(8765, "/desktop#phones", opener=lambda u: calls.append(u) or True, find=lambda: None)
+    assert calls == ["http://127.0.0.1:8765/desktop#phones"]
+
+
+def test_open_page_uses_app_window_when_edge_or_chrome_found(monkeypatch):
+    from pcremote import tray
+    monkeypatch.delenv("PCREMOTE_NO_BROWSER")
+    launched, opened = [], []
+    assert tray.open_page(8765, opener=opened.append, find=lambda: "C:/Edge/msedge.exe", popen=launched.append)
+    assert launched == [["C:/Edge/msedge.exe", "--app=http://127.0.0.1:8765/desktop", "--window-size=1200,820"]]
+    assert opened == []
+
+    def broken(cmd):
+        raise OSError("gone")
+    tray.open_page(8765, opener=lambda u: opened.append(u) or True, find=lambda: "C:/x.exe", popen=broken)
+    assert opened == ["http://127.0.0.1:8765/desktop"]  # falls back to the default browser
+
+
+def test_app_browser_prefers_edge_then_chrome_then_path(monkeypatch):
+    from pcremote import tray
+    monkeypatch.setattr(tray.sys, "platform", "win32")
+    env = {"PROGRAMFILES(X86)": "C:/PF86", "PROGRAMFILES": "C:/PF", "LOCALAPPDATA": "C:/LA"}
+    edge = str(tray.Path("C:/PF86") / r"Microsoft\Edge\Application\msedge.exe")
+    chrome = str(tray.Path("C:/LA") / r"Google\Chrome\Application\chrome.exe")
+    no_which = lambda n: None
+    assert tray.app_browser(env, exists=lambda p: p in (edge, chrome), which=no_which) == edge
+    assert tray.app_browser(env, exists=lambda p: p == chrome, which=no_which) == chrome
+    assert tray.app_browser(env, exists=lambda p: False, which=lambda n: "/bin/chromium" if n == "chromium" else None) == "/bin/chromium"
+    assert tray.app_browser(env, exists=lambda p: False, which=no_which) is None
+
+
+def test_tray_menu_opens_the_window_by_default(monkeypatch, tmp_path):
+    import types
+    from pcremote import tray
+    items = []
+
+    class Item:
+        def __init__(self, text, action, default=False, checked=None):
+            self.text, self.action, self.default = text, action, default
+            items.append(self)
+
+    class Icon:
+        def __init__(self, *a): pass
+        def run_detached(self): pass
+
+    monkeypatch.setitem(__import__("sys").modules, "pystray", types.SimpleNamespace(Menu=lambda *a: a, MenuItem=Item, Icon=Icon))
+    monkeypatch.setattr(tray, "_image", lambda d: None)
+    opened = []
+    assert tray.start(8765, tmp_path, tmp_path / "m.json", lambda: None, opener=lambda p, path: opened.append(path))
+    assert [i.text for i in items][:3] == ["Open Couchpad", "Show pairing QR", "Paired phones"]
+    assert [i.text for i in items if i.default] == ["Open Couchpad"]
+    for i in items[:3]:
+        i.action(None, None)
+    assert opened == ["/desktop", "/desktop#connect", "/desktop#phones"]
+
+
+def test_desktop_command_opens_running_instance(monkeypatch, capsys):
+    from pcremote import tray
+    seen = []
+    monkeypatch.setattr(cli, "is_couchpad", lambda port: port == 9100)
+    monkeypatch.setattr(tray, "open_page", lambda port, path="/desktop": seen.append((port, path)))
+    assert cli.main(["--port", "9100", "desktop"]) == 0
+    assert seen == [(9100, "/desktop")] and "http://127.0.0.1:9100/desktop" in capsys.readouterr().out
+    assert cli.main(["--port", "9200", "desktop"]) == 1
+    assert "not running" in capsys.readouterr().out and len(seen) == 1
