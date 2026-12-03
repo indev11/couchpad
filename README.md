@@ -1,65 +1,93 @@
-# PC Remote
+# Couchpad
 
-Use your iPhone as a trackpad, keyboard and media remote for a Windows PC on the same Wi-Fi. Needs Python 3.11+. A small Python agent (aiohttp) runs on the PC and serves a web app (PWA) that the phone opens in Safari. Plain HTTP on the LAN, no accounts, no cloud.
+Use your phone as a trackpad, keyboard, media remote and macro pad for your computer, on your own Wi-Fi. Nothing to install on the phone: scan a QR code and add the page to your Home Screen. No account, no cloud, no telemetry, free and open source.
 
-## Install
+## Install in four steps
+
+1. Download `Couchpad-Setup.exe` from the Releases page (Windows 10 or 11). macOS and Linux builds exist as experimental downloads and have not been tested on real machines yet.
+2. Run it. It installs for your user without administrator rights. Optional checkboxes: allow Couchpad through the firewall on Private networks (asks for permission once) and start Couchpad when you sign in.
+3. A window opens in your browser with a big QR code, the address and a PIN. Scan the QR with the phone camera: Couchpad opens and pairs by itself.
+4. On iPhone, tap Share, then Add to Home Screen, and open Couchpad from the new icon. Home Screen apps have their own storage, so it asks for the PIN once more.
+
+The tray icon (near the clock) has everything else: Show pairing QR, Paired devices (with revoke), Start with computer, Open macros.json, Quit.
+
+Unsigned builds make Windows SmartScreen say "Unknown publisher": choose More info, then Run anyway. Code signing is planned before a public launch.
+
+## How it compares
+
+As of writing, from memory and not re-checked; verify before you rely on any cell.
+
+| | Couchpad | Unified Remote | KDE Connect | Remote Mouse and similar | Steam Link, Chrome Remote Desktop |
+|---|---|---|---|---|---|
+| Needs a phone app from a store | No, a web page | Yes | Yes | Yes | Yes |
+| Price | Free | Free tier, many remotes paid | Free | Free tier with ads or paid features | Free |
+| Source | Open | Closed | Open | Closed | Closed |
+| Trackpad plus keyboard on one screen, media, macros | Yes | Via separate remotes | Mouse and media | Mouse and keyboard | Streams the whole screen |
+| Phone cannot run commands on the PC | Yes, commands are written on the PC only | Not applicable | Not applicable | Not applicable | Not applicable |
+| Works without internet or account | Yes | Yes | Yes | Mostly | No |
+
+## Honest limits
+
+- Plain HTTP on your home network, gated by a PIN. Anyone on the same Wi-Fi can see the pairing screen, which is why the PIN locks after wrong guesses.
+- LAN only. There is no remote access over the internet, and no relay.
+- iPhone needs the pair-again step after Add to Home Screen (Safari and the Home Screen app do not share storage).
+- No screen viewing. This is a remote control, not a remote desktop.
+- It cannot control the lock screen or elevated (administrator, UAC) windows. That is an operating-system rule for every tool of this kind.
+- macOS and Linux support is written but has never run on real hardware. macOS needs the Accessibility permission. Linux needs `/dev/uinput` access, and types US-layout ASCII only.
+
+## Network guard
+
+Couchpad listens on all adapters but answers only peers on your local network: private addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x), link-local, loopback and Tailscale/CGNAT (100.64.0.0/10). Anything else, for example a port-forwarded router, gets a 403 and a line in the log. To allow other addresses (not recommended), set `"allow_public": true` in `config.json`; the PIN is then your only protection, so do not do this on a network you do not trust.
+
+## Pairing
+
+Scan the QR from the tray menu (Show pairing QR), or open the printed `http://<ip>:<port>` on the phone and type the PIN. The QR carries the PIN in the URL fragment (`#pin=...`), which the browser never sends to a server. The pairing page only opens on the computer itself (127.0.0.1); it is refused for every other device.
+
+5 wrong PINs lock pairing for 60 s; 30 wrong PINs disable it until Couchpad restarts. A revoked phone is disconnected on its next touch and must pair again.
+
+## Troubleshooting
+
+- **The phone cannot connect.** Same Wi-Fi? Guest networks and some routers isolate devices from each other. Try another address from the pairing page: a VPN or virtual adapter can be listed first.
+- **Windows firewall.** On first start Windows asks to allow Couchpad: tick Private networks. If you pressed Cancel, or the network profile is Public, Windows keeps a Block rule: delete the Couchpad or python Block rules in `wf.msc` (Inbound Rules) or set the network to Private. Or allow the port once, in Command Prompt as Administrator (use your port if you changed it):
+
+  ```
+  netsh advfirewall firewall add rule name="PC Remote" dir=in action=allow protocol=TCP localport=8765
+  ```
+
+  Couchpad only checks for the rule and shows this hint; it never changes the firewall by itself. The installer's optional firewall task adds a Private-profile rule for the exe.
+- **"Couchpad is already running".** A second launch just opens the pairing page of the first one. Port 8765 used by another program: set `"port"` in `config.json`.
+- **macOS: nothing moves.** Grant Accessibility in System Settings, Privacy and Security.
+- **Linux on Wayland.** `uinput` works; X11-only tools do not.
+- **Wrong PIN or lost PIN.** It is on the pairing page (tray, Show pairing QR) and in the console in dev mode.
+
+## Run from source
+
+Needs Python 3.11+.
 
 ```
 py -m venv .venv
 .venv\Scripts\pip install -r agent\requirements.txt
-```
-
-## Run
-
-```
 cd agent
-..\.venv\Scripts\python -m pcremote
+..\.venv\Scripts\python -m pcremote            # console mode: prints address, PIN and a QR
+..\.venv\Scripts\python -m pcremote --tray     # with the tray icon
 ```
 
-It prints the address to open on the phone and a 6-digit pairing PIN (a new one is printed whenever it changes), followed by a QR code for the same address with the PIN attached.
+Flags: `--port N`, `--tray`, `--no-tray` (default from source; the packaged app defaults to tray). Env: `PCREMOTE_HOME` (data folder, default `%APPDATA%\pcremote`), `PCREMOTE_NO_BROWSER=1` (never auto-open the pairing page). On the first launch, before any phone is paired, the pairing page opens by itself.
 
-## First-time pairing (iPhone)
-
-1. Phone and PC on the same Wi-Fi. Open the printed `http://<ip>:<port>` in Safari. Use the IP: `pcname.local` may not resolve on every network.
-2. Share button, then Add to Home Screen.
-3. Launch the app FROM THE HOME-SCREEN ICON and enter the PIN there. Home-screen apps have storage separate from Safari, so pairing in Safari first would leave a useless duplicate device.
-
-**Pair with the QR code:** scan the console QR with the iPhone Camera app. It opens in Safari and pairs automatically. The PIN travels in the URL fragment (`#pin=...`), which the browser never sends to the server. If the console cannot draw the QR (some old code pages), the address and PIN lines above still work.
-
-Safari and the home-screen app have separate storage on iOS. After Add to Home Screen, the installed icon needs the PIN once more (type it from the console). Pairing in Safari alone does not carry over.
-
-The phone stays paired afterwards (devices show as "iPhone" or "phone"). Re-pairing needs the current PIN from the PC console; the autostart window shows it.
-
-The agent listens on 0.0.0.0, so any device on the same LAN can reach the pairing screen. That is why the PIN exists (5 wrong PINs lock pairing for 60 s; 30 wrong PINs disable it until restart, and the console says so).
-
-### Firewall on first run
-
-On first start Windows shows an "allow python.exe" prompt. Tick Private networks (and Public only if your Wi-Fi profile is Public). If you clicked Cancel, or the network is Public, Windows creates inbound Block rules that override the port rule: delete the python Block rules in `wf.msc` (Inbound Rules) or set the Wi-Fi network to Private.
-
-If the phone still cannot connect, allow the port through the Windows firewall once (Command Prompt as Administrator):
-
-```
-netsh advfirewall firewall add rule name="PC Remote" dir=in action=allow protocol=TCP localport=8765
-```
-
-(use your port if you changed it). The agent only checks for the rule and prints this hint; it never changes the firewall itself.
+Building the installer: see `packaging/README.md`.
 
 ## Managing devices
+
+Tray menu, Paired devices, or:
 
 ```
 python -m pcremote devices list
 python -m pcremote devices revoke <id>
 ```
 
-Run these from `agent\` with the venv's python. A revoked phone is disconnected on its next touch or message and must pair again.
-
 ## Autostart
 
-```
-python -m pcremote autostart on      # shortcut in your Startup folder, runs python -m pcremote in a minimized window (the PIN stays visible there)
-python -m pcremote autostart off
-python -m pcremote autostart status
-```
+Tray menu, Start with computer, or `python -m pcremote autostart on|off|status` (a Startup shortcut on Windows, a LaunchAgent on macOS, an autostart `.desktop` file on Linux).
 
 ## Config
 
@@ -71,6 +99,7 @@ python -m pcremote autostart status
 | `fullscreen_key` | `"f"` | key sent by the fullscreen button; a lowercase key name (e.g. `"f"`, `"f11"`), invalid values fall back to `"f"` |
 | `gain` | `1.0` | pointer speed multiplier |
 | `accel` | `0.04` | pointer acceleration |
+| `allow_public` | `false` | also answer peers outside the local network (see Network guard) |
 
 Set `PCREMOTE_HOME` to use another folder for config and paired devices.
 
@@ -149,8 +178,3 @@ node --test web/*.test.mjs
 ```
 
 (Use the glob; `node --test web/` fails on Node 22+.)
-
-## Known limits
-
-- Cannot control elevated (Run as administrator / UAC) windows.
-- Plain HTTP means no screen wake-lock on the phone; when the phone locks, it reconnects on unlock.

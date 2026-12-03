@@ -1,0 +1,81 @@
+# Builds Couchpad for each OS when a tag like v0.1.0 is pushed and attaches the files to the GitHub Release.
+# Never run yet: there is no remote. macOS and Linux are experimental (their input backends have never run on real hardware).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, experimental: false }
+          - { os: macos-latest, experimental: true }
+          - { os: ubuntu-latest, experimental: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: agent/requirements*.txt
+      - name: Install
+        run: python -m pip install -r agent/requirements.txt -r agent/requirements-dev.txt
+      - name: Tests
+        run: python -m pytest agent/tests -q
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          python tools/make_ico.py
+          python -m PyInstaller packaging/pcremote.spec --noconfirm --distpath dist --workpath build
+      - name: Build (macOS, experimental)
+        if: runner.os == 'macOS'
+        run: |
+          brew install create-dmg
+          bash packaging/macos/build.sh
+      - name: Build (Linux, experimental)
+        if: runner.os == 'Linux'
+        run: bash packaging/linux/build.sh
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then exe=dist/Couchpad/Couchpad.exe; else exe=dist/Couchpad/Couchpad; fi
+          python packaging/smoke.py "$exe"
+
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          which iscc || choco install innosetup -y --no-progress
+          export PATH="$PATH:/c/Program Files (x86)/Inno Setup 6"
+          iscc "/DAppVersion=${GITHUB_REF_NAME#v}" packaging/windows/couchpad.iss
+          7z a dist/Couchpad-windows.zip ./dist/Couchpad
+
+      - name: Release files
+        id: files
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) list="dist/Couchpad-Setup.exe"$'\n'"dist/Couchpad-windows.zip" ;;
+            macOS)   list=dist/Couchpad.dmg ;;
+            Linux)   list=dist/Couchpad-linux.tar.gz ;;
+          esac
+          { echo "list<<EOF"; echo "$list"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: couchpad-${{ runner.os }}
+          path: ${{ steps.files.outputs.list }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.files.outputs.list }}
