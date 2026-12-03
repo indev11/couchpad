@@ -207,7 +207,7 @@ $("#kbd").addEventListener("click", () => { showTab("type"); txt.focus(); }); //
 function setMediaMode(mode) {
   for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
   $("#media-player").hidden = mode !== "player";
-  $("#media-youtube").hidden = mode !== "youtube";
+  $("#media-anime").hidden = mode !== "anime";
   store.set("pcr.mediaMode", mode);
 }
 setMediaMode(mediaMode(store.get("pcr.mediaMode")));
