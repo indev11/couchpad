@@ -278,7 +278,8 @@ class MacroStore:
                     return copy.deepcopy(b)
         return None
 
-    def save(self, pages: list, rev: str) -> Loaded:
+    def save(self, pages: list, rev: str, trusted: bool = False) -> Loaded:
+        """trusted=True only for the loopback desktop window: command steps are taken as sent (still validated)."""
         cur = self.load()
         if cur.rev != rev:
             raise MacroError("stale", "macros changed on the PC")
@@ -295,6 +296,8 @@ class MacroStore:
                 if x.get("id") in (None, ""):  # null/empty id means "assign one"
                     x.pop("id", None)
             for b in p["buttons"]:
+                if trusted:
+                    continue
                 if isinstance(b.get("id"), str) and b["id"] in stored:
                     b["steps"] = copy.deepcopy(stored[b["id"]]["steps"])
                 elif is_protected(b):

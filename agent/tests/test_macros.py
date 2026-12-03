@@ -386,3 +386,35 @@ def test_save_write_failure_is_write_failed(store, monkeypatch):
 @pytest.mark.parametrize("u", [" https://x", "ht\ttps://x", "https://x y", "https://x\n", "https://x\x7f"])
 def test_url_with_control_or_space_is_invalid(u):
     assert validate_pages([page(btn(steps=[{"url": u}]))], False)
+
+
+def test_trusted_save_can_create_and_change_command_steps(store, path):
+    cur = store.load()
+    pages = json.loads(json.dumps(cur.pages))
+    pages[0]["buttons"].append({"label": "Notes", "steps": [{"run": ["notepad.exe", "a b.txt"], "cwd": "C:\\x", "timeout": 20}]})
+    lock = next(b for b in pages[0]["buttons"] if b["id"] == "b-lock")
+    lock["steps"] = [{"script": "C:\\s\\lock.ps1"}]
+    saved = store.save(pages, cur.rev, trusted=True)
+    assert find(saved, "Notes")["steps"] == [{"run": ["notepad.exe", "a b.txt"], "cwd": "C:\\x", "timeout": 20}]
+    assert find(store.load(), "Lock PC")["steps"] == [{"script": "C:\\s\\lock.ps1"}]
+
+
+def test_untrusted_save_still_keeps_stored_command_steps(store):
+    cur = store.load()
+    pages = json.loads(json.dumps(cur.pages))
+    next(b for b in pages[0]["buttons"] if b["id"] == "b-lock")["steps"] = [{"run": ["calc.exe"]}]
+    store.save(pages, cur.rev)
+    assert "calc.exe" not in store.path.read_text()
+
+
+def test_trusted_save_still_validates_rev_and_shape(store, path):
+    cur = store.load()
+    before = path.read_bytes()
+    with pytest.raises(MacroError) as e:
+        store.save(cur.pages, "stale", trusted=True)
+    assert e.value.reason == "stale"
+    bad = [page(btn(steps=[{"run": "notalist"}]))]
+    with pytest.raises(MacroError) as e:
+        store.save(bad, cur.rev, trusted=True)
+    assert e.value.reason == "invalid" and "bad run" in e.value.detail
+    assert path.read_bytes() == before

@@ -113,6 +113,10 @@ class PairingState:
             self._fails = 0
             self._pin = _new_pin()
 
+    def rotate(self) -> None:
+        """New PIN on request (desktop window); lockout and failure counts are kept."""
+        self._pin = _new_pin()
+
     def try_pin(self, candidate: str) -> PairResult:
         if self._total >= self._max_total:
             return PairResult.DISABLED

@@ -122,3 +122,11 @@ def test_revoked_token_not_resurrected_by_transient_read_error(tmp_path, monkeyp
         raise PermissionError("locked")
     monkeypatch.setattr(Path, "read_text", boom)
     assert s.verify(tok) is None
+
+
+def test_rotate_changes_pin(monkeypatch):
+    pins = iter(["111111", "222222"])
+    monkeypatch.setattr("pcremote.auth._new_pin", lambda: next(pins))
+    p = PairingState()
+    p.rotate()
+    assert p.pin == "222222" and p.try_pin("111111") is PairResult.WRONG
