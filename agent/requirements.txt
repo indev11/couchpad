@@ -2,8 +2,12 @@ aiohttp==3.14.5
 pytest==9.2.0
 pytest-aiohttp==1.1.1
 segno==1.6.6
-winrt-runtime==4.2.1
-winrt-Windows.Foundation==4!10.0.28000.2957
-winrt-Windows.Foundation.Collections==4!10.0.28000.2957
-winrt-Windows.Media.Control==4!10.0.28000.2957
-winrt-Windows.Storage.Streams==4!10.0.28000.2957
+winrt-runtime==4.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Media.Control==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Storage.Streams==4!10.0.28000.2957; sys_platform == "win32"
+pyobjc-framework-Quartz==11.0; sys_platform == "darwin"
+pyobjc-framework-Cocoa==11.0; sys_platform == "darwin"
+evdev==1.9.1; sys_platform == "linux"
+pyobjc-framework-ApplicationServices==11.0; sys_platform == "darwin"

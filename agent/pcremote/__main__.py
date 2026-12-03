@@ -14,7 +14,7 @@ from .nowplaying import NowPlaying
 from .macros import MacroStore
 from .runner import MacroRunner
 from .server import make_app
-from .winput import WinputBackend
+from .backends import make_backend
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 IN_USE = {errno.EADDRINUSE, 10048}
@@ -39,7 +39,7 @@ async def watch_pin(pairing, out=print, interval: float = 1.0, show_qr=None) -> 
 
 
 async def _serve(cfg, store, pairing) -> int:
-    backend, launcher = WinputBackend(fullscreen_key=cfg.fullscreen_key), Launcher()
+    backend, launcher = make_backend(cfg.fullscreen_key), Launcher()
     macros = MacroStore(appdata_dir() / "macros.json")
     try:
         warning = macros.load().warning
