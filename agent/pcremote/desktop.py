@@ -1,0 +1,266 @@
+"""The PC-side Couchpad window: /desktop (static app in desktop/) and its JSON API under /desktop/api.
+
+Only the computer itself may use any of it: loopback peer AND loopback Host header (blocks DNS rebinding).
+API calls also need the per-process CSRF token from the served page; state changes also need a same-origin
+Origin and a JSON body under MAX_BODY. This is where command steps may be authored, so every guard matters.
+"""
+import asyncio
+import hmac
+import ipaddress
+import json
+import os
+import secrets
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import segno
+from aiohttp import web
+
+from . import __version__, autostart as autostart_mod, netinfo, qr
+from .config import appdata_dir
+from .macros import MacroError
+from .protocol import KEY_NAMES
+
+DESKTOP_DIR = (Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]) / "desktop"
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+CSRF_HEADER = "X-Couchpad-CSRF"
+MAX_BODY = 256 * 1024
+SAFE = {"GET", "HEAD"}
+HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                               "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
+                               "frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
+TYPES = {".js": "text/javascript", ".css": "text/css"}
+SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel"}
+
+
+def qr_svg(url: str) -> str:
+    return segno.make(url, error="l").svg_inline(scale=6, border=1, dark="#0f1620", light="#ffffff", omitsize=True)
+
+
+def is_loopback(ip: str) -> bool:
+    try:
+        a = ipaddress.ip_address((ip or "").split("%")[0])
+    except ValueError:
+        return False
+    return (getattr(a, "ipv4_mapped", None) or a).is_loopback
+
+
+def _num(v, lo, hi):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi
+
+
+def _err(status: int, error: str, detail: str = "", **extra):
+    return web.json_response({"error": error, "detail": detail, **extra}, status=status)
+
+
+async def _body(request) -> dict:
+    if request.content_length is not None and request.content_length > MAX_BODY:
+        raise web.HTTPRequestEntityTooLarge(max_size=MAX_BODY, actual_size=request.content_length)
+    buf = bytearray()
+    while chunk := await request.content.read(65536):
+        buf += chunk
+        if len(buf) > MAX_BODY:
+            raise web.HTTPRequestEntityTooLarge(max_size=MAX_BODY, actual_size=len(buf))
+    try:
+        data = json.loads(buf.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise web.HTTPBadRequest(text="bad json") from None
+    if not isinstance(data, dict):
+        raise web.HTTPBadRequest(text="bad json")
+    return data
+
+
+def guard(handler, token: str, api: bool):
+    async def wrapped(request):
+        try:
+            host = request.headers.get("Host", "")
+            if not is_loopback(request.remote) or urlsplit("//" + host).hostname not in LOOPBACK_HOSTS:
+                raise web.HTTPForbidden(text="This page is only available on the computer running Couchpad.")
+            if request.method not in SAFE and request.headers.get("Origin") != f"http://{host}":
+                raise web.HTTPForbidden(text="cross-origin request refused")
+            if api:
+                sent = request.headers.get(CSRF_HEADER, "").encode("utf-8", "replace")
+                if not hmac.compare_digest(sent, token.encode()):
+                    raise web.HTTPForbidden(text="missing or wrong CSRF token")
+                if request.method not in SAFE and request.content_type != "application/json":
+                    raise web.HTTPUnsupportedMediaType(text="JSON only")
+            resp = await handler(request)
+        except web.HTTPException as e:
+            e.headers.update(HEADERS)
+            raise
+        resp.headers.update(HEADERS)
+        return resp
+    return wrapped
+
+
+def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None,
+               connected=None, addresses=netinfo.lan_addresses, autostart=autostart_mod, open_path=None,
+               data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR) -> None:
+    token = secrets.token_urlsafe(32)
+    connected = connected if connected is not None else {}
+    run = lambda f, *a: asyncio.get_running_loop().run_in_executor(None, f, *a)
+
+    def home() -> Path:
+        return data_dir or appdata_dir()
+
+    def opener(path):
+        if open_path is not None:
+            return open_path(path)
+        from .tray import open_file
+        return open_file(path)
+
+    # ---- page and static files ----
+    async def page(request):
+        html = (desktop_dir / "index.html").read_text(encoding="utf-8").replace("__CSRF__", token)
+        return web.Response(text=html, content_type="text/html")
+
+    async def static(request):
+        f = desktop_dir / request.match_info["name"]
+        if not f.is_file():
+            raise web.HTTPNotFound()
+        return web.Response(body=f.read_bytes(), content_type=TYPES[f.suffix])
+
+    # ---- connect ----
+    def connect_view():
+        addrs = addresses() or [netinfo.lan_ip()]
+        return {"pin": pairing.pin, "port": cfg.port, "addresses": addrs, "url": f"http://{addrs[0]}:{cfg.port}",
+                "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin)), "firewall": netinfo.firewall_hint(cfg.port)}
+
+    async def connect(request):
+        return web.json_response(connect_view())
+
+    async def new_pin(request):
+        pairing.rotate()
+        return web.json_response(connect_view())
+
+    # ---- phones ----
+    def devices_view():
+        rows = [{"id": d.id, "name": d.name, "added": d.added, "connected": connected.get(d.id, 0) > 0} for d in store.list()]
+        return {"devices": rows, "connected": sum(r["connected"] for r in rows)}
+
+    async def devices(request):
+        return web.json_response(devices_view())
+
+    async def revoke(request):
+        dev = (await _body(request)).get("id")
+        if not isinstance(dev, str) or not store.revoke(dev):
+            return _err(404, "not_found", "No such phone.")
+        return web.json_response(devices_view())
+
+    # ---- macros (full view: command steps included; this never goes to /ws) ----
+    def macros_view(loaded):
+        return {"pages": loaded.pages, "rev": loaded.rev, "readonly": loaded.readonly,
+                "warning": loaded.warning, "path": str(macros.path)}
+
+    async def get_macros(request):
+        if macros is None:
+            raise web.HTTPNotFound()
+        return web.json_response(macros_view(macros.load()))
+
+    async def save_macros(request):
+        if macros is None:
+            raise web.HTTPNotFound()
+        body = await _body(request)
+        pages, rev = body.get("pages"), body.get("rev")
+        if not isinstance(pages, list) or not isinstance(rev, str):
+            return _err(422, "invalid", "pages and rev are required")
+        try:
+            return web.json_response(macros_view(macros.save(pages, rev, trusted=True)))
+        except MacroError as e:
+            if e.reason == "stale":
+                return _err(409, "stale", "macros.json changed on the PC", current=macros_view(macros.load()))
+            status = {"readonly": 423, "write_failed": 500}.get(e.reason, 422)
+            return _err(status, e.reason, e.detail)
+
+    async def apps(request):
+        rows = await run(launcher.list_apps) if launcher is not None else []
+        return web.json_response({"apps": [{"id": a["id"], "name": a["name"]} for a in rows]})
+
+    async def open_thing(request):
+        target = (await _body(request)).get("target")
+        if target == "macros" and macros is not None:
+            macros.load()  # creates the file with the defaults if it is missing
+            path = macros.path
+        elif target == "data":
+            path = home()
+        else:
+            return _err(422, "invalid", "unknown target")
+        await run(opener, path)
+        return web.json_response({"ok": True})
+
+    # ---- settings ----
+    def settings_view():
+        return {"autostart": autostart.is_enabled(), "fullscreen_key": cfg.fullscreen_key, "gain": cfg.gain,
+                "accel": cfg.accel, "allow_public": cfg.allow_public, "version": __version__,
+                "data_dir": str(home()), "keys": sorted(KEY_NAMES)}
+
+    async def get_settings(request):
+        return web.json_response(settings_view())
+
+    async def put_settings(request):
+        body = await _body(request)
+        fk = body.get("fullscreen_key")
+        if (not body or set(body) - SETTING_KEYS
+                or ("autostart" in body and not isinstance(body["autostart"], bool))
+                or ("fullscreen_key" in body and not (isinstance(fk, str) and fk in KEY_NAMES))
+                or ("gain" in body and not _num(body["gain"], 0.1, 5.0))
+                or ("accel" in body and not _num(body["accel"], 0.0, 0.5))):
+            return _err(422, "invalid", "unknown setting or value out of range")
+        changes = {k: body[k] if k == "fullscreen_key" else float(body[k]) for k in ("fullscreen_key", "gain", "accel") if k in body}
+        if changes:
+            path = home() / "config.json"
+            try:
+                data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+            except (OSError, ValueError):
+                data = None
+            if not isinstance(data, dict):
+                return _err(409, "config_unreadable", f"{path} is not valid JSON. Fix or delete it, then try again.")
+            data.update(changes)
+            tmp = path.with_suffix(".tmp")
+            try:
+                tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+                os.replace(tmp, path)
+            except OSError:
+                tmp.unlink(missing_ok=True)
+                return _err(500, "write_failed", f"Could not write {path}.")
+            for k, v in changes.items():
+                setattr(cfg, k, v)
+            if "fullscreen_key" in changes and hasattr(backend, "fullscreen_key"):
+                backend.fullscreen_key = changes["fullscreen_key"]
+        if "autostart" in body:
+            try:
+                await run(autostart.enable if body["autostart"] else autostart.disable)
+            except Exception:
+                return _err(500, "autostart_failed", "Could not change the startup shortcut.")
+        return web.json_response(settings_view())
+
+    # ---- old loopback pages now live inside the window ----
+    def redirect(to):
+        async def h(request):
+            raise web.HTTPFound(to)
+        return h
+
+    g = lambda h: guard(h, token, api=False)
+    a = lambda h: guard(h, token, api=True)
+    r = app.router
+    r.add_get("/firstrun", g(redirect("/desktop#connect")))
+    r.add_get("/devices", g(redirect("/desktop#phones")))
+    r.add_get("/desktop", g(page))
+    r.add_get(r"/desktop/{name:[a-z][a-z0-9-]*\.(?:js|css)}", g(static))
+    r.add_get("/desktop/api/connect", a(connect))
+    r.add_post("/desktop/api/pin", a(new_pin))
+    r.add_get("/desktop/api/devices", a(devices))
+    r.add_post("/desktop/api/revoke", a(revoke))
+    r.add_get("/desktop/api/macros", a(get_macros))
+    r.add_post("/desktop/api/macros", a(save_macros))
+    r.add_get("/desktop/api/apps", a(apps))
+    r.add_post("/desktop/api/open", a(open_thing))
+    r.add_get("/desktop/api/settings", a(get_settings))
+    r.add_post("/desktop/api/settings", a(put_settings))

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import firstrun, netinfo, protocol
+from . import desktop, netinfo, protocol
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -87,8 +87,10 @@ def _dispatch(backend, cmd, curve):
         backend.media(a["action"])
 
 
-def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None) -> web.Application:
+def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None,
+             desktop_opts: dict | None = None) -> web.Application:
     tasks: set = set()  # strong refs to running macro tasks
+    connected: dict = {}  # device id -> open authenticated sockets (live count in the desktop window)
     launcher = launcher or getattr(runner, "launcher", None)
 
     async def ws_handler(request):
@@ -103,6 +105,8 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             token = await _auth(ws, store, pairing, cfg)
             if token is None:
                 return ws
+            dev_id = getattr(store.verify(token), "id", "")
+            connected[dev_id] = connected.get(dev_id, 0) + 1
             async for msg in ws:
                 if msg.type != WSMsgType.TEXT:
                     continue
@@ -115,6 +119,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
                     log.debug("bad message", exc_info=True)
         finally:
             if token is not None:
+                connected[dev_id] -= 1
                 try:
                     backend.release_all()
                 except Exception:
@@ -247,6 +252,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     app.on_shutdown.append(_cancel_tasks)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)
-    firstrun.add_routes(app, cfg, store, pairing)
+    desktop.add_routes(app, cfg, store, pairing, macros=macros, launcher=launcher, backend=backend,
+                       connected=connected, **(desktop_opts or {}))
     app.router.add_static("/", web_dir, follow_symlinks=False)
     return app
