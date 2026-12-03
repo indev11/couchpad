@@ -50,7 +50,9 @@ The Couchpad window on the PC (tray, Open Couchpad, or `python -m pcremote deskt
 
 It opens as an app-like window when Edge or Chrome is installed (`--app=http://127.0.0.1:<port>/desktop`), otherwise in the default browser. `/firstrun` and `/devices` redirect into it.
 
-Security: the window and its API answer only the computer itself. Every request must come from a loopback address with a loopback `Host` header (so a web page cannot reach it through DNS rebinding), every API call carries a random per-run token from the page, and every change also needs a same-origin `Origin`, a JSON body and stays under 256 KiB. No CORS headers are sent; the page has a strict Content-Security-Policy (no inline script) and cannot be framed. Phones on the network get 403 for all of it, and command text never goes to the phone.
+Security: the window and its API answer only the computer itself, and only after it was opened from the tray or `python -m pcremote desktop`. On each start Couchpad writes a random launch key to `desktop.key` in the data folder (private to your Windows user); those two open `/desktop/login?k=<key>`, which swaps the key for an HttpOnly, SameSite=Strict cookie and drops the key from the address bar. Without the cookie the window only says how to open it. Every request must come from a loopback address with an exact loopback `Host` header (so a web page cannot reach it through DNS rebinding), every API call carries a random per-run token from the page, and every change also needs a same-origin `Origin`, a JSON body and stays under 256 KiB. No CORS headers are sent; the page has a strict Content-Security-Policy (no inline script) and cannot be framed. Phones on the network get 403 for all of it, and command text never goes to the phone. New PIN also re-enables pairing after a lockout, and Connect says when pairing is locked or off.
+
+The phone page itself is served with a Content-Security-Policy too (scripts only from Couchpad, no framing), and `/ws` refuses any `Host` name other than an IP address, `localhost`, this PC's name or `<name>.local`.
 
 ## Pairing
 

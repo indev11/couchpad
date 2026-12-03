@@ -167,3 +167,14 @@ def test_desktop_command_opens_running_instance(monkeypatch, capsys):
     assert seen == [(9100, "/desktop")] and "http://127.0.0.1:9100/desktop" in capsys.readouterr().out
     assert cli.main(["--port", "9200", "desktop"]) == 1
     assert "not running" in capsys.readouterr().out and len(seen) == 1
+
+
+def test_open_page_logs_in_with_the_launch_key(monkeypatch):
+    from pcremote import config, tray
+    monkeypatch.delenv("PCREMOTE_NO_BROWSER")
+    (config.appdata_dir() / "desktop.key").write_text("KEY123")
+    seen = []
+    tray.open_page(8765, "/desktop#phones", opener=seen.append, find=lambda: None)
+    tray.open_page(8765, opener=seen.append, find=lambda: None)
+    assert seen == ["http://127.0.0.1:8765/desktop/login?k=KEY123&to=phones", "http://127.0.0.1:8765/desktop/login?k=KEY123"]
+    assert tray.login_path("/desktop#connect", None) == "/desktop#connect"  # no key file: plain page explains

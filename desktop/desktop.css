@@ -127,3 +127,4 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   .editor-actions { position: static; background: none; }
 }
 @media (prefers-reduced-motion: reduce) { main > section:not([hidden]) { animation: none; } }
+.pair-state { max-width: 280px; color: var(--warn); font-size: var(--fs-sm); }

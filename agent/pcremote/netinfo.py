@@ -1,6 +1,7 @@
 import ipaddress
 import socket
 import subprocess
+from urllib.parse import urlsplit
 
 RULE = "PC Remote"
 CGNAT = ipaddress.ip_network("100.64.0.0/10")  # Tailscale / carrier-grade NAT
@@ -49,6 +50,23 @@ def lan_addresses() -> list[str]:
 
 def hostname() -> str:
     return socket.gethostname()
+
+
+def host_ok(host_header: str, own: str | None = None) -> bool:
+    """Host for /ws: an IP literal, localhost, this PC's name or <name>.local. Any other name could be DNS rebinding."""
+    try:
+        name = urlsplit("//" + host_header).hostname
+    except ValueError:
+        return False
+    if not name:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        pass
+    own = (own or hostname()).lower()
+    return name in ("localhost", own, own + ".local")
 
 
 def firewall_hint(port: int) -> str:

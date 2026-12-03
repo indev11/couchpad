@@ -2,7 +2,7 @@ import json
 import re
 
 import pytest
-from aiohttp import web
+from aiohttp import CookieJar, web
 from aiohttp.test_utils import make_mocked_request
 
 from pcremote import desktop
@@ -15,7 +15,7 @@ from test_server import FakeBackend, pair
 from test_server_macros import FakeLauncher
 
 RUN = ["notepad.exe", "C:\\SECRETDIR\\notes.txt"]
-ROUTES = [("GET", "/desktop"), ("GET", "/desktop/app.js"), ("GET", "/desktop/desktop.css"), ("GET", "/firstrun"),
+ROUTES = [("GET", "/desktop/login"), ("GET", "/desktop"), ("GET", "/desktop/app.js"), ("GET", "/desktop/desktop.css"), ("GET", "/firstrun"),
           ("GET", "/devices"), ("GET", "/desktop/api/connect"), ("POST", "/desktop/api/pin"),
           ("GET", "/desktop/api/devices"), ("POST", "/desktop/api/revoke"), ("GET", "/desktop/api/macros"),
           ("POST", "/desktop/api/macros"), ("GET", "/desktop/api/apps"), ("POST", "/desktop/api/open"),
@@ -53,8 +53,9 @@ def dx(tmp_path):
 
 @pytest.fixture
 async def c(aiohttp_client, dx):
-    client = await aiohttp_client(dx["app"])
-    html = await (await client.get("/desktop")).text()
+    client = await aiohttp_client(dx["app"], cookie_jar=CookieJar(unsafe=True))
+    r = await client.get("/desktop/login", params={"k": dx["app"][desktop.DESKTOP_KEY]})
+    html = await r.text()
     client.token = re.search(r'name="csrf" content="([^"]+)"', html)[1]
     client.origin = f"http://{client.host}:{client.port}"
     return client
@@ -124,11 +125,14 @@ async def test_lan_peer_gets_403_everywhere(dx, method, path):
 @pytest.mark.parametrize("method,path", ROUTES)
 async def test_rebinding_host_is_refused(dx, method, path):
     assert await _hit(dx["app"], method, path, "127.0.0.1", {"Host": "evil.example:8765"}) == 403
+    login = "/desktop/login?k=" + dx["app"][desktop.DESKTOP_KEY]  # the right key does not help either
+    assert await _hit(dx["app"], "GET", login, "127.0.0.1", {"Host": "evil.example:8765"}) == 403
 
 
 async def test_page_works_for_loopback_hosts(dx):
     for host in ("127.0.0.1:8765", "localhost:8765", "[::1]:8765"):
-        assert await _hit(dx["app"], "GET", "/desktop", "127.0.0.1", {"Host": host}) == 200
+        path = "/desktop/login?k=" + dx["app"][desktop.DESKTOP_KEY]
+        assert await _hit(dx["app"], "GET", path, "127.0.0.1", {"Host": host}) == 302
 
 
 @pytest.mark.parametrize("path", API_POSTS)
@@ -312,3 +316,75 @@ async def test_autostart_toggle_uses_injected_module(c, dx):
     assert j["autostart"] is True
     j = await (await post(c, "/desktop/api/settings", {"autostart": False})).json()
     assert j["autostart"] is False and dx["auto"].calls == ["on", "off"]
+
+
+# ---- launch key and cookie (I1) ----
+
+async def test_without_cookie_page_and_api_are_refused(aiohttp_client, dx):
+    raw = await aiohttp_client(dx["app"], cookie_jar=CookieJar(unsafe=True))
+    for path in ("/desktop", "/desktop/app.js", "/firstrun", "/devices"):
+        r = await raw.get(path, allow_redirects=False)
+        assert r.status == 403 and "python -m pcremote desktop" in await r.text()
+    page = await raw.get("/desktop/login", params={"k": dx["app"][desktop.DESKTOP_KEY]})
+    tok = re.search(r'name="csrf" content="([^"]+)"', await page.text())[1]
+    raw.session.cookie_jar.clear()
+    r = await raw.get("/desktop/api/connect", headers={desktop.CSRF_HEADER: tok})
+    assert r.status == 403  # the CSRF token alone is not enough
+    r = await raw.post("/desktop/api/pin", data="{}", headers={desktop.CSRF_HEADER: tok, "Content-Type": "application/json",
+                                                              "Origin": f"http://{raw.host}:{raw.port}"})
+    assert r.status == 403
+
+
+@pytest.mark.parametrize("k", ["", "nope", "x" * 43])
+async def test_wrong_launch_key_sets_no_cookie(aiohttp_client, dx, k):
+    raw = await aiohttp_client(dx["app"], cookie_jar=CookieJar(unsafe=True))
+    r = await raw.get("/desktop/login", params={"k": k}, allow_redirects=False)
+    assert r.status == 403 and desktop.COOKIE not in r.cookies
+
+
+async def test_login_sets_strict_httponly_cookie_and_drops_key_from_url(aiohttp_client, dx):
+    raw = await aiohttp_client(dx["app"], cookie_jar=CookieJar(unsafe=True))
+    key = dx["app"][desktop.DESKTOP_KEY]
+    assert (dx["home"] / desktop.KEY_FILE).read_text() == key == desktop.read_key(dx["home"])  # written at startup
+    for to, loc in (("phones", "/desktop#phones"), (None, "/desktop"), ("javascript:x", "/desktop"), ("//evil", "/desktop")):
+        r = await raw.get("/desktop/login", params={"k": key, **({"to": to} if to else {})}, allow_redirects=False)
+        assert r.status == 302 and r.headers["Location"] == loc and key not in r.headers["Location"]
+        cookie = r.headers["Set-Cookie"]
+        assert "HttpOnly" in cookie and "SameSite=Strict" in cookie and key not in cookie
+    assert (await raw.get("/firstrun", allow_redirects=False)).status == 302
+
+
+# ---- strict Host (M4) and pairing state (M2) ----
+
+@pytest.mark.parametrize("host", ["127.0.0.1.evil.example", "localhost.", "127.0.0.1:80@evil.example", "127.0.0.1:x",
+                                  "[::1]x", "127.0.0.1:8765 ", "", "evil.example#@127.0.0.1"])
+async def test_odd_host_headers_are_refused(dx, host):
+    login = "/desktop/login?k=" + dx["app"][desktop.DESKTOP_KEY]
+    assert await _hit(dx["app"], "GET", login, "127.0.0.1", {"Host": host}) == 403
+
+
+async def test_new_pin_lifts_disable_and_connect_shows_state(c, dx):
+    p = dx["pairing"]
+    p._lockout = 0  # let each 5-PIN lockout lapse at once so 30 wrong PINs disable pairing
+    for _ in range(30):
+        p.try_pin("x")
+    j = await (await get(c, "/desktop/api/connect")).json()
+    assert j["pairing"] == "disabled"
+    j = await (await post(c, "/desktop/api/pin", {})).json()
+    assert j["pairing"] == "ok" and p.try_pin(p.pin).name == "OK"
+
+
+# ---- headers on the phone files (M3) ----
+
+async def test_phone_files_get_csp_and_frame_deny(c):
+    r = await c.get("/")
+    assert "default-src 'self'" in r.headers["Content-Security-Policy"] and r.headers["X-Frame-Options"] == "DENY"
+    assert "script-src 'self'" in r.headers["Content-Security-Policy"]
+    r = await c.get("/desktop", headers={})
+    assert "'unsafe-inline'" not in r.headers["Content-Security-Policy"]  # the window keeps its stricter policy
+
+
+async def test_lan_peer_with_the_right_key_and_loopback_host_is_still_refused(dx):
+    path = "/desktop/login?k=" + dx["app"][desktop.DESKTOP_KEY]
+    assert await _hit(dx["app"], "GET", path, "192.168.1.5", {"Host": "127.0.0.1:8765"}) == 403
+    assert await _hit(dx["app"], "GET", path, "127.0.0.1", {"Host": "127.0.0.1:8765"}) == 302

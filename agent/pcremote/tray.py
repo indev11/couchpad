@@ -5,6 +5,7 @@ import subprocess
 import sys
 import webbrowser
 from pathlib import Path
+from urllib.parse import urlencode
 
 from . import autostart
 
@@ -32,12 +33,22 @@ def app_browser(env=os.environ, exists=os.path.isfile, which=shutil.which) -> st
     return None
 
 
-def open_page(port: int, path: str = "/desktop", opener=webbrowser.open, find=app_browser, popen=subprocess.Popen) -> bool:
-    """Open a loopback page as an app window (Edge/Chrome), else in the default browser.
+def login_path(path: str, key: str | None) -> str:
+    """/desktop#phones -> /desktop/login?k=<launch key>&to=phones; the server swaps the key for a cookie."""
+    if not key:
+        return path  # no key file: the window explains how to open it
+    to = path.partition("#")[2]
+    return "/desktop/login?" + urlencode({"k": key, **({"to": to} if to else {})})
+
+
+def open_page(port: int, path: str = "/desktop", opener=webbrowser.open, find=app_browser, popen=subprocess.Popen,
+              key=None) -> bool:
+    """Open the desktop window as an app window (Edge/Chrome), else in the default browser.
     PCREMOTE_NO_BROWSER=1 suppresses it (tests, smoke)."""
     if os.environ.get("PCREMOTE_NO_BROWSER"):
         return False
-    url = local_url(port, path)
+    from .desktop import read_key
+    url = local_url(port, login_path(path, key or read_key()))
     exe = find()
     if exe:
         try:

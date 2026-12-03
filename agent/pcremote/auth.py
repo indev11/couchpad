@@ -114,8 +114,18 @@ class PairingState:
             self._pin = _new_pin()
 
     def rotate(self) -> None:
-        """New PIN on request (desktop window); lockout and failure counts are kept."""
+        """New PIN from the person at the PC (desktop window): also lifts a lockout and re-enables pairing."""
         self._pin = _new_pin()
+        self._fails = self._total = 0
+        self._locked_until = None
+
+    @property
+    def state(self) -> str:
+        """"ok", "locked" (60 s after 5 wrong PINs) or "disabled" (after 30 wrong PINs)."""
+        if self._total >= self._max_total:
+            return "disabled"
+        self._unlock_if_expired()
+        return "locked" if self._locked_until is not None else "ok"
 
     def try_pin(self, candidate: str) -> PairResult:
         if self._total >= self._max_total:

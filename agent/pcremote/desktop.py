@@ -9,10 +9,10 @@ import hmac
 import ipaddress
 import json
 import os
+import re
 import secrets
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import segno
 from aiohttp import web
@@ -23,7 +23,13 @@ from .macros import MacroError
 from .protocol import KEY_NAMES
 
 DESKTOP_DIR = (Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]) / "desktop"
-LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+HOST_RE = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?")  # exact loopback Host only (DNS rebinding)
+COOKIE = "couchpad_desktop"
+KEY_FILE = "desktop.key"
+DESKTOP_KEY = web.AppKey("desktop_key", str)
+SECTIONS = ("connect", "phones", "macros", "settings")
+REFUSAL = ("<!doctype html><meta charset=utf-8><title>Couchpad</title><p>Open this window from the Couchpad tray icon "
+           "(Open Couchpad), or run <code>python -m pcremote desktop</code>.</p>")
 CSRF_HEADER = "X-Couchpad-CSRF"
 MAX_BODY = 256 * 1024
 SAFE = {"GET", "HEAD"}
@@ -77,15 +83,24 @@ async def _body(request) -> dict:
     return data
 
 
-def guard(handler, token: str, api: bool):
+def refusal() -> web.HTTPForbidden:
+    return web.HTTPForbidden(text=REFUSAL, content_type="text/html")
+
+
+def guard(handler, token: str, session: str, mode: str):
+    """mode: "login" (key checked by the handler), "page" (needs the session cookie), "api" (cookie and CSRF header)."""
     async def wrapped(request):
         try:
             host = request.headers.get("Host", "")
-            if not is_loopback(request.remote) or urlsplit("//" + host).hostname not in LOOPBACK_HOSTS:
+            if not is_loopback(request.remote) or not HOST_RE.fullmatch(host):
                 raise web.HTTPForbidden(text="This page is only available on the computer running Couchpad.")
             if request.method not in SAFE and request.headers.get("Origin") != f"http://{host}":
                 raise web.HTTPForbidden(text="cross-origin request refused")
-            if api:
+            if mode != "login":
+                sent = request.cookies.get(COOKIE, "").encode("utf-8", "replace")
+                if not hmac.compare_digest(sent, session.encode()):
+                    raise refusal()
+            if mode == "api":
                 sent = request.headers.get(CSRF_HEADER, "").encode("utf-8", "replace")
                 if not hmac.compare_digest(sent, token.encode()):
                     raise web.HTTPForbidden(text="missing or wrong CSRF token")
@@ -100,10 +115,20 @@ def guard(handler, token: str, api: bool):
     return wrapped
 
 
+def read_key(data_dir: Path | None = None) -> str | None:
+    """The running instance's launch key (tray and `python -m pcremote desktop` use it to open the window)."""
+    try:
+        return (data_dir or appdata_dir()).joinpath(KEY_FILE).read_text(encoding="ascii").strip() or None
+    except OSError:
+        return None
+
 def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None,
                connected=None, addresses=netinfo.lan_addresses, autostart=autostart_mod, open_path=None,
                data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR) -> None:
-    token = secrets.token_urlsafe(32)
+    token = secrets.token_urlsafe(32)  # CSRF, embedded in the page
+    key = secrets.token_urlsafe(32)  # launch key, written to the data folder for the tray and the CLI
+    session = secrets.token_urlsafe(32)  # HttpOnly cookie set by /desktop/login
+    app[DESKTOP_KEY] = key
     connected = connected if connected is not None else {}
     run = lambda f, *a: asyncio.get_running_loop().run_in_executor(None, f, *a)
 
@@ -115,6 +140,24 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
             return open_path(path)
         from .tray import open_file
         return open_file(path)
+
+    async def write_key(app):
+        path = home() / KEY_FILE
+        path.write_text(key, encoding="ascii")  # %APPDATA% is private to the user; chmod for macOS/Linux
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+
+    app.on_startup.append(write_key)
+
+    async def login(request):
+        if not hmac.compare_digest(request.query.get("k", "").encode("utf-8", "replace"), key.encode()):
+            raise refusal()
+        to = request.query.get("to")
+        resp = web.HTTPFound("/desktop" + (f"#{to}" if to in SECTIONS else ""))  # the key leaves the address bar
+        resp.set_cookie(COOKIE, session, httponly=True, samesite="Strict", path="/")
+        raise resp
 
     # ---- page and static files ----
     async def page(request):
@@ -130,7 +173,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     # ---- connect ----
     def connect_view():
         addrs = addresses() or [netinfo.lan_ip()]
-        return {"pin": pairing.pin, "port": cfg.port, "addresses": addrs, "url": f"http://{addrs[0]}:{cfg.port}",
+        return {"pin": pairing.pin, "pairing": pairing.state, "port": cfg.port, "addresses": addrs, "url": f"http://{addrs[0]}:{cfg.port}",
                 "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin)), "firewall": netinfo.firewall_hint(cfg.port)}
 
     async def connect(request):
@@ -247,9 +290,10 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
             raise web.HTTPFound(to)
         return h
 
-    g = lambda h: guard(h, token, api=False)
-    a = lambda h: guard(h, token, api=True)
+    g = lambda h: guard(h, token, session, "page")
+    a = lambda h: guard(h, token, session, "api")
     r = app.router
+    r.add_get("/desktop/login", guard(login, token, session, "login"))
     r.add_get("/firstrun", g(redirect("/desktop#connect")))
     r.add_get("/devices", g(redirect("/desktop#phones")))
     r.add_get("/desktop", g(page))

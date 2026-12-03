@@ -300,3 +300,35 @@ async def test_garbage_origin_rejected(client):
     with pytest.raises(aiohttp.WSServerHandshakeError) as e:
         await client.ws_connect("/ws", headers={"Origin": "null"})
     assert e.value.status == 403
+
+
+# ---- /ws Host check (M1) and socket bookkeeping (M5) ----
+
+@pytest.mark.parametrize("host,ok", [("192.168.1.5:8765", True), ("[fe80::1]:8765", True), ("localhost:8765", True),
+                                     ("MyPC:8765", True), ("mypc.local:8765", True), ("evil.example:8765", False),
+                                     ("mypc.evil.example", False), ("", False), ("mypc.local.evil", False)])
+def test_ws_host_check(host, ok):
+    from pcremote import netinfo
+    assert netinfo.host_ok(host, own="MyPC") is ok
+
+
+async def test_ws_refuses_rebinding_host(client, env):
+    import aiohttp
+    with pytest.raises(aiohttp.WSServerHandshakeError) as e:
+        await client.ws_connect("/ws", headers={"Host": "evil.example"})
+    assert e.value.status == 403
+    from pcremote import netinfo
+    ws = await client.ws_connect("/ws", headers={"Host": netinfo.hostname() + ".local"})
+    await ws.close()
+
+
+async def test_release_all_runs_even_if_device_lookup_fails(client, env, monkeypatch):
+    def boom(tok):
+        raise OSError("devices.json unreadable")
+    monkeypatch.setattr(env["store"], "verify", boom)  # pairing uses add(), so the failure hits after auth
+    ws = await client.ws_connect("/ws")
+    await ws.send_json({"t": "pair", "pin": env["pairing"].pin, "name": "p"})
+    assert (await ws.receive_json())["t"] == "ok"
+    assert await closed(ws)
+    await asyncio.sleep(0.05)
+    assert ("release_all",) in env["backend"].calls

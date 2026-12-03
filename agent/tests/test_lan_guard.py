@@ -29,7 +29,7 @@ class _T:  # minimal transport carrying a peer address
 
 async def _hit(app, path, ip):
     """Run a request through the app's real middleware chain with a spoofed peer."""
-    req = make_mocked_request("GET", path, app=app, transport=_T(ip))
+    req = make_mocked_request("GET", path, app=app, headers={"Host": "192.168.1.9:8765"}, transport=_T(ip))
     match = await app.router.resolve(req)
     req._match_info = match
     handler = match.handler

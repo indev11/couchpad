@@ -5,6 +5,7 @@ checks /firstrun lands on the /desktop window (CSP, bundled files, API with the 
 --dev runs `python -m pcremote` from agent/ instead of an exe. Exit 0 = pass.
 """
 import asyncio
+import http.cookiejar
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -40,9 +42,19 @@ def wait_for_200(url: str, timeout: float = 15.0) -> bool:
     return False
 
 
-def check_desktop(base: str) -> str | None:
-    """/firstrun lands on the desktop window, its files are bundled, and its API answers with the page's token."""
-    with urllib.request.urlopen(base + "/firstrun", timeout=5) as r:
+def check_desktop(base: str, home: Path) -> str | None:
+    """Without the launch key the window refuses; with it (from the data folder, like the tray) /desktop/login
+    sets a cookie, /firstrun lands on /desktop with a CSP, the files are bundled and the API answers."""
+    try:
+        urllib.request.urlopen(base + "/firstrun", timeout=5)
+        return "/firstrun answered without the launch cookie"
+    except urllib.error.HTTPError as e:
+        if e.code != 403:
+            return f"/firstrun without the cookie gave {e.code}, not 403"
+    key = (home / "desktop.key").read_text().strip()
+    web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    web.open(f"{base}/desktop/login?k={key}", timeout=5).read()
+    with web.open(base + "/firstrun", timeout=5) as r:
         html = r.read().decode()
         if urllib.parse.urlsplit(r.url).path != "/desktop" or "default-src 'self'" not in r.headers.get("Content-Security-Policy", ""):
             return "/firstrun did not land on /desktop with a CSP"
@@ -50,15 +62,14 @@ def check_desktop(base: str) -> str | None:
     if not m:
         return "/desktop has no CSRF token"
     for f in ("app.js", "model.js", "desktop.css"):
-        with urllib.request.urlopen(f"{base}/desktop/{f}", timeout=5) as r:
+        with web.open(f"{base}/desktop/{f}", timeout=5) as r:
             if r.status != 200 or not r.read():
                 return f"/desktop/{f} missing"
     req = urllib.request.Request(base + "/desktop/api/connect", headers={"X-Couchpad-CSRF": m[1]})
-    with urllib.request.urlopen(req, timeout=5) as r:
+    with web.open(req, timeout=5) as r:
         if "<svg" not in json.loads(r.read())["qr"]:
             return "/desktop/api/connect has no QR"
     return None
-
 
 async def bad_hello(port: int) -> dict:
     async with aiohttp.ClientSession() as s, s.ws_connect(f"http://127.0.0.1:{port}/ws") as ws:
@@ -81,7 +92,7 @@ def run(cmd: list[str], cwd: Path | None) -> int:
         if not wait_for_200(base + "/"):
             print(f"FAIL: GET / never returned 200 (process exit code {proc.poll()})")
             return 1
-        problem = check_desktop(base)
+        problem = check_desktop(base, Path(home))
         if problem:
             print(f"FAIL: {problem}")
             return 1

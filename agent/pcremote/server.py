@@ -17,6 +17,16 @@ log = logging.getLogger("pcremote")
 AUTH_TIMEOUT = 10.0
 MAX_MSG = 64 * 1024
 MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps"})
+# Phone PWA: same CSP as /desktop except inline style attributes (index.html's sprite <svg style=...>);
+# ws:/wss: listed because older iOS Safari does not match 'self' for WebSockets.
+WEB_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                               "connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+                               "frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 HEARTBEAT = 15.0  # pings; closes the socket when pongs stop, so release_all runs after a silent drop
 
 
@@ -97,16 +107,19 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         origin = request.headers.get("Origin")
         if origin is not None and urlsplit(origin).netloc != request.host:
             raise web.HTTPForbidden(text="cross-origin websocket refused")
+        if not netinfo.host_ok(request.headers.get("Host", "")):  # a rebinding name pointing at this PC
+            raise web.HTTPForbidden(text="unknown host name refused")
         ws = web.WebSocketResponse(max_msg_size=MAX_MSG, heartbeat=HEARTBEAT)
         await ws.prepare(request)
         curve = MotionCurve(cfg.gain, cfg.accel)
-        token = None
+        token = dev_id = None
         try:
             token = await _auth(ws, store, pairing, cfg)
             if token is None:
                 return ws
-            dev_id = getattr(store.verify(token), "id", "")
-            connected[dev_id] = connected.get(dev_id, 0) + 1
+            dev_id = getattr(store.verify(token), "id", None)
+            if dev_id is not None:
+                connected[dev_id] = connected.get(dev_id, 0) + 1
             async for msg in ws:
                 if msg.type != WSMsgType.TEXT:
                     continue
@@ -118,8 +131,9 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
                 except Exception:  # one bad message must never kill the socket
                     log.debug("bad message", exc_info=True)
         finally:
-            if token is not None:
+            if dev_id is not None:
                 connected[dev_id] -= 1
+            if token is not None:
                 try:
                     backend.release_all()
                 except Exception:
@@ -248,7 +262,13 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             raise web.HTTPForbidden(text="Couchpad only answers devices on your home network.")
         return await handler(request)
 
+    async def web_headers(request, response):
+        if request.path != "/ws":
+            for k, v in WEB_HEADERS.items():
+                response.headers.setdefault(k, v)  # /desktop sets its stricter CSP first
+
     app = web.Application(middlewares=[lan_guard])
+    app.on_response_prepare.append(web_headers)
     app.on_shutdown.append(_cancel_tasks)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)
