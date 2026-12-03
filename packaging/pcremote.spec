@@ -18,7 +18,7 @@ icon = ROOT / "packaging" / "couchpad.ico"
 a = Analysis(
     [str(ROOT / "packaging" / "entry.py")],
     pathex=[str(ROOT / "agent")],
-    datas=[(str(ROOT / "web"), "web")],  # web/*.test.mjs ride along: harmless, a few KB
+    datas=[(str(ROOT / "web"), "web"), (str(ROOT / "desktop"), "desktop")],  # *.test.mjs ride along: harmless, a few KB
     hiddenimports=hidden,
     excludes=["tkinter", "unittest", "pytest"],
 )
