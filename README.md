@@ -168,7 +168,7 @@ Step kinds (exactly one per step):
 
 The Media tab has three segments: Player (system media keys), Spotify and Anime (YouTube-style player shortcuts; click the video on the PC first). The Spotify segment shows whatever is playing on the PC (title, artist, progress), because it reads the Windows media session, so it works for any player that reports to Windows, not only Spotify. It has previous / play-pause / next, volume, an "Open Spotify" button and a search box that opens the Spotify search on the PC (`spotify:search:<query>`, up to 100 characters).
 
-The phone asks for the current track every 2 seconds, only while the Spotify segment is on screen. Reading uses the `winrt-Windows.Media.Control` packages pinned in `requirements.txt` (reinstall with `pip install -r agentequirements.txt` after updating). If they are missing or Windows reports no session, the card says "Nothing playing". Search and Open need the Spotify app installed on the PC.
+The phone asks for the current track every 2 seconds, only while the Spotify segment is on screen. Reading uses the `winrt-Windows.Media.Control` packages pinned in `requirements.txt` (reinstall with `pip install -r X updating). If they are missing or Windows reports no session, the card says "Nothing playing". Search and Open need the Spotify app installed on the PC.
 
 ## Tests
 
