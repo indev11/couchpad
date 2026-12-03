@@ -26,7 +26,7 @@ Enable "Windows Sandbox" in Windows Features, copy `Couchpad-Setup.exe` into the
 
 1. Run the installer. Expect no administrator prompt and no SmartScreen block you cannot click through (unsigned builds show "Unknown publisher": More info, Run anyway).
 2. Tick "firewall" once: expect a UAC prompt, then `netsh advfirewall firewall show rule name=Couchpad` lists a Private rule for the exe. Untick it on a second run: no prompt.
-3. Finish with "Start Couchpad now". Expect a tray icon and, because this is a first launch, the browser opening `http://127.0.0.1:8765/firstrun` with a QR, the address and a PIN.
+3. Finish with "Start Couchpad now". Expect a tray icon and, because this is a first launch, the Couchpad window opening (`http://127.0.0.1:8765/desktop`, as an Edge or Chrome app window when available) with a QR, the address and a PIN.
 4. Scan the QR with a phone on the same network as the host (the sandbox NAT may hide it from the LAN: if so, test from the sandbox browser at the shown address instead). Expect the app to open and pair.
 5. Tray menu: Show pairing QR, Paired devices (revoke the phone, expect it to drop), Start with computer (a `PC Remote` shortcut appears in Startup), Open macros.json, Quit (process ends, port closes).
 6. Launch Couchpad a second time while running: expect the pairing page to open, no second process.

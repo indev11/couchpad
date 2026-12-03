@@ -52,6 +52,7 @@ Motion: `--dur 140ms`, `--dur-slide 260ms`, one `--ease`. Only transform and opa
 - **Sheets:** bottom sheets on `--sheet` with blur, `--r-lg` top corners and safe-area padding.
 - **Status:** one 8 px dot + word in the top bar (Connected / Reconnecting / Needs pairing). It is the only dot in the UI and it carries state. The This PC card repeats the word with a check when connected.
 - **Keyboard open (Type tab):** `body.kb-open` hides the tab bar and install banner and sizes the app to `visualViewport.height`, so the trackpad strip shrinks and the keys sit above the keyboard.
+- **Desktop window (`desktop/`):** the PC-side window loads `web/style.css` for the tokens and the shared patterns (`.panel`, `.macro`, `.chip`, `.step`, swatches, icon picks) and adds only layout in `desktop/desktop.css`: a 216 px sidebar (184 px under 1100 px) with the selected section on `--raised`, content up to 1120 px, the macro editor as a sticky panel beside the grid (under it below 1100 px). Works from 900x600. Confirms are inline (Cancel / red Revoke or Delete), never `confirm()`.
 - **Copy:** short and specific, sentence case, no exclamation marks.
 
 ## Mark

@@ -6,10 +6,10 @@ Use your phone as a trackpad, keyboard, media remote and macro pad for your comp
 
 1. Download `Couchpad-Setup.exe` from the Releases page (Windows 10 or 11). macOS and Linux builds exist as experimental downloads and have not been tested on real machines yet.
 2. Run it. It installs for your user without administrator rights. Optional checkboxes: allow Couchpad through the firewall on Private networks (asks for permission once) and start Couchpad when you sign in.
-3. A window opens in your browser with a big QR code, the address and a PIN. Scan the QR with the phone camera: Couchpad opens and pairs by itself.
+3. The Couchpad window opens (an app window in Edge or Chrome, else your browser) with a big QR code, the address and a PIN. Scan the QR with the phone camera: Couchpad opens and pairs by itself.
 4. On iPhone, tap Share, then Add to Home Screen, and open Couchpad from the new icon. Home Screen apps have their own storage, so it asks for the PIN once more.
 
-The tray icon (near the clock) has everything else: Show pairing QR, Paired devices (with revoke), Start with computer, Open macros.json, Quit.
+The tray icon (near the clock) has everything else: Open Couchpad (also a plain click on the icon), Show pairing QR, Paired phones, Start with computer, Open macros.json, Quit.
 
 Unsigned builds make Windows SmartScreen say "Unknown publisher": choose More info, then Run anyway. Code signing is planned before a public launch.
 
@@ -39,9 +39,22 @@ As of writing, from memory and not re-checked; verify before you rely on any cel
 
 Couchpad listens on all adapters but answers only peers on your local network: private addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x), link-local, loopback and Tailscale/CGNAT (100.64.0.0/10). Anything else, for example a port-forwarded router, gets a 403 and a line in the log. To allow other addresses (not recommended), set `"allow_public": true` in `config.json`; the PIN is then your only protection, so do not do this on a network you do not trust.
 
+## Desktop window
+
+The Couchpad window on the PC (tray, Open Couchpad, or `python -m pcremote desktop` while Couchpad runs) has four sections:
+
+- **Connect:** the pairing QR, the PIN with a New PIN button (the old PIN stops working at once), the phone address and any other addresses, and "Can't connect?" firewall steps with a Copy button for the `netsh` command.
+- **Phones:** paired phones, which ones are connected right now, and Revoke (asks first).
+- **Macros:** the full editor for pages and buttons, including Command (`run`) and Script (`script`) steps, which the phone can never create or change. Saves go through the same checks as the phone (a save based on an old version of `macros.json` is refused and the new version is loaded; invalid buttons are refused and nothing is written). If `macros.json` has errors, editing is off and a warning says why; Open macros.json opens the file.
+- **Settings:** Start with Windows, the fullscreen key, default sensitivity and acceleration (written to `config.json`), whether `allow_public` is on (read-only: change it by hand in `config.json`), the data folder and the version.
+
+It opens as an app-like window when Edge or Chrome is installed (`--app=http://127.0.0.1:<port>/desktop`), otherwise in the default browser. `/firstrun` and `/devices` redirect into it.
+
+Security: the window and its API answer only the computer itself. Every request must come from a loopback address with a loopback `Host` header (so a web page cannot reach it through DNS rebinding), every API call carries a random per-run token from the page, and every change also needs a same-origin `Origin`, a JSON body and stays under 256 KiB. No CORS headers are sent; the page has a strict Content-Security-Policy (no inline script) and cannot be framed. Phones on the network get 403 for all of it, and command text never goes to the phone.
+
 ## Pairing
 
-Scan the QR from the tray menu (Show pairing QR), or open the printed `http://<ip>:<port>` on the phone and type the PIN. The QR carries the PIN in the URL fragment (`#pin=...`), which the browser never sends to a server. The pairing page only opens on the computer itself (127.0.0.1); it is refused for every other device.
+Scan the QR in the Couchpad window (Connect), or open the printed `http://<ip>:<port>` on the phone and type the PIN. The QR carries the PIN in the URL fragment (`#pin=...`), which the browser never sends to a server. The window only opens on the computer itself (127.0.0.1); it is refused for every other device.
 
 5 wrong PINs lock pairing for 60 s; 30 wrong PINs disable it until Couchpad restarts. A revoked phone is disconnected on its next touch and must pair again.
 
@@ -55,10 +68,10 @@ Scan the QR from the tray menu (Show pairing QR), or open the printed `http://<i
   ```
 
   Couchpad only checks for the rule and shows this hint; it never changes the firewall by itself. The installer's optional firewall task adds a Private-profile rule for the exe.
-- **"Couchpad is already running".** A second launch just opens the pairing page of the first one. Port 8765 used by another program: set `"port"` in `config.json`.
+- **"Couchpad is already running".** A second launch just opens the window of the first one. Port 8765 used by another program: set `"port"` in `config.json`.
 - **macOS: nothing moves.** Grant Accessibility in System Settings, Privacy and Security.
 - **Linux on Wayland.** `uinput` works; X11-only tools do not.
-- **Wrong PIN or lost PIN.** It is on the pairing page (tray, Show pairing QR) and in the console in dev mode.
+- **Wrong PIN or lost PIN.** It is in the Couchpad window (Connect) and in the console in dev mode.
 
 ## Run from source
 
@@ -72,13 +85,13 @@ cd agent
 ..\.venv\Scripts\python -m pcremote --tray     # with the tray icon
 ```
 
-Flags: `--port N`, `--tray`, `--no-tray` (default from source; the packaged app defaults to tray). Env: `PCREMOTE_HOME` (data folder, default `%APPDATA%\pcremote`), `PCREMOTE_NO_BROWSER=1` (never auto-open the pairing page). On the first launch, before any phone is paired, the pairing page opens by itself.
+Flags: `--port N`, `--tray`, `--no-tray` (default from source; the packaged app defaults to tray). Env: `PCREMOTE_HOME` (data folder, default `%APPDATA%\pcremote`), `PCREMOTE_NO_BROWSER=1` (never auto-open the window). On the first launch, before any phone is paired, the window opens by itself. `python -m pcremote desktop` opens the window of a running Couchpad.
 
 Building the installer: see `packaging/README.md`.
 
 ## Managing devices
 
-Tray menu, Paired devices, or:
+Couchpad window, Phones, or:
 
 ```
 python -m pcremote devices list
@@ -87,7 +100,7 @@ python -m pcremote devices revoke <id>
 
 ## Autostart
 
-Tray menu, Start with computer, or `python -m pcremote autostart on|off|status` (a Startup shortcut on Windows, a LaunchAgent on macOS, an autostart `.desktop` file on Linux).
+Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremote autostart on|off|status` (a Startup shortcut on Windows, a LaunchAgent on macOS, an autostart `.desktop` file on Linux).
 
 ## Config
 
@@ -150,7 +163,7 @@ Step kinds (exactly one per step):
 
 `id` fields are optional when hand-writing: missing ones are assigned and written back on the next load. `icon` defaults to `bolt`, `color` to `accent` (`accent`, `red`, `green`, `blue`, `amber`, `violet`).
 
-**Protected buttons.** Any button with a `run` or `script` step is protected: the phone shows it with a lock mark and asks to confirm before running, the phone never receives its steps, and the phone cannot create or change command steps (it can still rename, recolour, move or delete the button; the stored steps are kept). The reason: a paired phone must not be able to run arbitrary commands on the PC. Write these by editing the file on the PC.
+**Protected buttons.** Any button with a `run` or `script` step is protected: the phone shows it with a lock mark and asks to confirm before running, the phone never receives its steps, and the phone cannot create or change command steps (it can still rename, recolour, move or delete the button; the stored steps are kept). The reason: a paired phone must not be able to run arbitrary commands on the PC. Write these in the Couchpad window on the PC (Macros) or by editing the file.
 
 **Limits.** 8 pages, 60 buttons in total, 12 steps per button, labels and page names up to 24 characters, `text` up to 300 characters, each `wait` up to 2000 ms and 5000 ms per button. One macro runs at a time.
 
@@ -174,7 +187,7 @@ The phone asks for the current track every 2 seconds, only while the Spotify seg
 
 ```
 .venv\Scripts\python -m pytest agent\tests
-node --test web/*.test.mjs
+node --test web/*.test.mjs desktop/*.test.mjs
 ```
 
 (Use the glob; `node --test web/` fails on Node 22+.)
