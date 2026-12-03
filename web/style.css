@@ -154,7 +154,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #tabs [data-tab]:active { background: none; }
 #tabs [data-tab][aria-selected="true"] { color: var(--text); }
 #tab-line {
-  position: absolute; left: 0; bottom: 5px; width: 18px; height: 2px; border-radius: var(--r-pill); background: var(--accent);
+  position: absolute; left: 0; bottom: 4px; width: 16px; height: 2px; border-radius: var(--r-pill); background: var(--accent);
   pointer-events: none; transition: transform var(--dur-slide) var(--ease);
 }
 #tabs .fab { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
@@ -178,7 +178,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #tab-pad[data-mode="dpad"] .pad, #tab-pad[data-mode="dpad"] #mini, #tab-pad:not([data-mode="dpad"]) .remote { display: none; }
 .remote { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; }
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
-.quick button { min-width: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.quick button { min-width: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .quick button:active:not(:disabled) { transform: none; background: none; }
 .knob {
   width: var(--knob); height: var(--knob); border-radius: 50%; display: grid; place-items: center; background: var(--fill);
@@ -263,16 +263,16 @@ button.dial-mid svg { width: 30px; height: 30px; }
 
 /* Spotify: now-playing card with round transport */
 .np { padding: var(--edge); }
-.np-head { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.np-head { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
 .np-art { flex: none; width: 64px; height: 64px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--raised); color: var(--muted); box-shadow: inset 0 1px 0 var(--hi); }
 .np-art svg { width: 28px; height: 28px; }
 .np-text { min-width: 0; }
 .np-title { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .np-artist { font-size: var(--fs-sm); min-height: 1.4em; }
-.np-bar { height: 6px; margin: 18px 0 8px; background: var(--line-strong); border-radius: var(--r-pill); overflow: hidden; }
+.np-bar { height: 6px; margin: 16px 0 8px; background: var(--line-strong); border-radius: var(--r-pill); overflow: hidden; }
 .np-bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 .np-times { display: flex; justify-content: space-between; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-.spctl { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 18px; }
+.spctl { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 16px; }
 .spctl button { width: 72px; height: var(--tap-lg); padding: 0; border-radius: var(--r-pill); display: grid; place-items: center; }
 .spctl .primary { width: 72px; height: 72px; border-radius: 50%; }
 .spctl svg { width: 28px; height: 28px; }
@@ -297,7 +297,7 @@ button.dial-mid svg { width: 30px; height: 30px; }
 .head h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; }
 .round { width: var(--tap); padding: 0; border-radius: 50%; display: grid; place-items: center; }
 .round svg { width: 20px; height: 20px; }
-.device { flex: none; padding: var(--edge); display: flex; flex-direction: column; gap: 14px; }
+.device { flex: none; padding: var(--edge); display: flex; flex-direction: column; gap: 16px; }
 .device-top { display: flex; align-items: center; gap: 12px; }
 .device-ic { flex: none; width: 48px; height: 48px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--raised); box-shadow: inset 0 1px 0 var(--hi); }
 .device-name { flex: 1; min-width: 0; }
@@ -306,12 +306,12 @@ button.dial-mid svg { width: 30px; height: 30px; }
 .device-state svg { width: 20px; height: 20px; display: none; }
 .device[data-state="ok"] .device-state { color: var(--ok); }
 .device[data-state="ok"] .device-state svg { display: block; }
-.device-facts { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.device-facts { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .device-facts dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .count-head { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 button.link { align-self: flex-start; min-width: 0; padding: 0 4px; background: none; color: var(--accent); font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px; }
 .list { padding: 0; overflow: hidden; }
-.item { width: 100%; min-height: 56px; padding: 10px var(--edge); display: flex; align-items: center; gap: 14px; text-align: left; background: none; border-radius: 0; }
+.item { width: 100%; min-height: 56px; padding: 10px var(--edge); display: flex; align-items: center; gap: 12px; text-align: left; background: none; border-radius: 0; }
 .item + .item { border-top: 1px solid var(--line); }
 button.item:active:not(:disabled) { transform: none; background: var(--fill-press); }
 .item > svg:first-child { color: var(--muted); }
@@ -348,7 +348,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .ob-top { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
 .ob-count { color: var(--highlight); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 #ob-skip { color: var(--muted); font-size: var(--fs-sm); }
-.ob-step { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding-bottom: 28px; animation: rise 220ms var(--ease); }
+.ob-step { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding-bottom: 28px; animation: rise 220ms var(--ease); }
 .ob-step[hidden] { display: none; }
 .ob-art { width: 100%; max-width: 300px; height: auto; margin: auto; overflow: visible; stroke: var(--muted); stroke-width: 2; }
 .ob-art .stage { fill: var(--panel); stroke: none; }
