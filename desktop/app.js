@@ -1,7 +1,7 @@
 // Couchpad desktop window. Loopback only; every API call carries the CSRF token from the served page.
 import { ICONS, iconSvg } from "/icons.js";
 import { COLORS, KEY_NAMES, MAX_LABEL, MAX_TEXT, MAX_WAIT, MEDIA_ACTIONS, MODS, addPage, buttonCaption, deleteButton, deletePage, moveButton, moveStep, newButton, putButton, removeStep, renamePage } from "/macros.js";
-import { STEP_KINDS, addStepAny, argvFromText, argvToText, buildPayload, deepCopy, kindOf, saveMessage } from "/desktop/model.js";
+import { STEP_KINDS, addStepAny, argvFromText, argvToText, buildPayload, deepCopy, kindOf, reachMessage, saveMessage } from "/desktop/model.js";
 
 const TOKEN = document.querySelector('meta[name="csrf"]').content;
 const $ = (id) => document.getElementById(id);
@@ -68,6 +68,8 @@ setInterval(() => { if (!document.hidden && (current === "connect" || current ==
 
 // ---------- connect ----------
 let shownPin = null, shownConnect = "";
+// Still no phone after half a minute on this screen: open the checklist once.
+const helpTimer = setTimeout(() => { $("help").open = true; }, 30000);
 function renderConnect(d) {
   const key = JSON.stringify(d);
   if (key === shownConnect) return; // polled every 3 s: leave the DOM (and focus, selection) alone when nothing changed
@@ -85,7 +87,16 @@ function renderConnect(d) {
   const more = d.addresses.slice(1).map((a) => `http://${a}:${d.port}`);
   $("addr-more").hidden = !more.length;
   $("addr-list").replaceChildren(...more.map((u) => el("li", "addr", u)));
+  const why = reachMessage(d.reach);
+  $("reach").hidden = !why;
+  if (why) {
+    $("reach-title").textContent = why.title;
+    $("reach-text").textContent = why.text;
+    $("reach-fix").hidden = !why.command;
+    $("reach-cmd").textContent = d.firewall;
+  }
   $("fw-cmd").textContent = d.firewall;
+  if (d.connected) clearTimeout(helpTimer);
   $("ufw").textContent = `sudo ufw allow ${d.port}/tcp`;
 }
 async function loadConnect(quiet) {
@@ -99,15 +110,17 @@ $("new-pin").addEventListener("click", async () => {
   renderConnect(r.data);
   toast("New PIN ready. The old one no longer works.");
 });
-$("fw-copy").addEventListener("click", async () => {
+async function copyFrom(id) {
   try {
-    await navigator.clipboard.writeText($("fw-cmd").textContent);
+    await navigator.clipboard.writeText($(id).textContent);
     toast("Command copied.");
   } catch {
-    getSelection().selectAllChildren($("fw-cmd"));
+    getSelection().selectAllChildren($(id));
     toast("Copy did not work: the command is selected, press Ctrl+C.");
   }
-});
+}
+$("fw-copy").addEventListener("click", () => copyFrom("fw-cmd"));
+$("reach-copy").addEventListener("click", () => copyFrom("reach-cmd"));
 
 // ---------- phones ----------
 let confirming = null; // device id waiting for a second click

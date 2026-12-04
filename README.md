@@ -5,7 +5,7 @@ Use your phone as a trackpad, keyboard, media remote and macro pad for your comp
 ## Install in four steps
 
 1. Download `Couchpad-Setup.exe` from the Releases page (Windows 10 or 11). macOS and Linux builds exist as experimental downloads and have not been tested on real machines yet.
-2. Run it. It installs for your user without administrator rights. Optional checkboxes: allow Couchpad through the firewall on Private networks (asks for permission once) and start Couchpad when you sign in.
+2. Run it. It installs for your user. The firewall checkbox (ticked by default) lets phones on Private networks connect and asks for administrator permission once; untick it to install without any prompt. A second, optional checkbox starts Couchpad when you sign in.
 3. The Couchpad window opens (an app window in Edge or Chrome, else your browser) with a big QR code, the address and a PIN. Scan the QR with the phone camera: Couchpad opens and pairs by itself.
 4. On iPhone, tap Share, then Add to Home Screen, and open Couchpad from the new icon. Home Screen apps have their own storage, so it asks for the PIN once more.
 
@@ -69,7 +69,7 @@ Scan the QR in the Couchpad window (Connect), or open the printed `http://<ip>:<
   netsh advfirewall firewall add rule name="PC Remote" dir=in action=allow protocol=TCP localport=8765
   ```
 
-  Couchpad only checks for the rule and shows this hint; it never changes the firewall by itself. The installer's optional firewall task adds a Private-profile rule for the exe.
+  If no phone is connected and Windows is blocking it (Public network, Block rule or no Allow rule), the Couchpad window says so at the top of Connect, with the command to fix it. The running app never changes the firewall or the network profile. The installer's firewall task adds a Private-profile rule for the exe.
 - **"Couchpad is already running".** A second launch just opens the window of the first one. Port 8765 used by another program: set `"port"` in `config.json`.
 - **macOS: nothing moves.** Grant Accessibility in System Settings, Privacy and Security.
 - **Linux on Wayland.** `uinput` works; X11-only tools do not.

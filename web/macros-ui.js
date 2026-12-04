@@ -31,7 +31,9 @@ export function initMacros({ send, root }) {
   }
 
   function render() {
-    if (!connected) { root.replaceChildren(el("p", "macros-empty", "Not connected")); return; }
+    // A dropped link keeps the last grid on screen, dimmed; taps do nothing until it is back.
+    root.classList.toggle("offline", !connected);
+    if (!connected && !pages.length) { root.replaceChildren(el("p", "macros-empty", "Not connected")); return; }
     const kids = [];
     if (readonly) kids.push(el("div", "macros-banner", warning || "Macros are read-only"));
     if (!readonly || pages.length > 1) {
@@ -42,7 +44,7 @@ export function initMacros({ send, root }) {
         c.setAttribute("aria-pressed", String(p.id === pageId));
         chips.append(c);
       }
-      if (!readonly && pages.length < MAX_PAGES) {
+      if (connected && !readonly && pages.length < MAX_PAGES) {
         const add = el("button", "chip chip-add");
       add.append(useSvg("i-plus"));
         add.dataset.addpage = "1";
@@ -61,7 +63,7 @@ export function initMacros({ send, root }) {
       if (b.id === busyId) { btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); }
       grid.append(btn);
     }
-    if (!readonly && pageId && totalButtons() < MAX_BUTTONS) {
+    if (connected && !readonly && pageId && totalButtons() < MAX_BUTTONS) {
       const add = el("button", "macro macro-add");
       add.append(useSvg("i-plus"));
       add.dataset.add = "1";

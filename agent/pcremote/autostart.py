@@ -21,7 +21,7 @@ LABEL = "app.couchpad"
 
 def launch_command() -> list[str]:
     """What login should run: the packaged exe itself, or python -m pcremote in dev."""
-    return [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "pcremote"]
+    return [sys.executable, "--background"] if getattr(sys, "frozen", False) else [sys.executable, "-m", "pcremote"]
 
 
 def launchagent_plist(cmd: list[str], label: str = LABEL) -> str:

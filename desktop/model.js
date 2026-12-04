@@ -46,3 +46,13 @@ export function saveMessage(status, data) {
   if (status === 500) return "Not saved: could not write macros.json.";
   return "Not saved: Couchpad did not answer. Is it still running?";
 }
+
+// Why phones cannot reach this PC (netinfo.reachability), in words. Null means nothing to say.
+const ADMIN = "Open Command Prompt as Administrator, paste this, press Enter. It allows Couchpad on private networks only.";
+const REACH = {
+  public: { title: "Phones are blocked: this network is set to Public", command: false,
+    text: "If this is your home network, open Windows Settings, Network & internet, choose your connection and set it to Private. Leave it Public on networks you do not trust." },
+  blocked: { title: "Windows Firewall is blocking Couchpad", command: true, text: ADMIN },
+  no_rule: { title: "Windows Firewall has not allowed Couchpad yet", command: true, text: ADMIN },
+};
+export const reachMessage = (code) => (Object.hasOwn(REACH, code) ? REACH[code] : null);

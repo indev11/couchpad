@@ -56,3 +56,15 @@ export const shouldOnboard = ({ seen, paired, hashPin }) => !seen && !paired && 
 
 // Saved Pad segment.
 export const padMode = (stored) => (stored === "dpad" ? "dpad" : "trackpad");
+
+// Link liveness: after `every` ms without a message, ping; if nothing arrives within `wait`, the socket is dead.
+// A phone gets no close event when the PC sleeps or leaves the network.
+export function watchdog(ping, dead, every = 5000, wait = 4000) {
+  let timer;
+  const probe = (ms = wait) => { clearTimeout(timer); timer = setTimeout(dead, ms); ping(); };
+  return {
+    seen() { clearTimeout(timer); timer = setTimeout(probe, every); },
+    probe,
+    stop() { clearTimeout(timer); },
+  };
+}

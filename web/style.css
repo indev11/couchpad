@@ -416,6 +416,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .chip[aria-pressed="true"] { color: var(--text); background: var(--raised); box-shadow: inset 0 1px 0 var(--hi); }
 .chip-add { display: grid; place-items: center; padding: 0 14px; }
 .chip-add svg { width: 20px; height: 20px; }
+#macros.offline { opacity: .5; }
 .macro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
 .macro {
   position: relative; overflow: hidden; aspect-ratio: 1; min-width: 0; padding: 12px; display: flex; flex-direction: column;

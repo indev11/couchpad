@@ -51,6 +51,6 @@ def test_desktop_entry_text_quotes_spaces():
     assert "Name=Couchpad" in t
 
 
-def test_frozen_launch_command_is_the_exe_alone(monkeypatch):
+def test_frozen_launch_command_starts_quietly(monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    assert autostart.launch_command() == [sys.executable]
+    assert autostart.launch_command() == [sys.executable, "--background"]

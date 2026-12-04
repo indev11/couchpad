@@ -25,7 +25,7 @@ WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Tasks]
-Name: "firewall"; Description: "Allow Couchpad through the Windows firewall on Private networks (asks for administrator permission)"; Flags: unchecked
+Name: "firewall"; Description: "Let phones on Private networks connect (Windows firewall; asks for administrator permission)"
 Name: "autostart"; Description: "Start Couchpad when I sign in"; Flags: unchecked
 
 [Files]
@@ -33,11 +33,11 @@ Source: "..\..\dist\Couchpad\*"; DestDir: "{app}"; Flags: recursesubdirs ignorev
 
 [Icons]
 Name: "{group}\Couchpad"; Filename: "{app}\Couchpad.exe"
-Name: "{userstartup}\PC Remote"; Filename: "{app}\Couchpad.exe"; Tasks: autostart
+Name: "{userstartup}\PC Remote"; Filename: "{app}\Couchpad.exe"; Parameters: "--background"; Tasks: autostart
 
 [Run]
 ; shellexec + runas = a UAC prompt for this one command, even in a per-user install
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated; Tasks: firewall; StatusMsg: "Adding firewall rule..."
+Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Couchpad.exe"" & netsh advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Tasks: firewall; StatusMsg: "Adding firewall rule..."
 Filename: "{app}\Couchpad.exe"; Description: "Start Couchpad now"; Flags: nowait postinstall skipifsilent
 
 [Code]

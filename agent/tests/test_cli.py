@@ -90,7 +90,7 @@ def test_pairing_event_messages():
 
 def test_tray_and_port_flags(monkeypatch):
     seen = []
-    monkeypatch.setattr(cli, "serve", lambda port=None, use_tray=False: seen.append((port, use_tray)) or 0)
+    monkeypatch.setattr(cli, "serve", lambda port=None, use_tray=False, background=False: seen.append((port, use_tray)) or 0)
     cli.main([])
     cli.main(["--port", "9100", "--tray"])
     cli.main(["--tray", "--no-tray"])
@@ -178,3 +178,28 @@ def test_open_page_logs_in_with_the_launch_key(monkeypatch):
     tray.open_page(8765, opener=seen.append, find=lambda: None)
     assert seen == ["http://127.0.0.1:8765/desktop/login?k=KEY123&to=phones", "http://127.0.0.1:8765/desktop/login?k=KEY123"]
     assert tray.login_path("/desktop#connect", None) == "/desktop#connect"  # no key file: plain page explains
+
+
+def test_second_launch_keeps_the_running_instances_key(home, monkeypatch):
+    from pcremote import tray
+    s = socket.socket()
+    s.bind(("0.0.0.0", 0))
+    s.listen()
+    home.mkdir(parents=True)
+    (home / "config.json").write_text(f'{{"port": {s.getsockname()[1]}}}')
+    (home / "desktop.key").write_text("RUNNING")
+    opened = []
+    monkeypatch.setattr(cli, "is_couchpad", lambda port: True)
+    monkeypatch.setattr(tray, "open_page", lambda port, path="/desktop": opened.append(port))
+    try:
+        assert cli.main([]) == 0
+    finally:
+        s.close()
+    assert opened and (home / "desktop.key").read_text() == "RUNNING"
+
+
+@pytest.mark.parametrize("frozen,first,background,want", [
+    (True, False, False, True), (True, False, True, False), (True, True, True, True),
+    (False, False, False, False), (False, True, False, True)])
+def test_window_opens_on_manual_launch(frozen, first, background, want):
+    assert cli.opens_window(frozen, first, background) is want

@@ -147,7 +147,9 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             kind = m.get("t") if isinstance(m, dict) else None
         except ValueError:
             return
-        if kind == "devices":
+        if kind == "ping":  # the phone checks that the link is still alive
+            await ws.send_json({"t": "pong"})
+        elif kind == "devices":
             await ws.send_json({"t": "devices", "list": [
                 {"name": d.name, "added": d.added} for d in store.list()]})
         elif kind == "nowplaying":

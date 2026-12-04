@@ -2,7 +2,7 @@ import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
 import { initSpotify } from "./spotify.js";
-import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod } from "./couch.js";
+import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog } from "./couch.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -42,36 +42,59 @@ function showPin(msg = "") {
 }
 
 // ---------- connection ----------
+const OPEN_MS = 5000; // a socket to an unreachable PC can sit in "connecting" for a minute: retry sooner
+let opening = null;
+const dog = watchdog(() => send({ t: "ping" }), () => drop());
+
+// The current socket is gone: keep what is on screen, and reconnect unless we are waiting for a PIN.
+function lost(sock, tried) {
+  if (sock !== ws) return;
+  ws = null;
+  authed = false;
+  dog.stop();
+  clearTimeout(opening);
+  macros.reset();
+  syncSpotify();
+  if (needsPin) {
+    if (tried) { // pair attempt died without an answer: give the PIN back
+      pin.value = tried;
+      pairMsg = null;
+      $("#pair-go").disabled = pin.value.length !== 6;
+      showPin("Can't reach the PC. Check it is on and try again.");
+    }
+    return;
+  }
+  setStatus("retry");
+  retry = setTimeout(connect, 1000);
+}
+function drop() { // a dead socket may never fire close itself
+  const sock = ws;
+  if (!sock) return;
+  lost(sock, sock.unanswered);
+  sock.close();
+}
+
 function connect() {
   clearTimeout(retry);
   if (ws && ws.readyState <= 1) return;
   if (needsPin && !pairMsg) return;
   const sock = (ws = new WebSocket(`ws://${location.host}/ws`));
-  const tried = pairMsg ? pairMsg.pin : null;
-  let replied = false;
+  sock.unanswered = pairMsg ? pairMsg.pin : null;
+  clearTimeout(opening);
+  opening = setTimeout(drop, OPEN_MS);
   sock.onopen = () => {
     const first = pairMsg || { t: "hello", token: store.get("pcr.token") };
     pairMsg = null;
     sock.send(JSON.stringify(first));
   };
-  sock.onmessage = (e) => { if (sock === ws) { replied = true; onMessage(JSON.parse(e.data)); } };
-  sock.onclose = () => {
+  sock.onmessage = (e) => {
     if (sock !== ws) return;
-    authed = false;
-    macros.reset();
-    syncSpotify();
-    if (needsPin) {
-      if (tried && !replied) { // pair attempt died without an answer: give the PIN back
-        pin.value = tried;
-        pairMsg = null;
-        $("#pair-go").disabled = pin.value.length !== 6;
-        showPin("Can't reach the PC. Check it is on and try again.");
-      }
-      return;
-    }
-    setStatus("retry");
-    retry = setTimeout(connect, 1000);
+    sock.unanswered = null;
+    clearTimeout(opening);
+    onMessage(JSON.parse(e.data));
+    if (authed && document.visibilityState === "visible") dog.seen();
   };
+  sock.onclose = () => lost(sock, sock.unanswered);
   sock.onerror = () => sock.close();
 }
 
@@ -120,20 +143,14 @@ document.addEventListener("visibilitychange", () => {
   endRepeat();
   emit(engine.cancel()); // release a held drag button before the page sleeps or wakes
   syncSpotify();
-  if (document.visibilityState !== "visible") return;
+  if (document.visibilityState !== "visible") { dog.stop(); return; }
   frame = 0; // a rAF scheduled before backgrounding may never fire
   if (needsPin) return; // PIN overlay or pairing in flight: not ours to reconnect
-  // After lock/background the socket can look OPEN but be dead; there is no app-level
-  // ping, so always drop it (late events are ignored via `sock === ws`) and reconnect.
-  const old = ws;
-  ws = null;
-  authed = false;
-  if (old) old.close();
-  macros.reset(); // the dropped socket's onclose is ignored, so reset here
-  syncSpotify();
-  setStatus("retry");
-  connect();
+  // After lock/background the socket can look OPEN but be dead: ask, and only replace it if nothing answers.
+  if (authed && ws && ws.readyState === 1) dog.probe(1500);
+  else { drop(); connect(); }
 });
+addEventListener("online", () => { if (!needsPin && !authed) { drop(); connect(); } });
 
 // ---------- pairing ----------
 const pin = $("#pin");
@@ -151,8 +168,8 @@ function pairWith(p) {
   $("#pair-go").disabled = true;
   $("#pair-err").textContent = "";
   setStatus("retry");
-  if (ws && ws.readyState <= 1) { ws.onclose = null; ws.close(); }
-  ws = null;
+  dog.stop();
+  if (ws) { const old = ws; ws = null; old.close(); } // its late events are ignored: it is no longer `ws`
   connect();
 }
 
@@ -227,6 +244,7 @@ function placeTabLine() {
 addEventListener("resize", placeTabLine);
 
 function showTab(name) {
+  store.set("pcr.tab", name);
   for (const b of document.querySelectorAll("#tabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   placeTabLine();
   for (const s of document.querySelectorAll(".tab")) s.hidden = s.id !== "tab-" + name;
@@ -425,5 +443,7 @@ onboard.addEventListener("pointerup", (e) => {
 // ---------- start ----------
 if (shouldOnboard({ seen: store.get("pcr.onboarded") === "1", paired: !needsPin, hashPin })) { obShow(0); onboard.hidden = false; }
 else if (hashPin !== null) store.set("pcr.onboarded", "1");
+const lastTab = store.get("pcr.tab"); // iOS reloads a backgrounded web app: come back where you were
+if (lastTab && document.getElementById("tab-" + lastTab)) showTab(lastTab);
 if (needsPin) showPin(); else { setStatus("retry"); connect(); }
 placeTabLine();

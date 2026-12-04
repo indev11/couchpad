@@ -47,7 +47,8 @@ def dx(tmp_path):
              home=home, backend=backend, cfg=Config())
     d["app"] = make_app(d["cfg"], backend, d["store"], d["pairing"], web_dir, macros, MacroRunner(backend, ln), ln,
                         desktop_opts=dict(addresses=lambda: ["192.168.1.5", "10.0.0.4"], autostart=auto,
-                                          open_path=opened.append, data_dir=home))
+                                          open_path=opened.append, data_dir=home,
+                                          reach=lambda ip, port: d.get("reach")))
     return d
 
 
@@ -345,7 +346,9 @@ async def test_wrong_launch_key_sets_no_cookie(aiohttp_client, dx, k):
 async def test_login_sets_strict_httponly_cookie_and_drops_key_from_url(aiohttp_client, dx):
     raw = await aiohttp_client(dx["app"], cookie_jar=CookieJar(unsafe=True))
     key = dx["app"][desktop.DESKTOP_KEY]
-    assert (dx["home"] / desktop.KEY_FILE).read_text() == key == desktop.read_key(dx["home"])  # written at startup
+    assert desktop.read_key(dx["home"]) is None  # not written until the port is ours
+    dx["app"][desktop.PUBLISH_KEY]()
+    assert (dx["home"] / desktop.KEY_FILE).read_text() == key == desktop.read_key(dx["home"])
     for to, loc in (("phones", "/desktop#phones"), (None, "/desktop"), ("javascript:x", "/desktop"), ("//evil", "/desktop")):
         r = await raw.get("/desktop/login", params={"k": key, **({"to": to} if to else {})}, allow_redirects=False)
         assert r.status == 302 and r.headers["Location"] == loc and key not in r.headers["Location"]
@@ -388,3 +391,14 @@ async def test_lan_peer_with_the_right_key_and_loopback_host_is_still_refused(dx
     path = "/desktop/login?k=" + dx["app"][desktop.DESKTOP_KEY]
     assert await _hit(dx["app"], "GET", path, "192.168.1.5", {"Host": "127.0.0.1:8765"}) == 403
     assert await _hit(dx["app"], "GET", path, "127.0.0.1", {"Host": "127.0.0.1:8765"}) == 302
+
+
+async def test_connect_reports_nothing_wrong_and_no_phones(c, dx):
+    j = await (await c.get("/desktop/api/connect", headers=hdr(c))).json()
+    assert j["reach"] is None and j["connected"] == 0
+
+
+async def test_connect_passes_the_reachability_problem_through(c, dx):
+    dx["reach"] = "public"
+    assert (await (await c.get("/desktop/api/connect", headers=hdr(c))).json())["reach"] == "public"
+

@@ -36,3 +36,12 @@ test("saveMessage explains each failure", () => {
   assert.match(saveMessage(423), /errors/);
   assert.match(saveMessage(0), /did not answer/);
 });
+
+test("reachability problems are explained, and only known ones", async () => {
+  const { reachMessage } = await import("./model.js");
+  assert.equal(reachMessage(null), null);
+  assert.equal(reachMessage("toString"), null);
+  assert.equal(reachMessage("public").command, false);
+  assert.equal(reachMessage("blocked").command, true);
+  assert.equal(reachMessage("no_rule").command, true);
+});

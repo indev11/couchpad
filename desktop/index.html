@@ -28,6 +28,11 @@
 <main id="main">
   <section id="connect" aria-labelledby="h-connect" hidden>
     <header class="head"><h1 id="h-connect">Connect a phone</h1></header>
+    <div class="panel card reach" id="reach" role="alert" hidden>
+      <h2 id="reach-title"></h2>
+      <p id="reach-text"></p>
+      <div class="copyline" id="reach-fix"><code class="cmd" id="reach-cmd"></code><button type="button" id="reach-copy">Copy</button></div>
+    </div>
     <div class="cols">
       <div class="panel card qr-card">
         <div class="qr" id="qr" role="img" aria-label="Pairing QR code"></div>
@@ -47,10 +52,11 @@
           </div>
           <p class="muted small">On iPhone: Share, then Add to Home Screen. Open the app from the icon and enter the PIN once more.</p>
         </div>
-        <details class="panel card help">
+        <details class="panel card help" id="help">
           <summary>Can't connect?</summary>
           <ol>
             <li>Phone and computer must be on the same Wi-Fi. Guest networks often block devices from each other.</li>
+            <li>Turn off any VPN on the phone and the computer while pairing.</li>
             <li>Windows: set the network to Private, or tick Private networks in the firewall prompt. If you clicked Cancel, the firewall keeps a Block rule: delete the Couchpad or python Block rules in <code>wf.msc</code> (Inbound Rules).</li>
             <li>Still blocked? Allow the port once, in Command Prompt as Administrator:
               <div class="copyline"><code class="cmd" id="fw-cmd"></code><button type="button" id="fw-copy">Copy</button></div></li>

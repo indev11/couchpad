@@ -1,6 +1,8 @@
 import ipaddress
-import subprocess
+import json
 from types import SimpleNamespace
+
+import pytest
 
 from pcremote import netinfo
 
@@ -13,23 +15,48 @@ def test_hostname_nonempty():
     assert netinfo.hostname()
 
 
-def test_firewall_rule_present_and_missing():
-    calls = []
+@pytest.mark.parametrize("category,enabled,block,allow,want", [
+    ("Private", True, False, True, None),
+    ("Private", True, False, False, "no_rule"),
+    ("Private", True, True, True, "blocked"),  # a Block rule wins over Allow
+    ("Public", True, False, False, "public"),
+    ("Public", True, True, False, "public"),   # switching to Private comes first
+    ("Public", True, False, True, None),
+    ("Public", False, True, False, None),      # firewall off for this profile
+])
+def test_reachability_classifies(category, enabled, block, allow, want):
+    out = json.dumps(dict(category=category, enabled=enabled, block=block, allow=allow))
+    seen = {}
 
     def run(cmd, **kw):
-        calls.append(cmd)
-        return SimpleNamespace(returncode=0)
+        seen.update(cmd=cmd, env=kw["env"])
+        return SimpleNamespace(returncode=0, stdout=out)
 
-    assert netinfo.ensure_firewall_rule(8765, run=run) is True
-    assert calls[0] == ["netsh", "advfirewall", "firewall", "show", "rule", "name=PC Remote"]
-    assert netinfo.ensure_firewall_rule(8765, run=lambda c, **kw: SimpleNamespace(returncode=1)) is False
+    assert netinfo.reachability("192.168.1.5", 8765, program="C:\\x'y\\Couchpad.exe", run=run) == want
+    assert "x'y" not in " ".join(seen["cmd"])  # values travel in the environment, never in the script text
+    assert (seen["env"]["CP_IP"], seen["env"]["CP_PORT"]) == ("192.168.1.5", "8765")
 
 
-def test_firewall_netsh_unavailable_is_false():
+@pytest.mark.parametrize("result", [SimpleNamespace(returncode=1, stdout=""), SimpleNamespace(returncode=0, stdout="junk"),
+                                    SimpleNamespace(returncode=0, stdout="[]"), FileNotFoundError()])
+def test_reachability_unknown_stays_quiet(result):
     def run(cmd, **kw):
-        raise FileNotFoundError
+        if isinstance(result, Exception):
+            raise result
+        return result
 
-    assert netinfo.ensure_firewall_rule(8765, run=run) is False
+    assert netinfo.reachability("192.168.1.5", 8765, program="C:\\c.exe", run=run) is None
+
+
+def test_reachability_without_a_program_path_does_nothing():
+    assert netinfo.reachability("192.168.1.5", 8765, program=None, run=None) is None
+
+
+def test_firewall_hint_for_a_program_replaces_its_rules():
+    cmd = netinfo.firewall_hint(8765, "C:\\A B\\Couchpad.exe")
+    assert cmd == ('netsh advfirewall firewall delete rule name=all dir=in program="C:\\A B\\Couchpad.exe" & '
+                   'netsh advfirewall firewall add rule name="Couchpad" dir=in action=allow '
+                   'program="C:\\A B\\Couchpad.exe" profile=private enable=yes')
 
 
 def test_firewall_hint_has_exact_command():

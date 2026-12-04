@@ -332,3 +332,9 @@ async def test_release_all_runs_even_if_device_lookup_fails(client, env, monkeyp
     assert await closed(ws)
     await asyncio.sleep(0.05)
     assert ("release_all",) in env["backend"].calls
+
+
+async def test_ping_gets_pong(client, env):
+    ws, _ = await pair(client, env)
+    await ws.send_json({"t": "ping"})
+    assert await ws.receive_json(timeout=2) == {"t": "pong"}

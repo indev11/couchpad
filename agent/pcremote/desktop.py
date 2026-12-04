@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import sys
+import time
 from pathlib import Path
 
 import segno
@@ -27,6 +28,7 @@ HOST_RE = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?")  # exac
 COOKIE = "couchpad_desktop"
 KEY_FILE = "desktop.key"
 DESKTOP_KEY = web.AppKey("desktop_key", str)
+PUBLISH_KEY = web.AppKey("publish_key", object)
 SECTIONS = ("connect", "phones", "macros", "settings")
 REFUSAL = ("<!doctype html><meta charset=utf-8><title>Couchpad</title><p>Open this window from the Couchpad tray icon "
            "(Open Couchpad), or run <code>python -m pcremote desktop</code>.</p>")
@@ -124,7 +126,7 @@ def read_key(data_dir: Path | None = None) -> str | None:
 
 def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None,
                connected=None, addresses=netinfo.lan_addresses, autostart=autostart_mod, open_path=None,
-               data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR) -> None:
+               data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR, reach=None) -> None:
     token = secrets.token_urlsafe(32)  # CSRF, embedded in the page
     key = secrets.token_urlsafe(32)  # launch key, written to the data folder for the tray and the CLI
     session = secrets.token_urlsafe(32)  # HttpOnly cookie set by /desktop/login
@@ -141,7 +143,8 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         from .tray import open_file
         return open_file(path)
 
-    async def write_key(app):
+    def publish_key():
+        """Call only once the port is ours: a second launch must not overwrite the running instance's key."""
         path = home() / KEY_FILE
         path.write_text(key, encoding="ascii")  # %APPDATA% is private to the user; chmod for macOS/Linux
         try:
@@ -149,7 +152,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         except OSError:
             pass
 
-    app.on_startup.append(write_key)
+    app[PUBLISH_KEY] = publish_key
 
     async def login(request):
         if not hmac.compare_digest(request.query.get("k", "").encode("utf-8", "replace"), key.encode()):
@@ -171,17 +174,29 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         return web.Response(body=f.read_bytes(), content_type=TYPES[f.suffix])
 
     # ---- connect ----
-    def connect_view():
+    program = netinfo.process_image()
+    check = reach or (lambda ip, port: netinfo.reachability(ip, port, program))
+    reach_cache = {"at": 0.0, "ip": None, "value": None}
+
+    async def problem(ip):
+        # The window polls every 3 s and the check starts PowerShell: reuse the answer for 15 s.
+        if reach is not None or ip != reach_cache["ip"] or time.monotonic() - reach_cache["at"] > 15:
+            reach_cache.update(ip=ip, at=time.monotonic(), value=await run(check, ip, cfg.port))
+        return reach_cache["value"]
+
+    async def connect_view():
         addrs = addresses() or [netinfo.lan_ip()]
+        live = sum(n > 0 for n in connected.values())
         return {"pin": pairing.pin, "pairing": pairing.state, "port": cfg.port, "addresses": addrs, "url": f"http://{addrs[0]}:{cfg.port}",
-                "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin)), "firewall": netinfo.firewall_hint(cfg.port)}
+                "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin)), "firewall": netinfo.firewall_hint(cfg.port, program),
+                "connected": live, "reach": None if live else await problem(addrs[0])}
 
     async def connect(request):
-        return web.json_response(connect_view())
+        return web.json_response(await connect_view())
 
     async def new_pin(request):
         pairing.rotate()
-        return web.json_response(connect_view())
+        return web.json_response(await connect_view())
 
     # ---- phones ----
     def devices_view():

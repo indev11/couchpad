@@ -9,8 +9,9 @@ export function initSpotify({ send, root }) {
   let np = null, at = 0, poll = 0, tick = 0, active = false, connected = false, msgTimer = 0;
 
   function paint() {
-    if (!connected) { title.textContent = "Not connected"; artist.textContent = ""; state.textContent = ""; fill.style.transform = "scaleX(0)"; posEl.textContent = durEl.textContent = fmtTime(null); return; }
     const has = np && !np.none;
+    if (!connected && has) { state.textContent = "Not connected"; return; } // keep the last track on screen
+    if (!connected) { title.textContent = "Not connected"; artist.textContent = ""; state.textContent = ""; fill.style.transform = "scaleX(0)"; posEl.textContent = durEl.textContent = fmtTime(null); return; }
     title.textContent = has ? np.title || "Unknown" : "Nothing playing";
     artist.textContent = has ? np.artist : "";
     state.textContent = has ? (np.playing ? "Playing" : "Paused") : "";

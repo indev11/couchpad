@@ -86,3 +86,36 @@ test("fmtTime: m:ss, h:mm:ss, unknown", () => {
   assert.equal(fmtTime(null), "-:--");
   assert.equal(fmtTime(-3), "-:--");
 });
+
+test("watchdog: pings when quiet, gives up only when nothing answers", async (t) => {
+  const { watchdog } = await import("./couch.js");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let pings = 0, dead = 0;
+  const dog = watchdog(() => pings++, () => dead++);
+  dog.seen();
+  t.mock.timers.tick(4999);
+  assert.equal(pings, 0);
+  t.mock.timers.tick(1);
+  assert.equal(pings, 1);
+  dog.seen(); // the pong
+  t.mock.timers.tick(4999);
+  assert.equal(dead, 0);
+  t.mock.timers.tick(1);
+  t.mock.timers.tick(4000); // no pong this time
+  assert.deepEqual([pings, dead], [2, 1]);
+});
+
+test("watchdog: probe asks at once with a short deadline, stop cancels", async (t) => {
+  const { watchdog } = await import("./couch.js");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let pings = 0, dead = 0;
+  const dog = watchdog(() => pings++, () => dead++);
+  dog.probe(1500);
+  assert.equal(pings, 1);
+  t.mock.timers.tick(1500);
+  assert.equal(dead, 1);
+  dog.probe(1500);
+  dog.stop();
+  t.mock.timers.tick(60000);
+  assert.deepEqual([pings, dead], [2, 1]);
+});

@@ -10,6 +10,7 @@ from aiohttp import web
 from . import autostart, netinfo, qr, tray
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
+from .desktop import PUBLISH_KEY
 from .launcher import Launcher
 from .nowplaying import NowPlaying
 from .macros import MacroStore
@@ -48,7 +49,12 @@ def is_couchpad(port: int) -> bool:
         return False
 
 
-async def _serve(cfg, store, pairing, use_tray=False) -> int:
+def opens_window(frozen: bool, first_launch: bool, background: bool) -> bool:
+    """Clicking the app shows the window; starting at sign-in (--background) stays in the tray."""
+    return first_launch or (frozen and not background)
+
+
+async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     first_launch = not store.path.exists()
     backend, launcher = make_backend(cfg.fullscreen_key), Launcher()
     macros = MacroStore(appdata_dir() / "macros.json")
@@ -75,6 +81,7 @@ async def _serve(cfg, store, pairing, use_tray=False) -> int:
         else:
             print(f"Cannot listen on port {cfg.port}: {e.strerror or e}", file=sys.stderr)
         return 1
+    app[PUBLISH_KEY]()
     addrs = netinfo.lan_addresses() or [netinfo.lan_ip()]
     ip = addrs[0]
     print(f"Open on phone: http://{ip}:{cfg.port}  (or http://{netinfo.hostname()}.local:{cfg.port})")
@@ -86,13 +93,19 @@ async def _serve(cfg, store, pairing, use_tray=False) -> int:
     def show_qr(pin):
         qr.print_qr(qr.pairing_url(ip, cfg.port, pin), lambda s: print(s, flush=True))
     show_qr(pairing.pin)
-    if not netinfo.ensure_firewall_rule(cfg.port):
-        print("Phone can't connect? Allow it through the firewall (run as Administrator):\n  "
-              + netinfo.firewall_hint(cfg.port), flush=True)
+    loop = asyncio.get_running_loop()
+    program = netinfo.process_image()
+    problem = await loop.run_in_executor(None, netinfo.reachability, ip, cfg.port, program)
+    if problem == "public":
+        print("Phones are blocked: this network is set to Public. If it is your home network, set it to Private "
+              "in Windows network settings.", flush=True)
+    elif problem:
+        print("Phones are blocked by Windows Firewall. Run in an Administrator Command Prompt:\n  "
+              + netinfo.firewall_hint(cfg.port, program), flush=True)
     watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr))
-    stop, loop = asyncio.Event(), asyncio.get_running_loop()
+    stop = asyncio.Event()
     icon = tray.start(cfg.port, WEB_DIR, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
-    if first_launch:
+    if opens_window(getattr(sys, "frozen", False), first_launch, background):
         tray.open_page(cfg.port)
     try:
         await stop.wait()
@@ -104,13 +117,13 @@ async def _serve(cfg, store, pairing, use_tray=False) -> int:
     return 0
 
 
-def serve(port: int | None = None, use_tray: bool = False) -> int:
+def serve(port: int | None = None, use_tray: bool = False, background: bool = False) -> int:
     cfg = load()
     if port:
         cfg.port = port
     store = DeviceStore(appdata_dir() / "devices.json")
     try:
-        return asyncio.run(_serve(cfg, store, PairingState(on_event=pairing_event_printer(lambda s: print(s, flush=True))), use_tray))
+        return asyncio.run(_serve(cfg, store, PairingState(on_event=pairing_event_printer(lambda s: print(s, flush=True))), use_tray, background))
     except KeyboardInterrupt:
         return 0
 
@@ -121,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tray", dest="tray", action="store_true", default=getattr(sys, "frozen", False),
                     help="show a tray icon (default for the packaged app)")
     ap.add_argument("--no-tray", dest="tray", action="store_false", help="console only (default for python -m pcremote)")
+    ap.add_argument("--background", action="store_true", help="do not open the window (used at sign-in)")
     sub = ap.add_subparsers(dest="cmd")
     dev = sub.add_parser("devices").add_subparsers(dest="action", required=True)
     dev.add_parser("list")
@@ -159,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
             autostart.disable()
         print("Autostart is " + ("on" if autostart.is_enabled() else "off") + ".")
         return 0
-    return serve(a.port, a.tray)
+    return serve(a.port, a.tray, a.background)
 
 
 if __name__ == "__main__":
