@@ -2,9 +2,11 @@ import ctypes
 import ipaddress
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
+import time
 from urllib.parse import urlsplit
 
 RULE = "PC Remote"
@@ -39,17 +41,76 @@ def _adapter_ips() -> list[str]:
         return []
 
 
-def lan_addresses() -> list[str]:
-    """Private IPv4s, default-route adapter first. Loopback, link-local (169.254) and public are dropped."""
-    out: list[str] = []
-    for ip in [lan_ip(), *_adapter_ips()]:
-        try:
-            a = ipaddress.IPv4Address(ip)
-        except ValueError:
-            continue
-        if a.is_private and not (a.is_loopback or a.is_link_local or a.is_unspecified) and ip not in out:
-            out.append(ip)
+_ADAPTERS_PS = r"""$ErrorActionPreference='SilentlyContinue'
+$gw = @(Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' | ForEach-Object InterfaceIndex)
+@(Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object {
+  $a = Get-NetAdapter -InterfaceIndex $_.InterfaceIndex
+  if (-not $a -or $a.Status -eq 'Up') {
+    @{ip=$_.IPAddress; name=$_.InterfaceAlias; desc=[string]$a.InterfaceDescription; hw=[bool]$a.HardwareInterface; gw=($gw -contains $_.InterfaceIndex)}
+  } }) | ConvertTo-Json -Compress
+"""
+VPN_RE = re.compile(r"vpn|mullvad|wireguard|wintun|tap-windows|openvpn|zerotier|nordlynx|proton|anyconnect|fortinet|zscaler|warp", re.I)
+_CACHE = {"at": 0.0, "rows": None}
+
+
+def _windows_adapters(run=subprocess.run) -> list[dict] | None:
+    """Adapter facts from Windows, or None where we cannot ask. Cached 15 s: it starts PowerShell."""
+    if sys.platform != "win32":
+        return None
+    if run is subprocess.run and _CACHE["rows"] is not None and time.monotonic() - _CACHE["at"] < 15:
+        return _CACHE["rows"]
+    try:
+        r = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _ADAPTERS_PS], capture_output=True,
+                text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        rows = json.loads(r.stdout)
+        rows = [x for x in ([rows] if isinstance(rows, dict) else rows) if isinstance(x, dict) and isinstance(x.get("ip"), str)]
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
+        return None
+    if run is subprocess.run:
+        _CACHE.update(at=time.monotonic(), rows=rows)
+    return rows or None
+
+
+def _usable(ip: str) -> bool:
+    try:
+        a = ipaddress.IPv4Address(ip)
+    except ValueError:
+        return False
+    return (a.is_private or a in CGNAT) and not (a.is_loopback or a.is_link_local or a.is_unspecified)
+
+
+def _kind(row: dict) -> str:
+    text = f"{row.get('name', '')} {row.get('desc', '')}"
+    if "tailscale" in text.lower():
+        return "tailscale"
+    if VPN_RE.search(text):
+        return "vpn"
+    if row.get("gw"):
+        return "lan" if row.get("hw") else "bridged"  # bridged: e.g. a Hyper-V external switch carrying the real LAN
+    return "lan" if row.get("hw") else "virtual"
+
+
+# What a phone on the same Wi-Fi can most likely reach comes first.
+_RANK = {"lan": 0, "bridged": 1, "unknown": 2, "virtual": 3, "tailscale": 4, "vpn": 5}
+
+
+def networks() -> list[dict]:
+    """[{ip, name, kind}] best first. Without adapter facts: the default-route address first."""
+    rows = _windows_adapters()
+    if rows is None:
+        rows = [{"ip": ip, "name": "", "kind": "unknown"} for ip in [lan_ip(), *_adapter_ips()]]
+    out, seen = [], set()
+    for r in sorted((dict(r, kind=r.get("kind") or _kind(r)) for r in rows),
+                    key=lambda r: (_RANK[r["kind"]], not r.get("gw", False))):
+        if _usable(r["ip"]) and r["ip"] not in seen:
+            seen.add(r["ip"])
+            out.append({"ip": r["ip"], "name": r.get("name", ""), "kind": r["kind"]})
     return out
+
+
+def lan_addresses() -> list[str]:
+    """IPv4s a phone might use, best first. Loopback, link-local (169.254) and public are dropped."""
+    return [x["ip"] for x in networks()]
 
 
 def hostname() -> str:

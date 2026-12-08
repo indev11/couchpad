@@ -26,13 +26,19 @@ class DeviceStore:
     def __init__(self, path: Path):
         self.path = path
         self._rows: list[dict] = []  # last successfully loaded rows
+        self._stamp: tuple | None = None
 
     def _load(self) -> list[dict]:
         try:
+            st = self.path.stat()
+            stamp = (st.st_mtime_ns, st.st_size)
+            if stamp == self._stamp:  # every mouse move verifies the token: do not re-read an unchanged file
+                return list(self._rows)
             rows = json.loads(self.path.read_text(encoding="utf-8"))
             self._rows = [r for r in rows if isinstance(r, dict) and {"id", "name", "added", "hash"} <= r.keys()]
+            self._stamp = stamp
         except (FileNotFoundError, ValueError, TypeError):
-            self._rows = []
+            self._rows, self._stamp = [], None
         except OSError:  # transient (e.g. mid os.replace): keep serving the last good rows
             pass
         return list(self._rows)
@@ -41,6 +47,7 @@ class DeviceStore:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(rows, indent=2), encoding="utf-8")
         os.replace(tmp, self.path)
+        self._stamp = None  # two writes can share a timestamp
 
     def add(self, name: str) -> str:
         token = secrets.token_urlsafe(32)

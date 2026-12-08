@@ -12,6 +12,7 @@ from pcremote.launcher import AppNotFound, Launcher
 def started(monkeypatch):
     calls = []
     monkeypatch.setattr(L.os, "startfile", lambda p: calls.append(str(p)), raising=False)
+    monkeypatch.setattr(L, "_open", lambda p: calls.append(str(p)))
     return calls
 
 
@@ -118,6 +119,7 @@ def test_open_url_rejects_whitespace_and_controls(started, u):
     assert not started
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows creation flags")
 def test_taskkill_has_no_window(monkeypatch):
     seen = {}
     monkeypatch.setattr(L.sys, "platform", "win32")

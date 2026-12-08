@@ -55,4 +55,16 @@ const REACH = {
   blocked: { title: "Windows Firewall is blocking Couchpad", command: true, text: ADMIN },
   no_rule: { title: "Windows Firewall has not allowed Couchpad yet", command: true, text: ADMIN },
 };
-export const reachMessage = (code) => (Object.hasOwn(REACH, code) ? REACH[code] : null);
+export function reachMessage(code, adapter) {
+  if (!Object.hasOwn(REACH, code)) return null;
+  const r = REACH[code];
+  return adapter && code === "public" ? { ...r, title: `Phones are blocked: the network "${adapter}" is set to Public` } : r;
+}
+
+const KINDS = { vpn: "VPN, phones usually cannot use it", tailscale: "Tailscale, phone needs Tailscale too", virtual: "virtual adapter" };
+export function addressLine(ip, port, label) {
+  const note = label && (KINDS[label.kind] || label.name);
+  return `http://${ip}:${port}${note ? `  (${note})` : ""}`;
+}
+
+export const vpnHint = (name) => `A VPN is on (${name}). If the phone cannot connect, turn on "Local network sharing" (also called LAN access) in the VPN app, or pause it while pairing.`;

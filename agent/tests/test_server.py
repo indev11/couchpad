@@ -76,7 +76,9 @@ async def test_hello_with_token_ok(client, env):
     _, tok = await pair(client, env)
     ws = await client.ws_connect("/ws")
     await ws.send_json({"t": "hello", "token": tok})
-    assert await ws.receive_json() == {"t": "ok", "token": tok, "gain": Config().gain, "accel": Config().accel}
+    reply = await ws.receive_json()
+    assert reply.pop("name").endswith(".local")
+    assert reply == {"t": "ok", "token": tok, "gain": Config().gain, "accel": Config().accel}
 
 
 async def test_hello_bad_token_err(client, env):
@@ -338,3 +340,36 @@ async def test_ping_gets_pong(client, env):
     ws, _ = await pair(client, env)
     await ws.send_json({"t": "ping"})
     assert await ws.receive_json(timeout=2) == {"t": "pong"}
+
+
+@pytest.mark.parametrize("origin", ["capacitor://localhost", "http://localhost"])
+async def test_installed_app_origins_are_allowed_but_still_need_pairing(client, env, origin):
+    ws = await client.ws_connect("/ws", headers={"Origin": origin})
+    await ws.send_json({"t": "hello", "token": "nope"})
+    assert await ws.receive_json() == {"t": "err", "reason": "bad_token"}
+
+
+@pytest.mark.parametrize("origin", ["capacitor://evil", "http://localhost.evil.example", "https://localhost:1234"])
+async def test_lookalike_app_origins_are_refused(client, env, origin):
+    import aiohttp
+    with pytest.raises(aiohttp.WSServerHandshakeError):
+        await client.ws_connect("/ws", headers={"Origin": origin})
+
+
+async def test_ok_reply_names_the_pc(client, env):
+    ws = await client.ws_connect("/ws")
+    await ws.send_json({"t": "pair", "pin": env["pairing"].pin, "name": "p"})
+    assert (await ws.receive_json())["name"].endswith(".local")
+
+
+async def test_awake_while_connected_and_lock_reported(aiohttp_client, env):
+    awake, state = [], {"locked": True}
+    app = make_app(Config(), env["backend"], env["store"], env["pairing"], env["web"],
+                   keep_awake=awake.append, is_locked=lambda: state["locked"])
+    ws, _ = await pair(await aiohttp_client(app), env)
+    await ws.send_json({"t": "ping"})
+    assert await ws.receive_json() == {"t": "pong", "locked": True}
+    assert awake == [True]
+    await ws.close()
+    await asyncio.sleep(0.2)
+    assert awake == [True, False]

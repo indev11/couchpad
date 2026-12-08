@@ -81,4 +81,16 @@ def test_lan_addresses_drops_default_when_offline(monkeypatch):
 def test_lan_addresses_real_machine_has_only_private_non_link_local():
     for ip in netinfo.lan_addresses():
         a = ipaddress.IPv4Address(ip)
-        assert a.is_private and not a.is_link_local and not a.is_loopback
+        assert (a.is_private or a in netinfo.CGNAT) and not a.is_link_local and not a.is_loopback  # CGNAT: Tailscale
+
+
+def test_real_lan_ranks_above_vpn_virtual_and_tailscale(monkeypatch):
+    rows = [{"ip": "10.64.0.2", "name": "Mullvad", "desc": "Mullvad Tunnel", "hw": False, "gw": True},
+            {"ip": "100.101.102.103", "name": "Tailscale", "desc": "Tailscale Tunnel", "hw": False, "gw": False},
+            {"ip": "172.29.64.1", "name": "vEthernet (WSL)", "desc": "Hyper-V Virtual", "hw": False, "gw": False},
+            {"ip": "169.254.3.4", "name": "Bluetooth", "desc": "", "hw": True, "gw": False},
+            {"ip": "192.168.1.20", "name": "Ethernet", "desc": "Realtek", "hw": True, "gw": True}]
+    monkeypatch.setattr(netinfo, "_windows_adapters", lambda *a, **k: rows)
+    assert [(n["ip"], n["kind"]) for n in netinfo.networks()] == [
+        ("192.168.1.20", "lan"), ("172.29.64.1", "virtual"), ("100.101.102.103", "tailscale"), ("10.64.0.2", "vpn")]
+    assert netinfo.lan_addresses()[0] == "192.168.1.20"

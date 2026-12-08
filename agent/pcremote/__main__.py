@@ -1,7 +1,10 @@
 import argparse
 import asyncio
+import ctypes
 import errno
+import os
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -10,7 +13,7 @@ from aiohttp import web
 from . import autostart, netinfo, qr, tray
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
-from .desktop import PUBLISH_KEY
+from .desktop import PUBLISH_KEY, read_key
 from .launcher import Launcher
 from .nowplaying import NowPlaying
 from .macros import MacroStore
@@ -24,20 +27,47 @@ IN_USE = {errno.EADDRINUSE, 10048}
 
 def pairing_event_printer(out=print):
     msgs = {"locked": "Pairing locked for 60 s after 5 wrong PINs.",
-            "disabled": "Pairing disabled after repeated wrong PINs; restart PC Remote."}
+            "disabled": "Pairing disabled after repeated wrong PINs; press New PIN in the Couchpad window."}
     return lambda kind: out(msgs[kind])
 
 
-async def watch_pin(pairing, out=print, interval: float = 1.0, show_qr=None) -> None:
-    last = pairing.pin
+async def watch_pin(pairing, out=print, interval: float = 1.0, show_qr=None, address=None) -> None:
+    """Reprint when the PIN rotates, or when this PC's address changes (address() is checked every 15 ticks)."""
+    last, ip, tick = pairing.pin, None, 0
     while True:
         await asyncio.sleep(interval)
-        pin = pairing.pin
-        if pin != last:
+        pin, now = pairing.pin, ip
+        if address and tick % 15 == 0:
+            now = await asyncio.get_running_loop().run_in_executor(None, address)
+        tick += 1
+        moved, ip = ip is not None and now != ip, now
+        if pin != last or moved:
             last = pin
-            out(f"Pairing PIN: {pin}")
+            out(f"Address changed: {now}" if moved else f"Pairing PIN: {pin}")
             if show_qr:
                 show_qr(pin)
+
+
+def alert(message: str) -> None:
+    """The packaged app has no console: say it in a message box too."""
+    print(message, file=sys.stderr, flush=True)
+    if sys.platform == "win32" and getattr(sys, "frozen", False) and not os.environ.get("PCREMOTE_NO_BROWSER"):
+        ctypes.windll.user32.MessageBoxW(None, message, "Couchpad", 0x30)
+
+
+def key_works(port: int) -> bool:
+    """False when the instance on this port belongs to another account: our launch key is not its key."""
+    class Stay(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a):
+            return None
+    url = f"http://127.0.0.1:{port}/desktop/login?k={read_key() or ''}"
+    try:
+        urllib.request.build_opener(Stay).open(url, timeout=2)
+    except urllib.error.HTTPError as e:
+        return e.code == 302
+    except Exception:
+        return False
+    return True
 
 
 def is_couchpad(port: int) -> bool:
@@ -72,14 +102,20 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     except OSError as e:
         await runner.cleanup()
         if e.errno in IN_USE and is_couchpad(cfg.port):
+            if not key_works(cfg.port):
+                alert(f"Couchpad is already running under another account on this computer (port {cfg.port}). "
+                      "Quit it there, or choose another port.")
+                return 1
             print("Couchpad is already running.", flush=True)
             tray.open_page(cfg.port)
             return 0
+        change = f'Change "port" in {appdata_dir() / "config.json"}'
         if e.errno in IN_USE:
-            print(f'Port {cfg.port} is in use. Change "port" in {appdata_dir() / "config.json"} '
-                  "or close the other program.", file=sys.stderr)
+            alert(f"Port {cfg.port} is in use. {change} or close the other program.")
+        elif e.errno in (errno.EACCES, 10013):
+            alert(f"Windows has reserved port {cfg.port} (Hyper-V, WSL and Docker do this). {change}.")
         else:
-            print(f"Cannot listen on port {cfg.port}: {e.strerror or e}", file=sys.stderr)
+            alert(f"Cannot listen on port {cfg.port}: {e.strerror or e}")
         return 1
     app[PUBLISH_KEY]()
     addrs = netinfo.lan_addresses() or [netinfo.lan_ip()]
@@ -90,7 +126,11 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
               + ", ".join(f"http://{a}:{cfg.port}" for a in addrs[1:]), flush=True)
     print(f"Pairing PIN: {pairing.pin}", flush=True)
 
+    def current_ip():
+        return (netinfo.lan_addresses() or [netinfo.lan_ip()])[0]
+
     def show_qr(pin):
+        ip = current_ip()
         qr.print_qr(qr.pairing_url(ip, cfg.port, pin), lambda s: print(s, flush=True))
     show_qr(pairing.pin)
     loop = asyncio.get_running_loop()
@@ -102,7 +142,7 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     elif problem:
         print("Phones are blocked by Windows Firewall. Run in an Administrator Command Prompt:\n  "
               + netinfo.firewall_hint(cfg.port, program), flush=True)
-    watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr))
+    watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr, address=current_ip))
     stop = asyncio.Event()
     icon = tray.start(cfg.port, WEB_DIR, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
     if opens_window(getattr(sys, "frozen", False), first_launch, background):

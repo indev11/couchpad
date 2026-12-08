@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from dataclasses import dataclass, fields
 from pathlib import Path
 
@@ -13,10 +14,19 @@ class Config:
     gain: float = 1.0
     accel: float = 0.04
     allow_public: bool = False
+    keep_awake: bool = True  # while a phone is connected
+
+
+def _default_dir() -> Path:
+    if sys.platform == "win32":
+        return Path(os.environ["APPDATA"]) / "pcremote"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "pcremote"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "pcremote"
 
 
 def appdata_dir() -> Path:
-    d = Path(os.environ.get("PCREMOTE_HOME") or Path(os.environ["APPDATA"]) / "pcremote")
+    d = Path(os.environ.get("PCREMOTE_HOME") or _default_dir())
     d.mkdir(parents=True, exist_ok=True)
     return d
 

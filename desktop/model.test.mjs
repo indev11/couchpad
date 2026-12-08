@@ -45,3 +45,12 @@ test("reachability problems are explained, and only known ones", async () => {
   assert.equal(reachMessage("blocked").command, true);
   assert.equal(reachMessage("no_rule").command, true);
 });
+
+test("addresses say which one is the VPN, and the Public warning names the network", async () => {
+  const { addressLine, reachMessage, vpnHint } = await import("./model.js");
+  assert.equal(addressLine("10.0.0.1", 8765, { kind: "vpn", name: "Mullvad" }), "http://10.0.0.1:8765  (VPN, phones usually cannot use it)");
+  assert.equal(addressLine("192.168.1.2", 8765, { kind: "lan", name: "Ethernet" }), "http://192.168.1.2:8765  (Ethernet)");
+  assert.equal(addressLine("192.168.1.2", 8765), "http://192.168.1.2:8765");
+  assert.match(reachMessage("public", "Ethernet").title, /"Ethernet"/);
+  assert.match(vpnHint("Mullvad"), /Local network sharing/);
+});

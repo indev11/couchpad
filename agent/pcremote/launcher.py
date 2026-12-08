@@ -41,6 +41,14 @@ def _default_roots() -> list[Path]:
     return [Path(base) / sub for var in ("APPDATA", "PROGRAMDATA") if (base := os.environ.get(var))]
 
 
+def _open(target) -> None:
+    """The system's default handler for a URL or file."""
+    if sys.platform == "win32":
+        os.startfile(target)
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(target)])
+
+
 class Launcher:
     def __init__(self, start_menu_roots: list[Path] | None = None):
         self.roots = _default_roots() if start_menu_roots is None else [Path(r) for r in start_menu_roots]
@@ -48,10 +56,10 @@ class Launcher:
     def open_url(self, url: str) -> None:
         if not url_ok(url):
             raise ValueError("invalid url")
-        os.startfile(url)
+        _open(url)
 
     def open_spotify(self, q=None) -> None:
-        os.startfile(spotify_uri(q))
+        _open(spotify_uri(q))
 
     def _scan(self) -> dict[str, tuple[str, Path]]:
         found: dict[str, tuple[str, Path]] = {}

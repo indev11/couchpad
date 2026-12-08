@@ -85,7 +85,7 @@ def test_pairing_event_messages():
     cb = cli.pairing_event_printer(out.append)
     cb("locked"); cb("disabled")
     assert out == ["Pairing locked for 60 s after 5 wrong PINs.",
-                   "Pairing disabled after repeated wrong PINs; restart PC Remote."]
+                   "Pairing disabled after repeated wrong PINs; press New PIN in the Couchpad window."]
 
 
 def test_tray_and_port_flags(monkeypatch):
@@ -190,6 +190,7 @@ def test_second_launch_keeps_the_running_instances_key(home, monkeypatch):
     (home / "desktop.key").write_text("RUNNING")
     opened = []
     monkeypatch.setattr(cli, "is_couchpad", lambda port: True)
+    monkeypatch.setattr(cli, "key_works", lambda port: True)
     monkeypatch.setattr(tray, "open_page", lambda port, path="/desktop": opened.append(port))
     try:
         assert cli.main([]) == 0
@@ -203,3 +204,32 @@ def test_second_launch_keeps_the_running_instances_key(home, monkeypatch):
     (False, False, False, False), (False, True, False, True)])
 def test_window_opens_on_manual_launch(frozen, first, background, want):
     assert cli.opens_window(frozen, first, background) is want
+
+
+def test_another_accounts_instance_is_reported_not_opened(home, monkeypatch, capsys):
+    s = socket.socket()
+    s.bind(("0.0.0.0", 0))
+    s.listen()
+    home.mkdir(parents=True)
+    (home / "config.json").write_text(f'{{"port": {s.getsockname()[1]}}}')
+    monkeypatch.setattr(cli, "is_couchpad", lambda port: True)
+    monkeypatch.setattr(cli, "key_works", lambda port: False)
+    try:
+        assert cli.main([]) == 1
+    finally:
+        s.close()
+    assert "another account" in capsys.readouterr().err
+
+
+async def test_key_works_only_with_the_running_instances_key(home, aiohttp_server):
+    import asyncio
+    from aiohttp import web
+    from pcremote import desktop
+    from pcremote.auth import PairingState
+    app = web.Application()
+    desktop.add_routes(app, config.Config(), DeviceStore(config.appdata_dir() / "d.json"), PairingState())
+    server = await aiohttp_server(app)
+    run = asyncio.get_running_loop().run_in_executor
+    assert await run(None, cli.key_works, server.port) is False  # no key file: someone else's instance
+    app[desktop.PUBLISH_KEY]()
+    assert await run(None, cli.key_works, server.port) is True

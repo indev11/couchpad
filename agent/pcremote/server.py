@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import desktop, netinfo, protocol
+from . import desktop, netinfo, power, protocol
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -16,6 +16,9 @@ from .runner import Busy
 log = logging.getLogger("pcremote")
 AUTH_TIMEOUT = 10.0
 MAX_MSG = 64 * 1024
+MAX_SOCKETS = 16
+# The installed iOS and Android apps. They still need the PIN or a paired token.
+APP_ORIGINS = frozenset({"capacitor://localhost", "http://localhost"})
 MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps"})
 # Phone PWA: same CSP as /desktop except inline style attributes (index.html's sprite <svg style=...>);
 # ws:/wss: listed because older iOS Safari does not match 'self' for WebSockets.
@@ -46,6 +49,10 @@ async def _auth(ws, store, pairing, cfg):
     async def fail(reason):
         await ws.send_json({"t": "err", "reason": reason})
 
+    def ok(token):  # name: a second way to find this PC if its IP address changes
+        host = netinfo.hostname().split(".")[0]
+        return ws.send_json({"t": "ok", "token": token, "gain": cfg.gain, "accel": cfg.accel, "name": f"{host}.local"})
+
     try:
         msg = await asyncio.wait_for(ws.receive(), AUTH_TIMEOUT)
     except asyncio.TimeoutError:
@@ -63,14 +70,14 @@ async def _auth(ws, store, pairing, cfg):
     if kind == "hello":
         tok = m.get("token")
         if store.verify(tok):
-            await ws.send_json({"t": "ok", "token": tok, "gain": cfg.gain, "accel": cfg.accel})
+            await ok(tok)
             return tok
         await fail("bad_token")
     elif kind == "pair":
         res = pairing.try_pin(m.get("pin"))
         if res is PairResult.OK:
             tok = store.add(_clean_name(m.get("name")))
-            await ws.send_json({"t": "ok", "token": tok, "gain": cfg.gain, "accel": cfg.accel})
+            await ok(tok)
             return tok
         await fail({PairResult.LOCKED: "locked", PairResult.DISABLED: "pairing_disabled"}.get(res, "wrong_pin"))
     else:
@@ -98,19 +105,30 @@ def _dispatch(backend, cmd, curve):
 
 
 def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None,
-             desktop_opts: dict | None = None) -> web.Application:
+             desktop_opts: dict | None = None, keep_awake=power.keep_awake,
+             is_locked=power.is_locked) -> web.Application:
     tasks: set = set()  # strong refs to running macro tasks
     connected: dict = {}  # device id -> open authenticated sockets (live count in the desktop window)
     launcher = launcher or getattr(runner, "launcher", None)
+    sockets: set = set()
+
+    def awake():
+        try:
+            keep_awake(cfg.keep_awake and any(connected.values()))
+        except Exception:
+            log.debug("keep awake failed", exc_info=True)
 
     async def ws_handler(request):
         origin = request.headers.get("Origin")
-        if origin is not None and urlsplit(origin).netloc != request.host:
+        if origin is not None and origin not in APP_ORIGINS and urlsplit(origin).netloc != request.host:
             raise web.HTTPForbidden(text="cross-origin websocket refused")
         if not netinfo.host_ok(request.headers.get("Host", "")):  # a rebinding name pointing at this PC
             raise web.HTTPForbidden(text="unknown host name refused")
+        if len(sockets) >= MAX_SOCKETS:
+            raise web.HTTPServiceUnavailable(text="too many connections")
         ws = web.WebSocketResponse(max_msg_size=MAX_MSG, heartbeat=HEARTBEAT)
         await ws.prepare(request)
+        sockets.add(ws)
         curve = MotionCurve(cfg.gain, cfg.accel)
         token = dev_id = None
         try:
@@ -120,6 +138,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             dev_id = getattr(store.verify(token), "id", None)
             if dev_id is not None:
                 connected[dev_id] = connected.get(dev_id, 0) + 1
+                awake()
             async for msg in ws:
                 if msg.type != WSMsgType.TEXT:
                     continue
@@ -131,8 +150,10 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
                 except Exception:  # one bad message must never kill the socket
                     log.debug("bad message", exc_info=True)
         finally:
+            sockets.discard(ws)
             if dev_id is not None:
                 connected[dev_id] -= 1
+                awake()
             if token is not None:
                 try:
                     backend.release_all()
@@ -148,7 +169,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         except ValueError:
             return
         if kind == "ping":  # the phone checks that the link is still alive
-            await ws.send_json({"t": "pong"})
+            await ws.send_json({"t": "pong", **({"locked": True} if is_locked() else {})})
         elif kind == "devices":
             await ws.send_json({"t": "devices", "list": [
                 {"name": d.name, "added": d.added} for d in store.list()]})
@@ -275,6 +296,6 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)
     desktop.add_routes(app, cfg, store, pairing, macros=macros, launcher=launcher, backend=backend,
-                       connected=connected, **(desktop_opts or {}))
+                       connected=connected, on_settings=awake, **(desktop_opts or {}))
     app.router.add_static("/", web_dir, follow_symlinks=False)
     return app

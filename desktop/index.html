@@ -28,6 +28,7 @@
 <main id="main">
   <section id="connect" aria-labelledby="h-connect" hidden>
     <header class="head"><h1 id="h-connect">Connect a phone</h1></header>
+    <p class="panel card reach" id="vpn" role="status" hidden></p>
     <div class="panel card reach" id="reach" role="alert" hidden>
       <h2 id="reach-title"></h2>
       <p id="reach-text"></p>
@@ -56,7 +57,9 @@
           <summary>Can't connect?</summary>
           <ol>
             <li>Phone and computer must be on the same Wi-Fi. Guest networks often block devices from each other.</li>
-            <li>Turn off any VPN on the phone and the computer while pairing.</li>
+            <li>VPN on the computer: turn on "Local network sharing" or "LAN access" in it. VPN on the phone: pause it, or allow local network. iCloud Private Relay does not affect local addresses, but some security apps do.</li>
+            <li>Third-party firewall or antivirus: allow Couchpad (or the port) there too.</li>
+            <li>Address changes after a router restart? Give this computer a fixed address (DHCP reservation) in the router.</li>
             <li>Windows: set the network to Private, or tick Private networks in the firewall prompt. If you clicked Cancel, the firewall keeps a Block rule: delete the Couchpad or python Block rules in <code>wf.msc</code> (Inbound Rules).</li>
             <li>Still blocked? Allow the port once, in Command Prompt as Administrator:
               <div class="copyline"><code class="cmd" id="fw-cmd"></code><button type="button" id="fw-copy">Copy</button></div></li>
@@ -107,6 +110,8 @@
     <div class="panel card settings">
       <label class="row"><span><b>Start with Windows</b><small class="muted">Opens Couchpad in the tray when you sign in.</small></span>
         <input type="checkbox" class="switch" id="s-autostart"></label>
+      <label class="row"><span><b>Keep this PC awake</b><small class="muted">While a phone is connected, so it does not sleep under your thumb.</small></span>
+        <input type="checkbox" class="switch" id="s-awake"></label>
       <label class="row"><span><b>Fullscreen key</b><small class="muted">Sent by the fullscreen button in Media (YouTube and anime use F).</small></span>
         <select id="s-fskey"></select></label>
       <label class="row"><span><b>Default sensitivity</b><small class="muted">Pointer speed for phones that have not set their own.</small></span>

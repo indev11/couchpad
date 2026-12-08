@@ -45,7 +45,7 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 TYPES = {".js": "text/javascript", ".css": "text/css"}
-SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel"}
+SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake"}
 
 
 def qr_svg(url: str) -> str:
@@ -126,7 +126,7 @@ def read_key(data_dir: Path | None = None) -> str | None:
 
 def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None,
                connected=None, addresses=netinfo.lan_addresses, autostart=autostart_mod, open_path=None,
-               data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR, reach=None) -> None:
+               data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR, reach=None, on_settings=None, networks=None) -> None:
     token = secrets.token_urlsafe(32)  # CSRF, embedded in the page
     key = secrets.token_urlsafe(32)  # launch key, written to the data folder for the tray and the CLI
     session = secrets.token_urlsafe(32)  # HttpOnly cookie set by /desktop/login
@@ -185,11 +185,15 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         return reach_cache["value"]
 
     async def connect_view():
-        addrs = addresses() or [netinfo.lan_ip()]
+        addrs = await run(addresses) or [netinfo.lan_ip()]
+        # Adapter names and kinds, so the window can say which address is the VPN's.
+        nets = await run(networks or netinfo.networks) if networks or addresses is netinfo.lan_addresses else []
+        labels = {n["ip"]: {"name": n["name"], "kind": n["kind"]} for n in nets}
         live = sum(n > 0 for n in connected.values())
         return {"pin": pairing.pin, "pairing": pairing.state, "port": cfg.port, "addresses": addrs, "url": f"http://{addrs[0]}:{cfg.port}",
                 "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin)), "firewall": netinfo.firewall_hint(cfg.port, program),
-                "connected": live, "reach": None if live else await problem(addrs[0])}
+                "connected": live, "reach": None if live else await problem(addrs[0]), "labels": labels,
+                "vpn": next((n["name"] for n in nets if n["kind"] == "vpn"), None)}
 
     async def connect(request):
         return web.json_response(await connect_view())
@@ -256,7 +260,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     # ---- settings ----
     def settings_view():
         return {"autostart": autostart.is_enabled(), "fullscreen_key": cfg.fullscreen_key, "gain": cfg.gain,
-                "accel": cfg.accel, "allow_public": cfg.allow_public, "version": __version__,
+                "accel": cfg.accel, "allow_public": cfg.allow_public, "keep_awake": cfg.keep_awake, "version": __version__,
                 "data_dir": str(home()), "keys": sorted(KEY_NAMES)}
 
     async def get_settings(request):
@@ -266,12 +270,13 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         body = await _body(request)
         fk = body.get("fullscreen_key")
         if (not body or set(body) - SETTING_KEYS
-                or ("autostart" in body and not isinstance(body["autostart"], bool))
+                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake"))
                 or ("fullscreen_key" in body and not (isinstance(fk, str) and fk in KEY_NAMES))
                 or ("gain" in body and not _num(body["gain"], 0.1, 5.0))
                 or ("accel" in body and not _num(body["accel"], 0.0, 0.5))):
             return _err(422, "invalid", "unknown setting or value out of range")
-        changes = {k: body[k] if k == "fullscreen_key" else float(body[k]) for k in ("fullscreen_key", "gain", "accel") if k in body}
+        changes = {k: body[k] if k in ("fullscreen_key", "keep_awake") else float(body[k])
+                   for k in ("fullscreen_key", "gain", "accel", "keep_awake") if k in body}
         if changes:
             path = home() / "config.json"
             try:
@@ -292,6 +297,8 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
                 setattr(cfg, k, v)
             if "fullscreen_key" in changes and hasattr(backend, "fullscreen_key"):
                 backend.fullscreen_key = changes["fullscreen_key"]
+            if "keep_awake" in changes and on_settings is not None:
+                on_settings()
         if "autostart" in body:
             try:
                 await run(autostart.enable if body["autostart"] else autostart.disable)
