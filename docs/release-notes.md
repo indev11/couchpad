@@ -1,5 +1,5 @@
-Better touch controls (mouse buttons, sideways scroll, pinch, three-finger gestures, hold to repeat) and tighter
-pairing (only while the Couchpad window is open, a notification for new phones, unused phones expire).
+A new look, six colours to choose from (the logo follows your choice), a rebuilt Remote screen, and a Windows
+window with a title bar that matches the app. Phone apps do not update themselves: install the new file over the old one.
 
 | File | What it is |
 |---|---|

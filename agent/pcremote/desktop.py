@@ -19,7 +19,7 @@ import segno
 from aiohttp import web
 
 from . import __version__, autostart as autostart_mod, netinfo, qr
-from .config import appdata_dir
+from .config import appdata_dir, THEMES
 from .macros import MacroError
 from .protocol import KEY_NAMES
 
@@ -29,6 +29,7 @@ COOKIE = "couchpad_desktop"
 KEY_FILE = "desktop.key"
 DESKTOP_KEY = web.AppKey("desktop_key", str)
 PUBLISH_KEY = web.AppKey("publish_key", object)
+THEME_HOOKS = web.AppKey("couchpad_theme_hooks", list)
 WINDOW_KEY = web.AppKey("window_open", object)
 WINDOW_TTL = 75.0  # a minimised window's timers may be slowed to once a minute
 EXPIRE_DAYS = (0, 30, 90, 365)
@@ -48,7 +49,7 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 TYPES = {".js": "text/javascript", ".css": "text/css"}
-SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days"}
+SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days", "theme"}
 
 
 def qr_svg(url: str) -> str:
@@ -134,6 +135,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     key = secrets.token_urlsafe(32)  # launch key, written to the data folder for the tray and the CLI
     session = secrets.token_urlsafe(32)  # HttpOnly cookie set by /desktop/login
     app[DESKTOP_KEY] = key
+    app[THEME_HOOKS] = hooks = []  # called with the new colour name (the tray icon)
     connected = connected if connected is not None else {}
     run = lambda f, *a: asyncio.get_running_loop().run_in_executor(None, f, *a)
     window = {"at": None}  # last heartbeat from the open window
@@ -173,7 +175,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
 
     # ---- page and static files ----
     async def page(request):
-        html = (desktop_dir / "index.html").read_text(encoding="utf-8").replace("__CSRF__", token)
+        html = (desktop_dir / "index.html").read_text(encoding="utf-8").replace("__CSRF__", token).replace("__THEME__", cfg.theme)
         return web.Response(text=html, content_type="text/html")
 
     async def static(request):
@@ -273,7 +275,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         return {"autostart": autostart.is_enabled(), "fullscreen_key": cfg.fullscreen_key, "gain": cfg.gain,
                 "accel": cfg.accel, "allow_public": cfg.allow_public, "keep_awake": cfg.keep_awake, "version": __version__,
                 "pair_window_only": cfg.pair_window_only, "expire_days": cfg.expire_days,
-                "data_dir": str(home()), "keys": sorted(KEY_NAMES)}
+                "data_dir": str(home()), "keys": sorted(KEY_NAMES), "theme": cfg.theme}
 
     async def get_settings(request):
         return web.json_response(settings_view())
@@ -285,6 +287,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
                 or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only"))
                 or ("expire_days" in body and not (type(body["expire_days"]) is int and body["expire_days"] in EXPIRE_DAYS))
                 or ("fullscreen_key" in body and not (isinstance(fk, str) and fk in KEY_NAMES))
+                or ("theme" in body and not (isinstance(body["theme"], str) and body["theme"] in THEMES))
                 or ("gain" in body and not _num(body["gain"], 0.1, 5.0))
                 or ("accel" in body and not _num(body["accel"], 0.0, 0.5))):
             return _err(422, "invalid", "unknown setting or value out of range")
@@ -310,6 +313,9 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
                 setattr(cfg, k, v)
             if "fullscreen_key" in changes and hasattr(backend, "fullscreen_key"):
                 backend.fullscreen_key = changes["fullscreen_key"]
+            if "theme" in changes:
+                for hook in hooks:
+                    hook(changes["theme"])
             if "keep_awake" in changes and on_settings is not None:
                 on_settings()
         if "autostart" in body:

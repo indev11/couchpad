@@ -440,3 +440,10 @@ async def test_expiry_setting_takes_only_listed_values(c, dx):
     j = await (await post(c, "/desktop/api/settings", {"expire_days": 0, "pair_window_only": False})).json()
     assert (j["expire_days"], j["pair_window_only"]) == (0, False)
     assert (dx["cfg"].expire_days, dx["cfg"].pair_window_only) == (0, False)
+
+
+async def test_the_window_colour_is_saved_and_checked(c, dx):
+    assert (await post(c, "/desktop/api/settings", {"theme": "neon"})).status == 422
+    assert (await post(c, "/desktop/api/settings", {"theme": ["rose"]})).status == 422
+    assert (await (await post(c, "/desktop/api/settings", {"theme": "rose"})).json())["theme"] == "rose"
+    assert json.loads((dx["home"] / "config.json").read_text(encoding="utf-8"))["theme"] == "rose"

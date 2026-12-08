@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="__THEME__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,7 +13,7 @@
 </head>
 <body>
 <nav class="side" aria-label="Sections">
-  <div class="brand"><img src="/icon.svg" alt="" width="28" height="28"><span>Couchpad</span></div>
+  <div class="brand"><svg class="mark" viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect class="tile" width="512" height="512" rx="112"/><rect class="surface" x="96" y="140" width="320" height="232" rx="48"/><circle class="touch" cx="318" cy="238" r="34"/></svg><span>Couchpad</span></div>
   <a href="#connect" data-nav="connect">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-4M14 18v2"/></svg>Connect</a>
   <a href="#phones" data-nav="phones">
@@ -107,23 +107,43 @@
 
   <section id="settings" aria-labelledby="h-settings" hidden>
     <header class="head"><h1 id="h-settings">Settings</h1></header>
+    <h2 class="group-title">Colour of this window</h2>
+    <div class="themes" id="themes" role="radiogroup" aria-label="Colour">
+      <button type="button" role="radio" data-theme="amber">Amber</button>
+      <button type="button" role="radio" data-theme="ember">Ember</button>
+      <button type="button" role="radio" data-theme="rose">Rose</button>
+      <button type="button" role="radio" data-theme="sage">Sage</button>
+      <button type="button" role="radio" data-theme="lagoon">Lagoon</button>
+      <button type="button" role="radio" data-theme="linen">Linen (day)</button>
+    </div>
+    <p class="muted small">Each phone picks its own colour, in its Settings.</p>
+    <h2 class="group-title">This PC</h2>
     <div class="panel card settings">
       <label class="row"><span><b>Start with Windows</b><small class="muted">Opens Couchpad in the tray when you sign in.</small></span>
         <input type="checkbox" class="switch" id="s-autostart"></label>
       <label class="row"><span><b>Keep this PC awake</b><small class="muted">While a phone is connected, so it does not sleep under your thumb.</small></span>
         <input type="checkbox" class="switch" id="s-awake"></label>
+    </div>
+    <h2 class="group-title">Phones and security</h2>
+    <div class="panel card settings">
       <label class="row"><span><b>Pair only while this window is open</b><small class="muted">New phones are refused when you are not looking.</small></span>
         <input type="checkbox" class="switch" id="s-pairwin"></label>
       <label class="row"><span><b>Forget unused phones</b><small class="muted">A phone that has not connected for this long must pair again.</small></span>
         <select id="s-expire"><option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After a year</option><option value="0">Never</option></select></label>
-      <label class="row"><span><b>Fullscreen key</b><small class="muted">Sent by the fullscreen button in Media (YouTube and anime use F).</small></span>
-        <select id="s-fskey"></select></label>
+      <div class="row"><span><b>Answer devices outside the home network</b><small class="muted" id="s-public-why"></small></span>
+        <span class="value" id="s-public"></span></div>
+    </div>
+    <h2 class="group-title">Pointer and keys</h2>
+    <div class="panel card settings">
       <label class="row"><span><b>Default sensitivity</b><small class="muted">Pointer speed for phones that have not set their own.</small></span>
         <span class="range"><input type="range" id="s-gain" min="0.1" max="5" step="0.1"><output id="s-gain-out"></output></span></label>
       <label class="row"><span><b>Default acceleration</b><small class="muted">How much faster quick swipes move the pointer.</small></span>
         <span class="range"><input type="range" id="s-accel" min="0" max="0.5" step="0.01"><output id="s-accel-out"></output></span></label>
-      <div class="row"><span><b>Answer devices outside the home network</b><small class="muted" id="s-public-why"></small></span>
-        <span class="value" id="s-public"></span></div>
+      <label class="row"><span><b>Fullscreen key</b><small class="muted">Sent by the fullscreen button in Media (YouTube and anime use F).</small></span>
+        <select id="s-fskey"></select></label>
+    </div>
+    <h2 class="group-title">About</h2>
+    <div class="panel card settings">
       <div class="row"><span><b>Data folder</b><small class="muted path" id="s-dir"></small></span>
         <button type="button" id="s-open-dir">Open folder</button></div>
       <div class="row"><span><b>Version</b></span><span class="value" id="s-version"></span></div>

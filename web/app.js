@@ -5,6 +5,7 @@ import { initSpotify } from "./spotify.js";
 import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
 import { DemoSocket } from "./demo.js";
 import { buzz } from "./haptics.js";
+import { applyTheme } from "./theme.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -259,6 +260,15 @@ function flush() {
   if (n || k) { send({ t: "scroll", dy: n, ...(k && { dx: k }) }); sy -= n * SCROLL_PX; sx -= k * SCROLL_PX; }
 }
 
+let taps = Number(store.get("pcr.taps")) || 0;
+const LEARNED = 20;
+document.body.classList.toggle("learned", taps >= LEARNED);
+function practised() {
+  if (taps >= LEARNED) return;
+  store.set("pcr.taps", ++taps);
+  document.body.classList.toggle("learned", taps >= LEARNED);
+}
+
 function emit(msgs) {
   if (!live()) { // nothing queued: stale movement must not replay after a reconnect
     mx = my = sx = sy = 0;
@@ -268,7 +278,7 @@ function emit(msgs) {
   for (const m of msgs) {
     if (m.t === "move") { mx += m.dx; my += m.dy; }
     else if (m.t === "scroll") { sx += m.dx || 0; sy += m.dy || 0; }
-    else { if (m.t === "click" || m.t === "key" || m.state === "down") buzz(true); flush(); send(m); }
+    else { if (m.t === "click" || m.t === "key" || m.state === "down") buzz(true); if (m.t === "click") practised(); flush(); send(m); }
   }
   if ((mx || my || sx || sy) && !frame) frame = requestAnimationFrame(flush);
 }
@@ -308,6 +318,7 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.mode) setMediaMode(b.dataset.mode);
   else if (b.dataset.padmode) setPadMode(b.dataset.padmode);
   else if (b.dataset.help) openHelp(b.dataset.help);
+  else if (b.dataset.theme) store.set("pcr.theme", applyTheme(b.dataset.theme));
 });
 
 // Held buttons, one per finger (hold Left with one finger and drag on the pad with another).
@@ -336,15 +347,18 @@ document.addEventListener("contextmenu", (e) => { if (e.target.closest(`${HOLD},
 // Buttons near the text field must not take focus from it, or the phone keyboard drops.
 $("#tab-type").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 
-// Thin accent line under the selected tab; it slides with transform only.
+// The lamp over the selected tab; it slides with transform.
 function placeTabLine() {
   const b = $("#tabs [aria-selected=true]");
-  if (b.offsetWidth) $("#tab-line").style.transform = `translateX(${b.offsetLeft + b.offsetWidth / 2}px) translateX(-50%)`;
+  if (!b.offsetWidth) return;
+  $("#tab-line").style.width = `${b.offsetWidth}px`;
+  $("#tab-line").style.transform = `translateX(${b.offsetLeft}px)`;
 }
 addEventListener("resize", placeTabLine);
 
 function showTab(name) {
   store.set("pcr.tab", name);
+  document.body.dataset.tab = name;
   for (const b of document.querySelectorAll("#tabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   placeTabLine();
   for (const s of document.querySelectorAll(".tab")) s.hidden = s.id !== "tab-" + name;
@@ -359,7 +373,13 @@ function syncSpotify() {
   spotify.sync(visible, authed && !!ws && ws.readyState === 1);
 }
 
-$("#kbd").addEventListener("click", () => { showTab("type"); txt.focus(); }); // same tap, so iOS opens the keyboard
+// Tapping Type again opens the keyboard (same tap, so iOS allows it).
+$("#tabs [data-tab=type]").addEventListener("click", () => { if (!$("#tab-type").hidden) txt.focus(); }, true);
+// The status line is a shortcut: retry at once when the link is down, otherwise show the PC.
+$("#conn").addEventListener("click", () => {
+  if (live() || needsPin) showTab("more");
+  else { drop(); connect(); }
+});
 
 function setMediaMode(mode) {
   for (const b of document.querySelectorAll("#media-seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
@@ -379,6 +399,7 @@ function setPadMode(mode) {
   store.set("pcr.padMode", mode);
 }
 setPadMode(padMode(store.get("pcr.padMode")));
+applyTheme(store.get("pcr.theme"));
 
 // ---------- keys ----------
 // Modifier chips arm ctrl/shift/alt/win for the next key only.
@@ -459,10 +480,8 @@ try { settings = { ...defaults, ...JSON.parse(store.get("pcr.settings") || "{}")
 function sendSettings() { send({ t: "settings", gain: settings.gain, accel: settings.accel }); }
 for (const k of ["gain", "accel"]) {
   const el = $("#" + k), outs = document.querySelectorAll(`[data-out="${k}"]`);
-  const arc = $(`#${k}-arc`); // Sensitivity dial: the arc shows where the value sits in the slider's range
   const show = () => {
     for (const o of outs) o.textContent = Number(el.value).toFixed(k === "gain" ? 1 : 2);
-    if (arc) arc.setAttribute("stroke-dasharray", `${(75 * (el.value - el.min)) / (el.max - el.min)} 100`);
   };
   sliders[k] = () => { el.value = settings[k]; show(); };
   sliders[k]();
@@ -474,15 +493,9 @@ for (const k of ["gain", "accel"]) {
   });
 }
 
-// Dial -/+ buttons step the hidden range input and replay its events, so the slider code above stays the only path.
-for (const b of document.querySelectorAll("[data-nudge]")) {
-  b.addEventListener("click", () => {
-    const [k, dir] = b.dataset.nudge.split(":"), el = $("#" + k);
-    if (dir > 0) el.stepUp(); else el.stepDown();
-    el.dispatchEvent(new Event("input"));
-    el.dispatchEvent(new Event("change"));
-  });
-}
+const vibration = $("#haptics");
+vibration.checked = store.get("pcr.haptics") !== "0";
+vibration.addEventListener("change", () => { store.set("pcr.haptics", vibration.checked ? "1" : "0"); buzz(); });
 
 function renderDevices(items) {
   $("#dev-count").textContent = items.length;

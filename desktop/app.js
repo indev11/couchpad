@@ -2,6 +2,7 @@
 import { ICONS, iconSvg } from "/icons.js";
 import { COLORS, KEY_NAMES, MAX_LABEL, MAX_TEXT, MAX_WAIT, MEDIA_ACTIONS, MODS, addPage, buttonCaption, deleteButton, deletePage, moveButton, moveStep, newButton, putButton, removeStep, renamePage } from "/macros.js";
 import { STEP_KINDS, addStepAny, argvFromText, argvToText, buildPayload, deepCopy, kindOf, addressLine, reachMessage, saveMessage, vpnHint } from "/desktop/model.js";
+import { applyTheme } from "/theme.js";
 
 const TOKEN = document.querySelector('meta[name="csrf"]').content;
 const $ = (id) => document.getElementById(id);
@@ -463,6 +464,8 @@ async function loadSettings() {
   renderSettings(r.data);
 }
 function renderSettings(d) {
+  applyTheme(d.theme);
+  window.pywebview?.api?.theme(d.theme); // our own window recolours its title bar
   $("s-autostart").checked = d.autostart;
   $("s-awake").checked = d.keep_awake;
   $("s-pairwin").checked = d.pair_window_only;
@@ -496,6 +499,7 @@ $("s-gain").addEventListener("input", (e) => { $("s-gain-out").textContent = Num
 $("s-accel").addEventListener("input", (e) => { $("s-accel-out").textContent = Number(e.target.value).toFixed(2); });
 $("s-gain").addEventListener("change", (e) => putSetting({ gain: Number(e.target.value) }, "Sensitivity"));
 $("s-accel").addEventListener("change", (e) => putSetting({ accel: Number(e.target.value) }, "Acceleration"));
+$("themes").addEventListener("click", (e) => { const b = e.target.closest("[data-theme]"); if (b) putSetting({ theme: b.dataset.theme }, "Colour"); });
 $("s-open-dir").addEventListener("click", async () => { if (!(await api("open", { target: "data" })).ok) offline(); });
 
 show();

@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from . import autostart
+from .config import MARKS
 
 
 def local_url(port: int, path: str = "/desktop") -> str:
@@ -42,11 +43,18 @@ def login_path(path: str, key: str | None) -> str:
 
 
 def open_page(port: int, path: str = "/desktop", opener=webbrowser.open, find=app_browser, popen=subprocess.Popen,
-              key=None) -> bool:
-    """Open the desktop window as an app window (Edge/Chrome), else in the default browser.
+              key=None, native: bool | None = None) -> bool:
+    """Open the desktop window: our own window on Windows, else an app window (Edge/Chrome), else the default browser.
     PCREMOTE_NO_BROWSER=1 suppresses it (tests, smoke)."""
     if os.environ.get("PCREMOTE_NO_BROWSER"):
         return False
+    if native if native is not None else sys.platform == "win32":
+        run = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "pcremote"]
+        try:
+            popen([*run, "--port", str(port), "window", path])
+            return True
+        except OSError:
+            pass
     from .desktop import read_key
     url = local_url(port, login_path(path, key or read_key()))
     exe = find()
@@ -66,21 +74,25 @@ def open_file(path: Path) -> None:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
 
 
-def _image(web_dir: Path):
+def mark(theme: str, size: int = 64):
+    """The logo (the shapes of web/icon.svg) in a theme's colours, drawn 4x and shrunk for smooth edges."""
     from PIL import Image, ImageDraw
-    try:
-        return Image.open(web_dir / "icon-192.png").convert("RGBA").resize((64, 64))
-    except OSError:  # missing asset: a plain accent square still shows up in the tray
-        img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        ImageDraw.Draw(img).rounded_rectangle((4, 4, 60, 60), 14, fill="#5eaaf7")
-        return img
+    tile, pad, dot = MARKS[theme]
+    img = Image.new("RGBA", (size * 4, size * 4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    k = size * 4 / 512
+    box = lambda *v: [x * k for x in v]
+    d.rounded_rectangle(box(0, 0, 512, 512), 112 * k, fill=tile)
+    d.rounded_rectangle(box(96, 140, 416, 372), 48 * k, fill=pad)
+    d.ellipse(box(284, 204, 352, 272), fill=dot)
+    return img.resize((size, size), Image.LANCZOS)
 
 
-def start(port: int, web_dir: Path, macros_path: Path, on_quit, opener=open_page):
+def start(port: int, theme: str, macros_path: Path, on_quit, opener=open_page):
     """Start the tray in its own thread; returns the icon (call .stop()), or None if pystray is unavailable."""
     try:
         import pystray
-        image = _image(web_dir)
+        image = mark(theme)
     except Exception as e:  # missing package or no tray (headless Linux)
         print(f"No tray icon ({type(e).__name__}); running without it.", flush=True)
         return None

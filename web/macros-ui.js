@@ -71,6 +71,7 @@ export function initMacros({ send, root }) {
       grid.append(add);
     }
     kids.push(grid);
+    if (connected && !readonly) kids.push(el("p", "hint macros-hint", "Hold a button to change it"));
     root.replaceChildren(...kids);
   }
 

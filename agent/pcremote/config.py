@@ -6,6 +6,14 @@ from pathlib import Path
 
 from .protocol import KEY_NAMES
 
+# The PC window's colours: name -> (--bg, --text) of the same block in web/style.css, for the native title bar.
+THEMES = {"amber": ("#15110e", "#f6ede3"), "ember": ("#17100e", "#f8ebe6"), "rose": ("#170f13", "#f8eaf0"),
+          "sage": ("#11130e", "#eff2e4"), "lagoon": ("#0c1314", "#e6f3f2"), "linen": ("#efe7dc", "#2a2019")}
+# The logo in each colour: (tile, trackpad, touch dot), the --mark-* values in web/style.css.
+MARKS = {"amber": ("#1c1713", "#342c25", "#f59c34"), "ember": ("#1f1613", "#382925", "#f4694a"),
+         "rose": ("#1f151a", "#382830", "#ee7aa0"), "sage": ("#181b13", "#2c3125", "#a9c566"),
+         "lagoon": ("#12191b", "#243134", "#3fc4b0"), "linen": ("#fffaf3", "#e6ddd0", "#98420a")}
+
 
 @dataclass
 class Config:
@@ -17,6 +25,7 @@ class Config:
     keep_awake: bool = True  # while a phone is connected
     pair_window_only: bool = True  # new phones only while the Couchpad window is open on the PC
     expire_days: int = 90  # forget a phone not seen for this long; 0 = never
+    theme: str = "amber"  # colour of the PC window (each phone picks its own)
 
 
 def _default_dir() -> Path:
@@ -48,6 +57,8 @@ def load(path: Path | None = None) -> Config:
         c.fullscreen_key = c.fullscreen_key.lower()
         if c.fullscreen_key not in KEY_NAMES:
             c.fullscreen_key = "f"
+        if c.theme not in THEMES:
+            c.theme = "amber"
         return c
     except (OSError, ValueError, AttributeError):
         return Config()

@@ -42,7 +42,6 @@ p { margin: 0 0 12px; }
 .phone { width: 320px; padding: 9px; border-radius: 40px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 32px 64px -32px rgb(0 0 0 / .7); }
 .screen { width: 300px; height: 608px; overflow: hidden; border-radius: 30px; background: #0f1620; }
 .screen iframe { display: block; width: 375px; height: 760px; border: 0; transform: scale(.8); transform-origin: 0 0; }
-.cushy { position: absolute; left: 0; bottom: 36px; width: 128px; pointer-events: none; }
 .stage p { text-align: right; margin: 12px 0 0; }
 
 .sec { padding: 72px 0; border-top: 1px solid var(--line); }
@@ -73,7 +72,6 @@ th { font-weight: 600; }
 .page { padding: 48px 0 72px; }
 .page h1 { font-size: clamp(30px, 5vw, 42px); margin-bottom: 20px; }
 .page h2 { font-size: 22px; margin: 48px 0 12px; }
-.sleepy { width: 112px; margin-bottom: 8px; }
 
 .end { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--ink2); font-size: 14px; }
 .end nav { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; }
@@ -84,7 +82,6 @@ th { font-weight: 600; }
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
   .stage { justify-self: center; padding: 72px 0 0; }
   .stage p { text-align: center; }
-  .cushy { left: auto; right: 16px; top: 0; bottom: auto; width: 76px; }
   .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {

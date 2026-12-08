@@ -13,6 +13,12 @@ own licence. Full licence texts ship with each package and are linked from its p
 | [pystray](https://github.com/moses-palmer/pystray) (tray icon) | **LGPL-3.0** |
 | [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU |
 | [six](https://github.com/benjaminp/six) | MIT |
+| [pywebview](https://github.com/r0x0r/pywebview) (Windows window) | BSD-3-Clause |
+| [Python.NET](https://github.com/pythonnet/pythonnet), [clr-loader](https://github.com/pythonnet/clr-loader) (Windows) | MIT |
+| [cffi](https://github.com/python-cffi/cffi), [pycparser](https://github.com/eliben/pycparser) (Windows) | MIT-0, BSD-3-Clause |
+| [bottle](https://github.com/bottlepy/bottle), [proxy_tools](https://github.com/jtushman/proxy_tools) (come with pywebview) | MIT |
+| [typing_extensions](https://github.com/python/typing_extensions) (Windows) | PSF |
+| [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) loader libraries (Windows) | BSD-3-Clause |
 | [PyWinRT](https://github.com/pywinrt/pywinrt) (Windows) | MIT |
 | [PyObjC](https://github.com/ronaldoussoren/pyobjc) (macOS) | MIT |
 | [python-evdev](https://github.com/gvalkov/python-evdev) (Linux) | BSD-3-Clause |

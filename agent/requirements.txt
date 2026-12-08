@@ -10,4 +10,6 @@ pyobjc-framework-Cocoa==11.0; sys_platform == "darwin"
 evdev==1.9.1; sys_platform == "linux"
 pyobjc-framework-ApplicationServices==11.0; sys_platform == "darwin"
 pystray==0.19.5
+pywebview==6.2.1; sys_platform == "win32"
+pythonnet==3.2.1; sys_platform == "win32"
 Pillow==13.0.0

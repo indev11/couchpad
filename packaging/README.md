@@ -10,7 +10,7 @@ From the repo root, with the venv active:
 pip install -r agent\requirements-dev.txt
 python -m PyInstaller packaging\pcremote.spec --noconfirm --distpath dist --workpath build
 python packaging\smoke.py dist\Couchpad\Couchpad.exe
-iscc /DAppVersion=0.2.0 packaging\windows\couchpad.iss
+iscc /DAppVersion=0.3.0 packaging\windows\couchpad.iss
 ```
 
 `smoke.py` also takes `--dev` to test `python -m pcremote`. Installer output: `dist\Couchpad-Setup.exe`.

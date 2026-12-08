@@ -102,7 +102,7 @@ def test_open_page_respects_no_browser_env(monkeypatch):
     calls = []
     assert tray.open_page(8765, opener=calls.append, popen=calls.append) is False and calls == []  # conftest sets the env
     monkeypatch.delenv("PCREMOTE_NO_BROWSER")
-    tray.open_page(8765, "/desktop#phones", opener=lambda u: calls.append(u) or True, find=lambda: None)
+    tray.open_page(8765, "/desktop#phones", opener=lambda u: calls.append(u) or True, find=lambda: None, native=False)
     assert calls == ["http://127.0.0.1:8765/desktop#phones"]
 
 
@@ -110,13 +110,13 @@ def test_open_page_uses_app_window_when_edge_or_chrome_found(monkeypatch):
     from pcremote import tray
     monkeypatch.delenv("PCREMOTE_NO_BROWSER")
     launched, opened = [], []
-    assert tray.open_page(8765, opener=opened.append, find=lambda: "C:/Edge/msedge.exe", popen=launched.append)
+    assert tray.open_page(8765, opener=opened.append, find=lambda: "C:/Edge/msedge.exe", popen=launched.append, native=False)
     assert launched == [["C:/Edge/msedge.exe", "--app=http://127.0.0.1:8765/desktop", "--window-size=1200,820"]]
     assert opened == []
 
     def broken(cmd):
         raise OSError("gone")
-    tray.open_page(8765, opener=lambda u: opened.append(u) or True, find=lambda: "C:/x.exe", popen=broken)
+    tray.open_page(8765, opener=lambda u: opened.append(u) or True, find=lambda: "C:/x.exe", popen=broken, native=False)
     assert opened == ["http://127.0.0.1:8765/desktop"]  # falls back to the default browser
 
 
@@ -148,9 +148,9 @@ def test_tray_menu_opens_the_window_by_default(monkeypatch, tmp_path):
         def run_detached(self): pass
 
     monkeypatch.setitem(__import__("sys").modules, "pystray", types.SimpleNamespace(Menu=lambda *a: a, MenuItem=Item, Icon=Icon))
-    monkeypatch.setattr(tray, "_image", lambda d: None)
+    monkeypatch.setattr(tray, "mark", lambda theme, size=64: None)
     opened = []
-    assert tray.start(8765, tmp_path, tmp_path / "m.json", lambda: None, opener=lambda p, path: opened.append(path))
+    assert tray.start(8765, "amber", tmp_path / "m.json", lambda: None, opener=lambda p, path: opened.append(path))
     assert [i.text for i in items][:3] == ["Open Couchpad", "Show pairing QR", "Paired phones"]
     assert [i.text for i in items if i.default] == ["Open Couchpad"]
     for i in items[:3]:
@@ -174,8 +174,8 @@ def test_open_page_logs_in_with_the_launch_key(monkeypatch):
     monkeypatch.delenv("PCREMOTE_NO_BROWSER")
     (config.appdata_dir() / "desktop.key").write_text("KEY123")
     seen = []
-    tray.open_page(8765, "/desktop#phones", opener=seen.append, find=lambda: None)
-    tray.open_page(8765, opener=seen.append, find=lambda: None)
+    tray.open_page(8765, "/desktop#phones", opener=seen.append, find=lambda: None, native=False)
+    tray.open_page(8765, opener=seen.append, find=lambda: None, native=False)
     assert seen == ["http://127.0.0.1:8765/desktop/login?k=KEY123&to=phones", "http://127.0.0.1:8765/desktop/login?k=KEY123"]
     assert tray.login_path("/desktop#connect", None) == "/desktop#connect"  # no key file: plain page explains
 
@@ -233,3 +233,67 @@ async def test_key_works_only_with_the_running_instances_key(home, aiohttp_serve
     assert await run(None, cli.key_works, server.port) is False  # no key file: someone else's instance
     app[desktop.PUBLISH_KEY]()
     assert await run(None, cli.key_works, server.port) is True
+
+
+def test_open_page_starts_our_own_window_without_the_key_on_the_command_line(monkeypatch):
+    from pcremote import tray
+    monkeypatch.delenv("PCREMOTE_NO_BROWSER")
+    launched = []
+    assert tray.open_page(9100, "/desktop#phones", popen=launched.append, native=True)
+    assert launched[0][1:] == ["-m", "pcremote", "--port", "9100", "window", "/desktop#phones"]
+
+
+def test_window_falls_back_to_the_browser_when_it_cannot_run(monkeypatch):
+    from pcremote import __main__ as cli
+
+    def no_webview2(url, theme):
+        raise RuntimeError("WebView2 is not installed")
+    seen = []
+    monkeypatch.setattr(cli.window, "show", no_webview2)
+    monkeypatch.setattr(cli.tray, "open_page", lambda port, path, native: seen.append((port, path, native)))
+    assert cli.main(["--port", "9100", "window", "/desktop#connect"]) == 0
+    assert seen == [(9100, "/desktop#connect", False)]
+
+
+def test_title_bar_takes_the_theme_colours():
+    from pcremote import window
+    assert window.colorref("#15110e") == 0x0E1115
+    got = {}
+    window.paint_title_bar(1, "amber", lambda hwnd, attr, value, size: got.__setitem__(attr, value._obj.value))
+    assert got[35] == got[34] == 0x0E1115 and got[20] == 1
+    window.paint_title_bar(1, "linen", lambda hwnd, attr, value, size: got.__setitem__(attr, value._obj.value))
+    assert got[20] == 0  # light theme: dark buttons on a light bar
+    painted = []
+    window.Bridge(painted.append).theme("rose")
+    window.Bridge(painted.append).theme("../nope")
+    assert painted == ["rose"]
+
+
+def test_every_theme_matches_the_stylesheet_and_stays_readable():
+    import re
+    from pathlib import Path
+    from pcremote.config import MARKS, THEMES
+    from pcremote import tray
+    css = (Path(__file__).resolve().parents[2] / "web" / "style.css").read_text(encoding="utf-8")
+    base = dict(re.findall(r"(--[\w-]+): (#[0-9a-f]{6});", css.split('[data-theme="amber"] {')[1].split("}")[0]))
+
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c]
+        return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+
+    def ratio(a, b):
+        hi, lo = sorted((lum(a), lum(b)), reverse=True)
+        return (hi + .05) / (lo + .05)
+
+    for name, (bg, text) in THEMES.items():
+        block = css.split(f'[data-theme="{name}"] {{')[1].split("}")[0]
+        v = base | dict(re.findall(r"(--[\w-]+): (#[0-9a-f]{6});", block))
+        assert (v["--bg"], v["--text"]) == (bg, text), name
+        tile, pad = (v["--k1"], v["--slab"]) if name == "linen" else (v["--slab"], v["--k1"])
+        assert MARKS[name] == (tile, pad, v["--accent"]), name
+        logo = tray.mark(name, 128)
+        assert logo.size == (128, 128) and logo.getpixel((80, 60))[:3] == tuple(bytes.fromhex(v["--accent"][1:])), name
+        for fg, back in (("--text", "--k1"), ("--muted", "--k1"), ("--muted", "--slab"), ("--accent", "--bg"),
+                         ("--accent", "--k2"), ("--on-accent", "--accent"), ("--on-accent", "--a1"), ("--bad", "--slab")):
+            assert ratio(v[fg], v[back]) >= 4.5, (name, fg, back, round(ratio(v[fg], v[back]), 2))

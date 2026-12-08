@@ -10,10 +10,10 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import autostart, netinfo, qr, tray
+from . import autostart, netinfo, qr, tray, window
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
-from .desktop import PUBLISH_KEY, read_key
+from .desktop import PUBLISH_KEY, THEME_HOOKS, read_key
 from .launcher import Launcher
 from .nowplaying import NowPlaying
 from .macros import MacroStore
@@ -161,7 +161,9 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
               + netinfo.firewall_hint(cfg.port, program), flush=True)
     watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr, address=current_ip))
     stop = asyncio.Event()
-    icon = tray.start(cfg.port, WEB_DIR, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
+    icon = tray.start(cfg.port, cfg.theme, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
+    if icon is not None:  # the tray logo follows the colour picked in the window
+        app[THEME_HOOKS].append(lambda name: setattr(icon, "icon", tray.mark(name)))
     if opens_window(getattr(sys, "frozen", False), first_launch, background):
         tray.open_page(cfg.port)
     try:
@@ -198,7 +200,18 @@ def main(argv: list[str] | None = None) -> int:
     dev.add_parser("revoke").add_argument("id")
     sub.add_parser("autostart").add_argument("state", choices=["on", "off", "status"])
     sub.add_parser("desktop", help="open the Couchpad window of the running instance")
+    sub.add_parser("window").add_argument("path")  # internal: the window process that open_page starts
     a = ap.parse_args(argv)
+
+    if a.cmd == "window":
+        port = a.port or load().port
+        url = tray.local_url(port, tray.login_path(a.path, read_key()))
+        try:
+            window.show(url, load().theme)
+        except Exception as e:  # no WebView2 or .NET: the browser still works
+            print(f"No window of our own ({type(e).__name__}: {e}); using the browser.", flush=True)
+            tray.open_page(port, a.path, native=False)
+        return 0
 
     if a.cmd == "desktop":
         port = a.port or load().port

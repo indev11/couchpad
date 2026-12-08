@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 (8 December 2026)
+
+- New look, Lamplight: warm dark surfaces, keys you can feel, one lit key per screen.
+- Six colours to choose from (Amber, Ember, Rose, Sage, Lagoon, and Linen for daytime), on each phone and on the PC window.
+- New Remote screen: mouse buttons built into the trackpad, and one control deck for both trackpad and D-pad with a
+  volume rocker, Back, Escape, Start, Task view and Fullscreen.
+- The Devices tab is now Settings, with pointer sliders on the page, a vibration switch and a gesture guide.
+- The extra keyboard button is gone: tap Type, and tap it again for the keyboard.
+- Tap the status line to reconnect at once.
+- Windows: the Couchpad window is now its own window (Windows' built-in web view) with a title bar in the app's
+  colour. Without WebView2 it opens in the browser as before.
+- PC window: settings grouped by topic.
+- Back to the minimal logo. It takes the colour you pick (in the app, and on the Windows title bar, taskbar and tray); installed app icons stay Amber.
+
 ## 0.2.0 (8 December 2026)
 
 - Left, Middle and Right mouse buttons under the trackpad; hold one and drag with another finger.

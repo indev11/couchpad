@@ -44,7 +44,7 @@ if (step === "web") {
   edit(at("android", "app", "build.gradle"), /versionName "[^"]+"/, `versionName "${version}"`);
   const res = join(main, "res");
   cpSync(at("res", "android"), res, { recursive: true });
-  edit(join(res, "values", "ic_launcher_background.xml"), /#[0-9A-Fa-f]{6}/, "#0b0b0d");
+  edit(join(res, "values", "ic_launcher_background.xml"), /#[0-9A-Fa-f]{6}/, "#1c1713");
   for (const dir of readdirSync(res)) {
     const f = join(res, dir, "splash.png");
     if (existsSync(f)) cpSync(at("res", "splash.png"), f);
