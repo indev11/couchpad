@@ -16,7 +16,7 @@ from test_server_macros import FakeLauncher
 
 RUN = ["notepad.exe", "C:\\SECRETDIR\\notes.txt"]
 ROUTES = [("GET", "/desktop/login"), ("GET", "/desktop"), ("GET", "/desktop/app.js"), ("GET", "/desktop/desktop.css"), ("GET", "/firstrun"),
-          ("GET", "/devices"), ("GET", "/desktop/api/connect"), ("POST", "/desktop/api/pin"),
+          ("GET", "/devices"), ("GET", "/desktop/api/connect"), ("POST", "/desktop/api/pin"), ("POST", "/desktop/api/alive"),
           ("GET", "/desktop/api/devices"), ("POST", "/desktop/api/revoke"), ("GET", "/desktop/api/macros"),
           ("POST", "/desktop/api/macros"), ("GET", "/desktop/api/apps"), ("POST", "/desktop/api/open"),
           ("GET", "/desktop/api/settings"), ("POST", "/desktop/api/settings")]
@@ -402,3 +402,41 @@ async def test_connect_passes_the_reachability_problem_through(c, dx):
     dx["reach"] = "public"
     assert (await (await c.get("/desktop/api/connect", headers=hdr(c))).json())["reach"] == "public"
 
+
+
+async def test_pairing_needs_the_window_open_and_is_announced(aiohttp_client, tmp_path):
+    (tmp_path / "index.html").write_text("<title>Couchpad</title>")
+    cfg, store, pairing, named = Config(), DeviceStore(tmp_path / "d.json"), PairingState(), []
+    app = make_app(cfg, FakeBackend(), store, pairing, tmp_path, window_gate=True, on_paired=named.append,
+                   desktop_opts=dict(data_dir=tmp_path))
+    c = await aiohttp_client(app, cookie_jar=CookieJar(unsafe=True))
+    r = await c.get("/desktop/login", params={"k": app[desktop.DESKTOP_KEY]})
+    c.token = re.search(r'name="csrf" content="([^"]+)"', await r.text())[1]
+    c.origin = f"http://{c.host}:{c.port}"
+
+    async def attempt(pin):
+        ws = await c.ws_connect("/ws")
+        await ws.send_json({"t": "pair", "pin": pin, "name": "new"})
+        reply = await ws.receive_json()
+        await ws.close()
+        return reply
+
+    for _ in range(40):  # refused attempts must not count towards the lockout
+        assert (await attempt("000000"))["reason"] == "window_closed"
+    assert pairing.state == "ok" and not store.list()
+
+    assert (await post(c, "/desktop/api/alive", {})).status == 200
+    assert (await attempt(pairing.pin))["t"] == "ok" and named == ["new"]
+
+    await post(c, "/desktop/api/alive", {"closing": True})
+    assert (await attempt(pairing.pin))["reason"] == "window_closed"
+    cfg.pair_window_only = False
+    assert (await attempt(pairing.pin))["t"] == "ok"
+
+
+async def test_expiry_setting_takes_only_listed_values(c, dx):
+    assert (await post(c, "/desktop/api/settings", {"expire_days": 7})).status == 422
+    assert (await post(c, "/desktop/api/settings", {"expire_days": True})).status == 422
+    j = await (await post(c, "/desktop/api/settings", {"expire_days": 0, "pair_window_only": False})).json()
+    assert (j["expire_days"], j["pair_window_only"]) == (0, False)
+    assert (dx["cfg"].expire_days, dx["cfg"].pair_window_only) == (0, False)

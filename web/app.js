@@ -40,6 +40,7 @@ function setStatus(kind) {
   $("#dot").className = "dot " + cls;
   $("#status").textContent = $("#conn-stat").textContent = text;
   $("#pc-card").dataset.state = kind;
+  document.body.classList.toggle("offline", kind === "retry" || kind === "pair"); // dims what would do nothing
 }
 
 function showPin(msg = "") {
@@ -146,6 +147,8 @@ function onMessage(m, host) {
     if (m.reason === "bad_token" || m.reason === "revoked") {
       store.del("pcr.token");
       showPin(m.reason === "revoked" ? "This phone was removed. Pair again." : "");
+    } else if (m.reason === "window_closed") {
+      showPin("Open Couchpad on the PC, then try again.");
     } else if (m.reason === "wrong_pin") {
       showPin("Wrong PIN. Try again.");
     } else if (m.reason === "pairing_disabled") {
@@ -158,14 +161,17 @@ function onMessage(m, host) {
   }
 }
 
+const live = () => authed && !!ws && ws.readyState === 1;
+const notConnected = () => announce("Not connected to the PC");
+
 function send(msg) {
-  if (!(authed && ws && ws.readyState === 1)) return false;
+  if (!live()) return false;
   ws.send(JSON.stringify(msg));
   return true;
 }
 
 document.addEventListener("visibilitychange", () => {
-  endRepeat();
+  releaseAll();
   emit(engine.cancel()); // release a held drag button before the page sleeps or wakes
   syncSpotify();
   if (document.visibilityState !== "visible") { dog.stop(); return; }
@@ -212,7 +218,7 @@ $("#demo-exit").addEventListener("click", () => { location.href = hosted ? "../"
 $("#demo-exit").hidden = !demo;
 
 let sayTimer = 0;
-function announce(text) { // demo only: show what the PC would have done
+function announce(text) { // toast: "not connected", or in the demo what the PC would have done
   const t = $("#toast");
   t.textContent = text;
   t.hidden = false;
@@ -243,23 +249,28 @@ function pairWith(p) {
 
 // ---------- trackpad ----------
 const engine = new GestureEngine();
-let mx = 0, my = 0, sy = 0, frame = 0;
+let mx = 0, my = 0, sx = 0, sy = 0, frame = 0;
 
 function flush() {
   frame = 0;
   if (mx || my) send({ t: "move", dx: mx, dy: my });
   mx = my = 0;
-  const n = Math.trunc(sy / SCROLL_PX);
-  if (n) { send({ t: "scroll", dy: n }); sy -= n * SCROLL_PX; }
+  const n = Math.trunc(sy / SCROLL_PX), k = Math.trunc(sx / SCROLL_PX);
+  if (n || k) { send({ t: "scroll", dy: n, ...(k && { dx: k }) }); sy -= n * SCROLL_PX; sx -= k * SCROLL_PX; }
 }
 
 function emit(msgs) {
+  if (!live()) { // nothing queued: stale movement must not replay after a reconnect
+    mx = my = sx = sy = 0;
+    if (msgs.some((m) => m.state !== "up")) notConnected();
+    return;
+  }
   for (const m of msgs) {
     if (m.t === "move") { mx += m.dx; my += m.dy; }
-    else if (m.t === "scroll") sy += m.dy;
-    else { if (m.t === "click" || m.state === "down") buzz(true); flush(); send(m); }
+    else if (m.t === "scroll") { sx += m.dx || 0; sy += m.dy || 0; }
+    else { if (m.t === "click" || m.t === "key" || m.state === "down") buzz(true); flush(); send(m); }
   }
-  if ((mx || my || sy) && !frame) frame = requestAnimationFrame(flush);
+  if ((mx || my || sx || sy) && !frame) frame = requestAnimationFrame(flush);
 }
 
 // Pad and Type tabs share one engine: only one trackpad is visible at a time.
@@ -272,17 +283,26 @@ for (const pad of document.querySelectorAll(".pad")) {
 }
 
 // ---------- buttons ----------
+// What a media or key button sends. Type tab and More keys honour (and use up) the modifier chips.
+function action(b) {
+  if (b.dataset.media) return { t: "media", action: b.dataset.media };
+  const fixed = b.dataset.mods ? b.dataset.mods.split(" ") : [];
+  if (!b.closest(".armable")) return { t: "key", key: b.dataset.key, mods: fixed };
+  const msg = { t: "key", key: b.dataset.key, mods: mergeMods(armed, fixed) };
+  setArmed([]);
+  return msg;
+}
+const HOLD = "[data-repeat], [data-btn]";
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.hasAttribute("data-repeat") && e.detail) return; // pointer presses are sent by the hold-to-repeat handler below
+  if (b.matches(HOLD) && e.detail) return; // pointer presses are sent by the hold handler below
+  const sends = b.dataset.media || b.dataset.key || b.dataset.btn;
+  if (sends && !live()) return notConnected(); // no buzz: nothing happened
   buzz();
-  if (b.dataset.media) send({ t: "media", action: b.dataset.media });
-  else if (b.dataset.key) {
-    const fixed = b.dataset.mods ? b.dataset.mods.split(" ") : [];
-    if (b.closest(".armable")) pressKey(b.dataset.key, fixed); // Type tab and More keys honour the modifier chips
-    else send({ t: "key", key: b.dataset.key, mods: fixed });
-  }
+  if (b.dataset.btn) send({ t: "click", button: b.dataset.btn }); // keyboard or screen reader activation
+  else if (sends) send(action(b));
   else if (b.dataset.mod) setArmed(toggleMod(armed, b.dataset.mod));
   else if (b.dataset.tab) showTab(b.dataset.tab);
   else if (b.dataset.mode) setMediaMode(b.dataset.mode);
@@ -290,18 +310,29 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.help) openHelp(b.dataset.help);
 });
 
-// D-pad arrows: press on touch-down, repeat while held, stop on release, cancel, blur or backgrounding.
-let stopRepeat = null;
-const endRepeat = () => { if (stopRepeat) { stopRepeat(); stopRepeat = null; } };
+// Held buttons, one per finger (hold Left with one finger and drag on the pad with another).
+// Mouse buttons stay down until release; the rest press on touch-down and repeat.
+const held = new Map(); // pointerId -> stop
+const release = (e) => { held.get(e.pointerId)?.(); held.delete(e.pointerId); };
+const releaseAll = () => { for (const stop of held.values()) stop(); held.clear(); };
 document.addEventListener("pointerdown", (e) => {
-  const b = e.target.closest("[data-repeat]");
+  const b = e.target.closest(HOLD);
   if (!b || e.button) return;
-  endRepeat();
-  stopRepeat = holdRepeat(() => { buzz(); send({ t: "key", key: b.dataset.key, mods: [] }); });
+  release(e);
+  if (!live()) return notConnected();
+  const button = b.dataset.btn;
+  if (button) {
+    buzz(true);
+    send({ t: "button", button, state: "down" });
+    held.set(e.pointerId, () => send({ t: "button", button, state: "up" }));
+  } else {
+    const msg = action(b); // once: armed modifiers apply to every repeat
+    held.set(e.pointerId, holdRepeat(() => { if (send(msg)) buzz(); }));
+  }
 });
-for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, endRepeat);
-addEventListener("blur", endRepeat);
-$("#tab-pad").addEventListener("contextmenu", (e) => { if (e.target.closest(".remote")) e.preventDefault(); });
+for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, release);
+addEventListener("blur", releaseAll);
+document.addEventListener("contextmenu", (e) => { if (e.target.closest(`${HOLD}, .remote`)) e.preventDefault(); });
 // Buttons near the text field must not take focus from it, or the phone keyboard drops.
 $("#tab-type").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 
@@ -344,7 +375,7 @@ function setPadMode(mode) {
   for (const b of document.querySelectorAll("[data-padmode]")) b.setAttribute("aria-selected", String(b.dataset.padmode === mode));
   $("#tab-pad").dataset.mode = mode;
   emit(engine.cancel()); // a drag held on the hidden trackpad must not stay pressed
-  endRepeat();
+  releaseAll();
   store.set("pcr.padMode", mode);
 }
 setPadMode(padMode(store.get("pcr.padMode")));
@@ -459,7 +490,7 @@ function renderDevices(items) {
   ul.replaceChildren(...(items.length ? items : [null]).map((d) => {
     const li = document.createElement("li");
     if (!d) { li.className = "muted"; li.textContent = "None"; return li; }
-    const when = new Date(d.added);
+    const when = new Date(d.seen || d.added); // last used
     li.append(Object.assign(document.createElement("span"), { textContent: d.name }),
       Object.assign(document.createElement("span"), { className: "muted", textContent: isNaN(when) ? "" : when.toLocaleDateString() }));
     return li;

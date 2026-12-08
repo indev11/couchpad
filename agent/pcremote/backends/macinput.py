@@ -6,7 +6,7 @@ KEYCODES = {
     "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12,
     "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23,
     "9": 25, "7": 26, "8": 28, "0": 29, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40,
-    "n": 45, "m": 46, "comma": 43, "period": 47,
+    "n": 45, "m": 46, "comma": 43, "period": 47, "minus": 27, "equals": 24,
     "enter": 36, "tab": 48, "space": 49, "backspace": 51, "esc": 53, "delete": 117,
     "left": 123, "right": 124, "down": 125, "up": 126, "home": 115, "end": 119, "pgup": 116, "pgdn": 121,
     "ctrl": 59, "shift": 56, "alt": 58, "win": 55,
@@ -56,9 +56,10 @@ class MacinputBackend:
         (self._buttons.add if down else self._buttons.discard)(button)
         self._post(q.CGEventCreateMouseEvent(None, kinds[0] if down else kinds[1], self._pos(), kinds[2]))
 
-    def wheel(self, dy: int) -> None:
-        q = self._q
-        self._post(q.CGEventCreateScrollWheelEvent(None, q.kCGScrollEventUnitLine, 1, max(-20, min(20, int(dy)))))
+    def wheel(self, dy: int, dx: int = 0) -> None:
+        q = self._q  # macOS counts a positive second axis as leftwards
+        clamp = lambda n: max(-20, min(20, int(n)))
+        self._post(q.CGEventCreateScrollWheelEvent(None, q.kCGScrollEventUnitLine, 2, clamp(dy), clamp(-dx)))
 
     def _key_event(self, code: int, down: bool, flags: int = 0) -> None:
         ev = self._q.CGEventCreateKeyboardEvent(None, code, down)

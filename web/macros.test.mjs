@@ -138,8 +138,8 @@ test("canSave blocks over-size and over-count payloads", () => {
 });
 
 test("KEY_NAMES matches protocol.KEY_NAMES", () => {
-  assert.equal(M.KEY_NAMES.length, 65); // 17 named + f1..f12 + a-z + 0-9
-  assert.equal(new Set(M.KEY_NAMES).size, 65);
+  assert.equal(M.KEY_NAMES.length, 67); // 19 named + f1..f12 + a-z + 0-9
+  assert.equal(new Set(M.KEY_NAMES).size, 67);
   for (const k of ["comma", "period", "esc", "pgdn", "win", "f12", "a", "z", "0", "9"]) assert.ok(M.KEY_NAMES.includes(k), k);
   assert.equal(M.MEDIA_ACTIONS.length, 10);
 });

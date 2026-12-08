@@ -15,6 +15,8 @@ class Config:
     accel: float = 0.04
     allow_public: bool = False
     keep_awake: bool = True  # while a phone is connected
+    pair_window_only: bool = True  # new phones only while the Couchpad window is open on the PC
+    expire_days: int = 90  # forget a phone not seen for this long; 0 = never
 
 
 def _default_dir() -> Path:

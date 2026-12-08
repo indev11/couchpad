@@ -5,7 +5,7 @@ import os
 import secrets
 import time
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Callable
@@ -16,6 +16,23 @@ class Device:
     id: str
     name: str
     added: str
+    seen: str = ""  # last time this phone connected or disconnected
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _when(v) -> datetime | None:
+    try:
+        d = datetime.fromisoformat(v)
+    except (TypeError, ValueError):
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _device(r: dict) -> Device:
+    return Device(r["id"], r["name"], r["added"], r.get("seen", ""))
 
 
 def _hash(token: str) -> str:
@@ -52,10 +69,12 @@ class DeviceStore:
     def add(self, name: str) -> str:
         token = secrets.token_urlsafe(32)
         rows = self._load()
+        now = _now().isoformat()
         rows.append({
             "id": secrets.token_hex(4),
             "name": name,
-            "added": datetime.now(timezone.utc).isoformat(),
+            "added": now,
+            "seen": now,
             "hash": _hash(token),
         })
         self._save(rows)
@@ -68,11 +87,36 @@ class DeviceStore:
         found = None
         for r in self._load():  # no early exit: compare every hash
             if hmac.compare_digest(r["hash"], h):
-                found = Device(r["id"], r["name"], r["added"])
+                found = _device(r)
         return found
 
     def list(self) -> list[Device]:
-        return [Device(r["id"], r["name"], r["added"]) for r in self._load()]
+        return [_device(r) for r in self._load()]
+
+    def touch(self, token: str) -> None:
+        """Record that this phone was just here."""
+        h = _hash(token)
+        rows = self._load()
+        for r in rows:
+            if r["hash"] == h:
+                r["seen"] = _now().isoformat()
+                self._save(rows)
+
+    def prune(self, days: int) -> None:
+        """Forget phones not seen for `days` days (0 = never). Rows from before this was recorded start counting now."""
+        rows = self._load()
+        now, changed, kept = _now(), False, []
+        for r in rows:
+            seen = _when(r.get("seen"))
+            if seen is None:
+                r["seen"], changed = now.isoformat(), True
+            elif days > 0 and now - seen > timedelta(days=days):
+                changed = True
+                continue
+            kept.append(r)
+        if changed:
+            self._save(kept)
+            self._rows = kept
 
     def revoke(self, id: str) -> bool:
         rows = self._load()

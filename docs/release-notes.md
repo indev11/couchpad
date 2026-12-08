@@ -1,4 +1,5 @@
-First release.
+Better touch controls (mouse buttons, sideways scroll, pinch, three-finger gestures, hold to repeat) and tighter
+pairing (only while the Couchpad window is open, a notification for new phones, unused phones expire).
 
 | File | What it is |
 |---|---|

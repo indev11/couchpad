@@ -112,6 +112,10 @@
         <input type="checkbox" class="switch" id="s-autostart"></label>
       <label class="row"><span><b>Keep this PC awake</b><small class="muted">While a phone is connected, so it does not sleep under your thumb.</small></span>
         <input type="checkbox" class="switch" id="s-awake"></label>
+      <label class="row"><span><b>Pair only while this window is open</b><small class="muted">New phones are refused when you are not looking.</small></span>
+        <input type="checkbox" class="switch" id="s-pairwin"></label>
+      <label class="row"><span><b>Forget unused phones</b><small class="muted">A phone that has not connected for this long must pair again.</small></span>
+        <select id="s-expire"><option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After a year</option><option value="0">Never</option></select></label>
       <label class="row"><span><b>Fullscreen key</b><small class="muted">Sent by the fullscreen button in Media (YouTube and anime use F).</small></span>
         <select id="s-fskey"></select></label>
       <label class="row"><span><b>Default sensitivity</b><small class="muted">Pointer speed for phones that have not set their own.</small></span>

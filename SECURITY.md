@@ -19,6 +19,8 @@ So:
 ## What protects you
 
 - A 6-digit PIN to pair. 5 wrong guesses pause pairing for a minute, 30 turn it off until you press New PIN.
+- The packaged app accepts a new phone only while the Couchpad window is open, and shows a notification when one
+  pairs. A phone unused for 90 days is forgotten. Both can be changed in Settings.
 - Each paired phone has its own random token; the PC stores only a hash of it. Revoke phones in the Couchpad window.
 - Only private, loopback and Tailscale/CGNAT addresses are answered.
 - WebSocket requests from other web pages (wrong `Origin`) and DNS rebinding names (wrong `Host`) are refused.

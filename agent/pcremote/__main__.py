@@ -102,7 +102,16 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
         warning = f"could not load macros ({type(e).__name__})"
     if warning:
         print(f"Macros: {warning}", flush=True)
-    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher, NowPlaying())
+    icon = None
+
+    def paired(name):
+        print(f"New phone paired: {name}", flush=True)
+        if icon is not None:
+            icon.notify(f"{name} can now control this PC. Not you? Open Couchpad, Phones, Revoke.", "New phone paired")
+
+    store.prune(cfg.expire_days)
+    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher, NowPlaying(),
+                   window_gate=use_tray, on_paired=paired)
     runner = web.AppRunner(app)
     await runner.setup()
     try:
@@ -206,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
             if not rows:
                 print("No devices paired.")
             for d in rows:
-                print(f"{d.id}  {d.name}  {d.added}")
+                print(f"{d.id}  {d.name}  added {d.added}  last seen {d.seen or 'not recorded'}")
             return 0
         d = next((d for d in store.list() if d.id == a.id), None)
         if d is None or not store.revoke(a.id):

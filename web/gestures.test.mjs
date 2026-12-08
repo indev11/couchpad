@@ -111,3 +111,38 @@ test("cancel mid-drag releases the button once", () => {
   assert.deepEqual(g.cancel(), [{ t: "button", button: "left", state: "up" }]);
   assert.deepEqual(g.cancel(), []);
 });
+
+const two = (dx1, dy1, dx2 = dx1, dy2 = dy1) => [f(1, 100 + dx1, 100 + dy1), f(2, 200 + dx2, 100 + dy2)];
+const three = (dx, dy) => [f(1, 50 + dx, 100 + dy), f(2, 100 + dx, 100 + dy), f(3, 150 + dx, 100 + dy)];
+
+test("two fingers sideways scroll horizontally and stay on that axis", () => {
+  const g = new GestureEngine();
+  g.touchStart(two(0, 0), 0);
+  assert.deepEqual(g.touchMove(two(30, 2), 16), [{ t: "scroll", dx: -30 }]);
+  assert.deepEqual(g.touchMove(two(30, 22), 32), []);
+});
+
+test("pinch zooms with ctrl + equals / minus and never clicks", () => {
+  for (const [d, key] of [[25, "equals"], [-25, "minus"]]) {
+    const g = new GestureEngine();
+    g.touchStart(two(0, 0), 0);
+    assert.deepEqual(g.touchMove(two(-d, 0, d, 0), 16), [{ t: "key", key, mods: ["ctrl"] }]);
+    assert.deepEqual(g.touchEnd([], 100), []);
+  }
+});
+
+test("three-finger tap is a middle click", () => {
+  const g = new GestureEngine();
+  g.touchStart(three(0, 0), 0);
+  assert.deepEqual(g.touchEnd([], 100), [{ t: "click", button: "middle" }]);
+});
+
+test("three-finger swipe sends one shortcut per gesture", () => {
+  for (const [dx, dy, key, mod] of [[0, -60, "tab", "win"], [0, 60, "d", "win"], [60, 0, "tab", "alt"], [-60, 0, "tab", "alt"]]) {
+    const g = new GestureEngine();
+    g.touchStart(three(0, 0), 0);
+    assert.deepEqual(g.touchMove(three(dx, dy), 16), [{ t: "key", key, mods: [mod] }]);
+    assert.deepEqual(g.touchMove(three(2 * dx, 2 * dy), 32), []);
+    assert.deepEqual(g.touchEnd([], 100), []);
+  }
+});

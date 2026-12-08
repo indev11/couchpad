@@ -44,7 +44,7 @@ def _clamp(v, lo, hi):
     return max(lo, min(hi, float(v)))
 
 
-async def _auth(ws, store, pairing, cfg):
+async def _auth(ws, store, pairing, cfg, may_pair=lambda: True, on_paired=None):
     """Return the token of the authenticated device, or None after sending an error."""
     async def fail(reason):
         await ws.send_json({"t": "err", "reason": reason})
@@ -69,14 +69,25 @@ async def _auth(ws, store, pairing, cfg):
         return None
     if kind == "hello":
         tok = m.get("token")
+        store.prune(cfg.expire_days)
         if store.verify(tok):
+            store.touch(tok)
             await ok(tok)
             return tok
         await fail("bad_token")
     elif kind == "pair":
+        if not may_pair():  # checked before the PIN, so these attempts reveal and count nothing
+            await fail("window_closed")
+            return None
         res = pairing.try_pin(m.get("pin"))
         if res is PairResult.OK:
-            tok = store.add(_clean_name(m.get("name")))
+            name = _clean_name(m.get("name"))
+            tok = store.add(name)
+            if on_paired is not None:
+                try:
+                    on_paired(name)
+                except Exception:  # a failed notification must not fail the pairing
+                    log.debug("pair notification failed", exc_info=True)
             await ok(tok)
             return tok
         await fail({PairResult.LOCKED: "locked", PairResult.DISABLED: "pairing_disabled"}.get(res, "wrong_pin"))
@@ -95,7 +106,11 @@ def _dispatch(backend, cmd, curve):
         backend.button(a["button"], "down")
         backend.button(a["button"], "up")
     elif cmd.kind == "scroll":
-        backend.wheel(round(a["dy"]))
+        dy, dx = round(a["dy"]), round(a["dx"])
+        if dy:
+            backend.wheel(dy)
+        if dx:
+            backend.wheel(0, dx)
     elif cmd.kind == "key":
         backend.key(a["key"], a["mods"])
     elif cmd.kind == "text":
@@ -106,7 +121,8 @@ def _dispatch(backend, cmd, curve):
 
 def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None,
              desktop_opts: dict | None = None, keep_awake=power.keep_awake,
-             is_locked=power.is_locked) -> web.Application:
+             is_locked=power.is_locked, window_gate: bool = False, on_paired=None) -> web.Application:
+    # window_gate: the PIN is only shown in the Couchpad window (not a console), so pairing can require it open.
     tasks: set = set()  # strong refs to running macro tasks
     connected: dict = {}  # device id -> open authenticated sockets (live count in the desktop window)
     launcher = launcher or getattr(runner, "launcher", None)
@@ -132,7 +148,8 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         curve = MotionCurve(cfg.gain, cfg.accel)
         token = dev_id = None
         try:
-            token = await _auth(ws, store, pairing, cfg)
+            may_pair = lambda: not (window_gate and cfg.pair_window_only) or app[desktop.WINDOW_KEY]()
+            token = await _auth(ws, store, pairing, cfg, may_pair, on_paired)
             if token is None:
                 return ws
             dev_id = getattr(store.verify(token), "id", None)
@@ -156,6 +173,10 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
                 awake()
             if token is not None:
                 try:
+                    store.touch(token)
+                except OSError:
+                    log.debug("last seen not saved", exc_info=True)
+                try:
                     backend.release_all()
                 except Exception:
                     log.exception("release_all failed")
@@ -172,7 +193,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             await ws.send_json({"t": "pong", **({"locked": True} if is_locked() else {})})
         elif kind == "devices":
             await ws.send_json({"t": "devices", "list": [
-                {"name": d.name, "added": d.added} for d in store.list()]})
+                {"name": d.name, "added": d.added, "seen": d.seen} for d in store.list()]})
         elif kind == "nowplaying":
             await _nowplaying(ws)
         elif kind == "spotify":

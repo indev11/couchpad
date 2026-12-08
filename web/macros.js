@@ -34,7 +34,7 @@ export function applyMacros(prev, m) {
 // ---- Editing (all pure: every helper returns new objects) ----
 export const MAX_PAGES = 8, MAX_BUTTONS = 60, MAX_STEPS = 12, MAX_LABEL = 24, MAX_TEXT = 300, MAX_WAIT = 2000, MAX_WAIT_TOTAL = 5000;
 export const KEY_NAMES = [
-  "esc", "tab", "enter", "backspace", "delete", "space", "up", "down", "left", "right", "home", "end", "pgup", "pgdn", "win", "comma", "period",
+  "esc", "tab", "enter", "backspace", "delete", "space", "up", "down", "left", "right", "home", "end", "pgup", "pgdn", "win", "comma", "period", "minus", "equals",
   ...Array.from({ length: 12 }, (_, i) => `f${i + 1}`),
   ..."abcdefghijklmnopqrstuvwxyz0123456789",
 ];

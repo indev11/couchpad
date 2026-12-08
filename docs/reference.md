@@ -7,9 +7,9 @@ Details behind the [README](../README.md). Commands are run from the `agent` fol
 The Couchpad window on the PC (tray, Open Couchpad, or `python -m pcremote desktop` while Couchpad runs) has four sections:
 
 - **Connect:** the pairing QR, the PIN with a New PIN button (the old PIN stops working at once), the phone address and any other addresses, and "Can't connect?" firewall steps with a Copy button for the `netsh` command.
-- **Phones:** paired phones, which ones are connected right now, and Revoke (asks first).
+- **Phones:** paired phones, when each was last used, which ones are connected right now, and Revoke (asks first).
 - **Macros:** the full editor for pages and buttons, including Command (`run`) and Script (`script`) steps, which the phone can never create or change. Saves go through the same checks as the phone (a save based on an old version of `macros.json` is refused and the new version is loaded; invalid buttons are refused and nothing is written). If `macros.json` has errors, editing is off and a warning says why; Open macros.json opens the file.
-- **Settings:** Start with Windows, the fullscreen key, keep the PC awake while a phone is connected, default sensitivity and acceleration (written to `config.json`), whether `allow_public` is on (read-only: change it by hand in `config.json`), the data folder and the version.
+- **Settings:** Start with Windows, the fullscreen key, keep the PC awake while a phone is connected, pair only while the window is open, forget unused phones, default sensitivity and acceleration (written to `config.json`), whether `allow_public` is on (read-only: change it by hand in `config.json`), the data folder and the version.
 
 It opens as an app-like window when Edge or Chrome is installed (`--app=http://127.0.0.1:<port>/desktop`), otherwise in the default browser. `/firstrun` and `/devices` redirect into it.
 
@@ -22,6 +22,24 @@ The phone page itself is served with a Content-Security-Policy too (scripts only
 Scan the QR in the Couchpad window (Connect), or open the printed `http://<ip>:<port>` on the phone and type the PIN. The QR carries the PIN in the URL fragment (`#pin=...`), which the browser never sends to a server. The window only opens on the computer itself (127.0.0.1); it is refused for every other device.
 
 5 wrong PINs lock pairing for 60 s; 30 wrong PINs turn it off until you press New PIN or restart Couchpad. A revoked phone is disconnected on its next touch and must pair again.
+
+- **Only while the window is open** (`pair_window_only`): the packaged app refuses new phones unless the Couchpad window is open on the PC (minimised counts; it closes within seconds of closing the window, at most 75 seconds). Refused attempts do not count towards the lockout. Console mode (`--no-tray`) prints the PIN and always accepts it.
+- **Notification:** the PC shows a notification each time a new phone pairs.
+- **Expiry** (`expire_days`): a phone that has not connected for 90 days is forgotten and must pair again. Phones paired with 0.1.0 start counting from the first run of 0.2.0.
+
+## Trackpad gestures
+
+| Gesture | On the PC |
+|---|---|
+| One finger: drag, tap | move, left click |
+| Tap, then drag | hold the left button (drag) |
+| Two-finger tap | right click |
+| Two-finger drag | scroll, up/down or sideways |
+| Pinch | zoom (Ctrl + plus / minus; not on macOS) |
+| Three-finger tap | middle click |
+| Three-finger swipe up / down / sideways | Task view / show desktop / switch to the last app |
+
+The Left, Middle and Right buttons under the trackpad stay pressed while held, so you can hold one and move with another finger. Volume, Backspace, Delete and the D-pad arrows repeat while held. Some phones claim three-finger gestures for themselves.
 
 ## Network guard
 
@@ -118,6 +136,8 @@ Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremot
 | `gain` | `1.0` | pointer speed multiplier |
 | `accel` | `0.04` | pointer acceleration |
 | `keep_awake` | `true` | keep the computer awake while a phone is connected |
+| `pair_window_only` | `true` | new phones can pair only while the Couchpad window is open |
+| `expire_days` | `90` | forget a phone not seen for this many days; `0` = never |
 | `allow_public` | `false` | also answer peers outside the local network (see [Network guard](#network-guard)) |
 
 Set `PCREMOTE_HOME` to use another folder for config and paired devices.

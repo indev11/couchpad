@@ -17,7 +17,7 @@ class FakeBackend:
 
     def move_by(self, dx, dy): self.calls.append(("move_by", dx, dy))
     def button(self, b, s): self.calls.append(("button", b, s))
-    def wheel(self, dy): self.calls.append(("wheel", dy))
+    def wheel(self, dy, dx=0): self.calls.append(("wheel", dx, "x") if dx else ("wheel", dy))
     def key(self, k, m): self.calls.append(("key", k, tuple(m)))
     def media(self, a): self.calls.append(("media", a))
     def release_all(self): self.calls.append(("release_all",))
@@ -107,13 +107,13 @@ async def test_move_goes_through_curve(client, env):
 
 async def test_dispatch_mapping(client, env):
     ws, _ = await pair(client, env)
-    for msg in ({"t": "click", "button": "left"}, {"t": "scroll", "dy": 2.6},
+    for msg in ({"t": "click", "button": "left"}, {"t": "scroll", "dy": 2.6}, {"t": "scroll", "dx": -2},
                 {"t": "text", "s": "hi"}, {"t": "media", "action": "mute"}):
         await ws.send_json(msg)
     await asyncio.sleep(0.2)
     assert env["backend"].acts() == [
         ("button", "left", "down"), ("button", "left", "up"),
-        ("wheel", 3), ("text", "hi"), ("media", "mute")]
+        ("wheel", 3), ("wheel", -2, "x"), ("text", "hi"), ("media", "mute")]
 
 
 async def test_settings_update_curve(client, env):
@@ -200,7 +200,7 @@ async def test_devices_list_has_no_tokens(client, env):
     await ws.send_json({"t": "devices"})
     r = await ws.receive_json()
     assert r["t"] == "devices" and len(r["list"]) == 1
-    assert set(r["list"][0]) == {"name", "added"}
+    assert set(r["list"][0]) == {"name", "added", "seen"}
     assert len(r["list"][0]["name"]) == 40 and "\x00" not in r["list"][0]["name"]
     assert tok not in json.dumps(r)
 

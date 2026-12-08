@@ -165,17 +165,24 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   touch-action: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; -webkit-touch-callout: none;
 }
 #tab-pad .pad::after {
-  content: "Drag to move, tap to click, two fingers to scroll"; position: absolute; left: 0; right: 0; bottom: 16px;
+  content: "Tap to click, two-finger tap to right click\A Two fingers scroll and pinch, three switch apps";
+  position: absolute; left: 0; right: 0; bottom: 16px; white-space: pre-line; line-height: 1.6;
   text-align: center; font-size: var(--fs-xs); color: var(--muted); pointer-events: none;
 }
 .pad.slim { min-height: 96px; }
 
-#mini { display: flex; gap: var(--gap); }
+#clicks, #mini { display: flex; gap: var(--gap); }
+#clicks button { flex: 1; min-width: 0; font-size: var(--fs-sm); box-shadow: var(--depth); }
+#clicks button:active { box-shadow: var(--depth-press); }
+#clicks [data-btn="middle"] { flex: 0.6; }
+[data-repeat], [data-btn] { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* link down: controls that would do nothing look it */
+body.offline :is(#tab-pad > :not(.seg), #tab-type, #tab-media > :not(.seg), #morekeys .keygrid) { opacity: 0.4; }
 #mini button { flex: 1; min-width: 0; height: var(--tap-lg); padding: 0; display: grid; place-items: center; border-radius: var(--r-pill); }
 
 /* Pad > D-pad: round quick keys, an arrow ring around OK, raised pill rows */
 #tab-pad[data-mode="dpad"] { overflow-y: auto; }
-#tab-pad[data-mode="dpad"] .pad, #tab-pad[data-mode="dpad"] #mini, #tab-pad:not([data-mode="dpad"]) .remote { display: none; }
+#tab-pad[data-mode="dpad"] .pad, #tab-pad[data-mode="dpad"] #mini, #tab-pad[data-mode="dpad"] #clicks, #tab-pad:not([data-mode="dpad"]) .remote { display: none; }
 .remote { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; }
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
 .quick button { min-width: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }

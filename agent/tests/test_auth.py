@@ -1,3 +1,4 @@
+import json
 from pcremote.auth import DeviceStore, PairingState, PairResult
 
 
@@ -130,3 +131,31 @@ def test_rotate_changes_pin(monkeypatch):
     p = PairingState()
     p.rotate()
     assert p.pin == "222222" and p.try_pin("111111") is PairResult.WRONG
+
+
+def test_unused_phones_expire_and_old_rows_start_counting_now(tmp_path):
+    path = tmp_path / "devices.json"
+    store = DeviceStore(path)
+    old, new = store.add("old"), store.add("new")
+    rows = json.loads(path.read_text())
+    rows[0]["seen"] = "2000-01-01T00:00:00+00:00"
+    del rows[1]["seen"]  # paired before "last seen" existed
+    path.write_text(json.dumps(rows))
+    store = DeviceStore(path)
+    store.prune(0)
+    assert [d.name for d in store.list()] == ["old", "new"] and store.list()[1].seen
+    store.prune(90)
+    assert [d.name for d in store.list()] == ["new"]
+    assert store.verify(old) is None and store.verify(new).name == "new"
+
+
+def test_touch_updates_last_seen(tmp_path):
+    path = tmp_path / "devices.json"
+    store = DeviceStore(path)
+    token = store.add("p")
+    rows = json.loads(path.read_text())
+    rows[0]["seen"] = "2000-01-01T00:00:00+00:00"
+    path.write_text(json.dumps(rows))
+    store = DeviceStore(path)
+    store.touch(token)
+    assert store.verify(token).seen > "2020"

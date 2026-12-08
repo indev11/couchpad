@@ -6,7 +6,7 @@ import string
 KEYS = {"esc": "ESC", "tab": "TAB", "enter": "ENTER", "backspace": "BACKSPACE", "delete": "DELETE",
         "space": "SPACE", "left": "LEFT", "up": "UP", "right": "RIGHT", "down": "DOWN", "home": "HOME",
         "end": "END", "pgup": "PAGEUP", "pgdn": "PAGEDOWN", "ctrl": "LEFTCTRL", "alt": "LEFTALT",
-        "shift": "LEFTSHIFT", "win": "LEFTMETA", "comma": "COMMA", "period": "DOT"}
+        "shift": "LEFTSHIFT", "win": "LEFTMETA", "comma": "COMMA", "period": "DOT", "minus": "MINUS", "equals": "EQUAL"}
 KEYS.update({f"f{i}": f"F{i}" for i in range(1, 13)})
 KEYS.update({c: c.upper() for c in string.ascii_lowercase + string.digits})
 MEDIA = {"play_pause": "PLAYPAUSE", "next": "NEXTSONG", "prev": "PREVIOUSSONG", "stop": "STOPCD",
@@ -39,7 +39,7 @@ class LininputBackend:
         self._e = ecodes
         keys = [getattr(ecodes, f"KEY_{n}") for n in {*KEYS.values(), *MEDIA.values(), *_PUNCT.values()}]
         keys += [ecodes.BTN_LEFT, ecodes.BTN_RIGHT, ecodes.BTN_MIDDLE]
-        self._ui = UInput({ecodes.EV_KEY: keys, ecodes.EV_REL: [ecodes.REL_X, ecodes.REL_Y, ecodes.REL_WHEEL]},
+        self._ui = UInput({ecodes.EV_KEY: keys, ecodes.EV_REL: [ecodes.REL_X, ecodes.REL_Y, ecodes.REL_WHEEL, ecodes.REL_HWHEEL]},
                           name="couchpad")
         self._buttons: set[str] = set()
         self._keys: set[int] = set()
@@ -58,8 +58,10 @@ class LininputBackend:
         (self._buttons.add if state == "down" else self._buttons.discard)(button)
         self._emit(self._e.EV_KEY, code, 1 if state == "down" else 0)
 
-    def wheel(self, dy: int) -> None:
-        self._emit(self._e.EV_REL, self._e.REL_WHEEL, max(-20, min(20, int(dy))))
+    def wheel(self, dy: int, dx: int = 0) -> None:
+        for code, n in ((self._e.REL_WHEEL, dy), (self._e.REL_HWHEEL, dx)):
+            if n:
+                self._emit(self._e.EV_REL, code, max(-20, min(20, int(n))))
 
     def _tap(self, code: int, mods: list[int] = ()) -> None:
         pressed = []

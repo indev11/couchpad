@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 KEY_NAMES = frozenset(
     ["esc", "tab", "enter", "backspace", "delete", "space", "up", "down", "left",
-     "right", "home", "end", "pgup", "pgdn", "win", "comma", "period"]
+     "right", "home", "end", "pgup", "pgdn", "win", "comma", "period", "minus", "equals"]
     + [f"f{i}" for i in range(1, 13)]
     + list(string.ascii_lowercase + string.digits)
 )
@@ -61,7 +61,7 @@ _PARSERS = {
     "move": lambda m: {"dx": _num(m.get("dx")), "dy": _num(m.get("dy"))},
     "button": _btn_state,
     "click": lambda m: {"button": _button(m)},
-    "scroll": lambda m: {"dy": _num(m.get("dy"))},
+    "scroll": lambda m: {"dy": _num(m.get("dy", 0)), "dx": _num(m.get("dx", 0))},
     "key": _key,
     "text": _text,
     "media": _media,

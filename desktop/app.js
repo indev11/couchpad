@@ -28,8 +28,8 @@ function glyph(name) {
 }
 const MEDIA_LABELS = { play_pause: "Play / Pause", next: "Next track", prev: "Previous track", stop: "Stop", vol_up: "Volume up", vol_down: "Volume down", mute: "Mute", seek_fwd: "Seek forward", seek_back: "Seek back", fullscreen: "Fullscreen" };
 
-async function api(path, body) {
-  const opt = { headers: { "X-Couchpad-CSRF": TOKEN } };
+async function api(path, body, keepalive = false) { // keepalive: still sent while the window closes
+  const opt = { keepalive, headers: { "X-Couchpad-CSRF": TOKEN } };
   if (body !== undefined) Object.assign(opt, { method: "POST", body: JSON.stringify(body), headers: { ...opt.headers, "Content-Type": "application/json" } });
   try {
     const r = await fetch("/desktop/api/" + path, opt);
@@ -63,6 +63,11 @@ function show() {
   if (id !== current) { current = id; LOADERS[id](); }
 }
 window.addEventListener("hashchange", show);
+// "This window is open": new phones can only pair while it is (setting). Sent even when minimised.
+const alive = () => api("alive", {});
+alive();
+setInterval(alive, 15000);
+window.addEventListener("pagehide", () => api("alive", { closing: true }, true));
 // Connect and Phones follow live changes (PIN used by a phone, a phone connecting); poll only what is on screen.
 setInterval(() => { if (!document.hidden && (current === "connect" || current === "phones")) LOADERS[current](true); }, 3000);
 
@@ -134,7 +139,8 @@ function renderPhones(d) {
   $("phone-list").replaceChildren(...d.devices.map((p) => {
     const li = el("li", "row");
     const who = el("span");
-    who.append(el("b", "", p.name), el("small", "muted", `Paired ${new Date(p.added).toLocaleDateString()}`));
+    const day = (v) => new Date(v).toLocaleDateString();
+    who.append(el("b", "", p.name), el("small", "muted", `Paired ${day(p.added)}` + (p.seen ? `, last used ${day(p.seen)}` : "")));
     const state = el("span", p.connected ? "live" : "muted small", p.connected ? "Connected now" : "Not connected");
     const actions = el("span", "row-actions");
     if (confirming === p.id) {
@@ -459,6 +465,8 @@ async function loadSettings() {
 function renderSettings(d) {
   $("s-autostart").checked = d.autostart;
   $("s-awake").checked = d.keep_awake;
+  $("s-pairwin").checked = d.pair_window_only;
+  $("s-expire").value = String(d.expire_days);
   const fk = $("s-fskey");
   if (!fk.options.length) fk.append(...d.keys.map((k) => { const o = el("option", "", capital(k)); o.value = k; return o; }));
   fk.value = d.fullscreen_key;
@@ -481,6 +489,8 @@ async function putSetting(body, what) {
 }
 $("s-autostart").addEventListener("change", (e) => putSetting({ autostart: e.target.checked }, "Start with Windows"));
 $("s-awake").addEventListener("change", (e) => putSetting({ keep_awake: e.target.checked }, "Keep awake"));
+$("s-pairwin").addEventListener("change", (e) => putSetting({ pair_window_only: e.target.checked }, "Pairing rule"));
+$("s-expire").addEventListener("change", (e) => putSetting({ expire_days: Number(e.target.value) }, "Phone expiry"));
 $("s-fskey").addEventListener("change", (e) => putSetting({ fullscreen_key: e.target.value }, "Fullscreen key"));
 $("s-gain").addEventListener("input", (e) => { $("s-gain-out").textContent = Number(e.target.value).toFixed(1); });
 $("s-accel").addEventListener("input", (e) => { $("s-accel-out").textContent = Number(e.target.value).toFixed(2); });

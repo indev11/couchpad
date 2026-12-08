@@ -29,6 +29,9 @@ COOKIE = "couchpad_desktop"
 KEY_FILE = "desktop.key"
 DESKTOP_KEY = web.AppKey("desktop_key", str)
 PUBLISH_KEY = web.AppKey("publish_key", object)
+WINDOW_KEY = web.AppKey("window_open", object)
+WINDOW_TTL = 75.0  # a minimised window's timers may be slowed to once a minute
+EXPIRE_DAYS = (0, 30, 90, 365)
 SECTIONS = ("connect", "phones", "macros", "settings")
 REFUSAL = ("<!doctype html><meta charset=utf-8><title>Couchpad</title><p>Open this window from the Couchpad tray icon "
            "(Open Couchpad), or run <code>python -m pcremote desktop</code>.</p>")
@@ -45,7 +48,7 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 TYPES = {".js": "text/javascript", ".css": "text/css"}
-SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake"}
+SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days"}
 
 
 def qr_svg(url: str) -> str:
@@ -133,6 +136,12 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     app[DESKTOP_KEY] = key
     connected = connected if connected is not None else {}
     run = lambda f, *a: asyncio.get_running_loop().run_in_executor(None, f, *a)
+    window = {"at": None}  # last heartbeat from the open window
+    app[WINDOW_KEY] = lambda: window["at"] is not None and time.monotonic() - window["at"] < WINDOW_TTL
+
+    async def alive(request):
+        window["at"] = None if (await _body(request)).get("closing") is True else time.monotonic()
+        return web.json_response({"ok": True})
 
     def home() -> Path:
         return data_dir or appdata_dir()
@@ -204,7 +213,9 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
 
     # ---- phones ----
     def devices_view():
-        rows = [{"id": d.id, "name": d.name, "added": d.added, "connected": connected.get(d.id, 0) > 0} for d in store.list()]
+        store.prune(cfg.expire_days)
+        rows = [{"id": d.id, "name": d.name, "added": d.added, "seen": d.seen, "connected": connected.get(d.id, 0) > 0}
+                for d in store.list()]
         return {"devices": rows, "connected": sum(r["connected"] for r in rows)}
 
     async def devices(request):
@@ -261,6 +272,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     def settings_view():
         return {"autostart": autostart.is_enabled(), "fullscreen_key": cfg.fullscreen_key, "gain": cfg.gain,
                 "accel": cfg.accel, "allow_public": cfg.allow_public, "keep_awake": cfg.keep_awake, "version": __version__,
+                "pair_window_only": cfg.pair_window_only, "expire_days": cfg.expire_days,
                 "data_dir": str(home()), "keys": sorted(KEY_NAMES)}
 
     async def get_settings(request):
@@ -270,13 +282,14 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         body = await _body(request)
         fk = body.get("fullscreen_key")
         if (not body or set(body) - SETTING_KEYS
-                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake"))
+                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only"))
+                or ("expire_days" in body and not (type(body["expire_days"]) is int and body["expire_days"] in EXPIRE_DAYS))
                 or ("fullscreen_key" in body and not (isinstance(fk, str) and fk in KEY_NAMES))
                 or ("gain" in body and not _num(body["gain"], 0.1, 5.0))
                 or ("accel" in body and not _num(body["accel"], 0.0, 0.5))):
             return _err(422, "invalid", "unknown setting or value out of range")
-        changes = {k: body[k] if k in ("fullscreen_key", "keep_awake") else float(body[k])
-                   for k in ("fullscreen_key", "gain", "accel", "keep_awake") if k in body}
+        changes = {k: float(body[k]) if k in ("gain", "accel") else body[k]
+                   for k in SETTING_KEYS - {"autostart"} if k in body}
         if changes:
             path = home() / "config.json"
             try:
@@ -320,6 +333,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     r.add_get("/devices", g(redirect("/desktop#phones")))
     r.add_get("/desktop", g(page))
     r.add_get(r"/desktop/{name:[a-z][a-z0-9-]*\.(?:js|css)}", g(static))
+    r.add_post("/desktop/api/alive", a(alive))
     r.add_get("/desktop/api/connect", a(connect))
     r.add_post("/desktop/api/pin", a(new_pin))
     r.add_get("/desktop/api/devices", a(devices))

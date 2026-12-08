@@ -5,7 +5,7 @@ from ctypes import wintypes
 
 INPUT_MOUSE, INPUT_KEYBOARD = 0, 1
 KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE = 0x1, 0x2, 0x4
-MOUSEEVENTF_WHEEL = 0x0800
+MOUSEEVENTF_WHEEL, MOUSEEVENTF_HWHEEL = 0x0800, 0x1000
 _BTN_FLAGS = {  # button -> (down, up)
     "left": (0x0002, 0x0004), "right": (0x0008, 0x0010), "middle": (0x0020, 0x0040),
 }
@@ -16,7 +16,7 @@ KEY_VK = {
     "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28,
     "home": 0x24, "end": 0x23, "pgup": 0x21, "pgdn": 0x22,
     "ctrl": 0x11, "alt": 0x12, "shift": 0x10, "win": 0x5B,
-    "comma": 0xBC, "period": 0xBE,
+    "comma": 0xBC, "period": 0xBE, "minus": 0xBD, "equals": 0xBB,
 }
 KEY_VK.update({f"f{i}": 0x6F + i for i in range(1, 13)})
 KEY_VK.update({c: ord(c.upper()) for c in string.ascii_lowercase + string.digits})
@@ -98,9 +98,11 @@ class WinputBackend:
             self._buttons.discard(button)
             _send(_mouse(up))
 
-    def wheel(self, dy: int) -> None:
-        # positive dy = scroll content up = positive wheel delta (120 per unit)
-        _send(_mouse(MOUSEEVENTF_WHEEL, max(-2400, min(2400, int(dy) * 120))))
+    def wheel(self, dy: int, dx: int = 0) -> None:
+        # positive dy = scroll up, positive dx = scroll right; 120 per notch
+        for flag, n in ((MOUSEEVENTF_WHEEL, dy), (MOUSEEVENTF_HWHEEL, dx)):
+            if n:
+                _send(_mouse(flag, max(-2400, min(2400, int(n) * 120))))
 
     def _vk(self, vk: int, up: bool) -> INPUT:
         flags = (KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED else 0) | (KEYEVENTF_KEYUP if up else 0)
