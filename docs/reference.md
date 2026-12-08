@@ -9,9 +9,9 @@ The Couchpad window on the PC (tray, Open Couchpad, or `python -m pcremote deskt
 - **Connect:** the pairing QR, the PIN with a New PIN button (the old PIN stops working at once), the phone address and any other addresses, and "Can't connect?" firewall steps with a Copy button for the `netsh` command.
 - **Phones:** paired phones, when each was last used, which ones are connected right now, and Revoke (asks first).
 - **Macros:** the full editor for pages and buttons, including Command (`run`) and Script (`script`) steps, which the phone can never create or change. Saves go through the same checks as the phone (a save based on an old version of `macros.json` is refused and the new version is loaded; invalid buttons are refused and nothing is written). If `macros.json` has errors, editing is off and a warning says why; Open macros.json opens the file.
-- **Settings:** Start with Windows, the fullscreen key, keep the PC awake while a phone is connected, pair only while the window is open, forget unused phones, default sensitivity and acceleration (written to `config.json`), whether `allow_public` is on (read-only: change it by hand in `config.json`), the data folder and the version.
+- **Settings:** the window's colour, Start with Windows, the fullscreen key, keep the PC awake while a phone is connected, pair only while the window is open, forget unused phones, default sensitivity and acceleration (written to `config.json`), whether `allow_public` is on (read-only: change it by hand in `config.json`), the data folder and the version.
 
-It opens as an app-like window when Edge or Chrome is installed (`--app=http://127.0.0.1:<port>/desktop`), otherwise in the default browser. `/firstrun` and `/devices` redirect into it.
+On Windows it is Couchpad's own window (Windows' built-in WebView2), with the title bar and icon in the chosen colour. Without WebView2, and on macOS and Linux, it opens as an app-like Edge or Chrome window, otherwise in the default browser. `/firstrun` and `/devices` redirect into it.
 
 Security: the window and its API answer only the computer itself, and only after it was opened from the tray or `python -m pcremote desktop`. On each start Couchpad writes a random launch key to `desktop.key` in the data folder (private to your Windows user); those two open `/desktop/login?k=<key>`, which swaps the key for an HttpOnly, SameSite=Strict cookie and drops the key from the address bar. Without the cookie the window only says how to open it. Every request must come from a loopback address with an exact loopback `Host` header (so a web page cannot reach it through DNS rebinding), every API call carries a random per-run token from the page, and every change also needs a same-origin `Origin`, a JSON body and stays under 256 KiB. No CORS headers are sent; the page has a strict Content-Security-Policy (no inline script) and cannot be framed. Phones on the network get 403 for all of it, and command text never goes to the phone. New PIN also re-enables pairing after a lockout, and Connect says when pairing is locked or off.
 
@@ -135,6 +135,7 @@ Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremot
 | `fullscreen_key` | `"f"` | key sent by the fullscreen button; a lowercase key name (e.g. `"f"`, `"f11"`), invalid values fall back to `"f"` |
 | `gain` | `1.0` | pointer speed multiplier |
 | `accel` | `0.04` | pointer acceleration |
+| `theme` | `"amber"` | colour of the PC window and tray icon: `amber`, `ember`, `rose`, `sage`, `lagoon` or `linen` (light). Each phone picks its own in its Settings |
 | `keep_awake` | `true` | keep the computer awake while a phone is connected |
 | `pair_window_only` | `true` | new phones can pair only while the Couchpad window is open |
 | `expire_days` | `90` | forget a phone not seen for this many days; `0` = never |
