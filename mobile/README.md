@@ -16,7 +16,11 @@ Nothing here is published to a store. Both files are on the
    on Settings, Privacy & Security, Developer Mode.
 4. When Couchpad asks to find devices on your local network, allow it.
 
-With a free Apple ID the app stops opening after 7 days and has to be installed again. A paid Apple Developer
+**Updates in AltStore or SideStore:** under Sources, tap **+** and add
+`https://indev11.github.io/couchpad/altstore.json`. Couchpad appears there, and each new release shows an Update
+button. Installing over the old app with the same Apple ID keeps your pairing.
+
+With a free Apple ID the app stops opening after 7 days and has to be refreshed or installed again. A paid Apple Developer
 account ($99 a year) removes that limit and allows TestFlight and the App Store; see
 [docs/app-store.md](../docs/app-store.md).
 

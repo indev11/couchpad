@@ -1,11 +1,15 @@
-# Publishes site/ plus a copy of the phone page under demo/ (an https copy of it always runs in demo mode).
+# Publishes site/, a copy of the phone page under demo/ (an https copy of it always runs in demo mode) and
+# altstore.json, the AltStore/SideStore source for the latest release.
 name: pages
 
 on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ["site/**", "web/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "web/**", "tools/altstore.py", ".github/workflows/pages.yml"]
+  workflow_run: # a new release: republish so the source lists it
+    workflows: [release]
+    types: [completed]
 
 permissions:
   contents: read
@@ -16,6 +20,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +28,13 @@ jobs:
           cp -r site _site
           cp -r web _site/demo
           rm _site/demo/*.test.mjs
+      - name: AltStore source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view --json tagName,publishedAt,body,assets > release.json
+          gh release download --pattern Couchpad-unsigned.ipa
+          python3 tools/altstore.py Couchpad-unsigned.ipa release.json _site/altstore.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
