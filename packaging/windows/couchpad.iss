@@ -1,7 +1,7 @@
 ; Inno Setup 6 script. Build from the repo root after PyInstaller:
 ;   iscc /DAppVersion=0.1.0 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
 ; Per-user install by default (no admin). The firewall task asks for elevation only when ticked.
-; NOT compiled or run on the machine that wrote it unless packaging/README.md says so.
+; Test status: see packaging/README.md.
 #ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif

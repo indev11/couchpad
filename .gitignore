@@ -10,3 +10,23 @@ mobile/node_modules/
 mobile/www/
 mobile/ios/
 mobile/android/
+
+# local data, secrets, tool folders
+.env
+.env.*
+*.log
+.DS_Store
+.pytest_cache/
+.claude/
+graphify-out/
+config.json
+!mobile/capacitor.config.json
+macros.json
+desktop.key
+devices.json
+node_modules/
+*.ipa
+*.apk
+
+# internal planning notes
+docs/superpowers/

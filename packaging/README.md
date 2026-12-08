@@ -1,13 +1,13 @@
 # Packaging
 
-Windows is the only target built and tested so far. macOS and Linux scripts are untested stubs.
+Windows is the only target built and tested. The macOS and Linux scripts are untested stubs and CI does not run them.
 
 ## Build (Windows)
 
 From the repo root, with the venv active:
 
 ```
-pip install -r agent\requirements.txt -r agent\requirements-dev.txt
+pip install -r agent\requirements-dev.txt
 python tools\make_ico.py
 python -m PyInstaller packaging\pcremote.spec --noconfirm --distpath dist --workpath build
 python packaging\smoke.py dist\Couchpad\Couchpad.exe
@@ -28,7 +28,7 @@ Enable "Windows Sandbox" in Windows Features, copy `Couchpad-Setup.exe` into the
 2. The firewall box is ticked by default: expect a UAC prompt, then `netsh advfirewall firewall show rule name=Couchpad` lists one Private rule for the exe. Untick it on a second run: no prompt. On a Public network the Couchpad window shows why phones are blocked.
 3. Finish with "Start Couchpad now". Expect a tray icon and, because this is a first launch, the Couchpad window opening (`http://127.0.0.1:8765/desktop`, as an Edge or Chrome app window when available) with a QR, the address and a PIN.
 4. Scan the QR with a phone on the same network as the host (the sandbox NAT may hide it from the LAN: if so, test from the sandbox browser at the shown address instead). Expect the app to open and pair.
-5. Tray menu: Show pairing QR, Paired devices (revoke the phone, expect it to drop), Start with computer (a `PC Remote` shortcut appears in Startup), Open macros.json, Quit (process ends, port closes).
+5. Tray menu: Show pairing QR, Paired phones (revoke the phone, expect it to drop), Start with computer (a `PC Remote` shortcut appears in Startup), Open macros.json, Quit (process ends, port closes).
 6. Launch Couchpad a second time while running: expect the pairing page to open, no second process.
 7. Uninstall from Settings > Apps: the folder, Start Menu entry, Startup shortcut and (if added) the firewall rule are gone.
 

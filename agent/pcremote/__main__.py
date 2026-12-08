@@ -86,7 +86,15 @@ def opens_window(frozen: bool, first_launch: bool, background: bool) -> bool:
 
 async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     first_launch = not store.path.exists()
-    backend, launcher = make_backend(cfg.fullscreen_key), Launcher()
+    try:
+        backend = make_backend(cfg.fullscreen_key)
+    except Exception as e:
+        alert(f"Couchpad cannot control the mouse and keyboard on this computer: {e}\n"
+              "On Linux your user needs write access to /dev/uinput (see the README).")
+        return 1
+    if sys.platform == "darwin" and not backend.accessibility_granted():
+        print("macOS is ignoring Couchpad: allow it in System Settings, Privacy and Security, Accessibility.", flush=True)
+    launcher = Launcher()
     macros = MacroStore(appdata_dir() / "macros.json")
     try:
         warning = macros.load().warning

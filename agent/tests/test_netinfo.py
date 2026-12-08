@@ -61,7 +61,7 @@ def test_firewall_hint_for_a_program_replaces_its_rules():
 
 def test_firewall_hint_has_exact_command():
     assert netinfo.firewall_hint(9000) == (
-        'netsh advfirewall firewall add rule name="PC Remote" dir=in action=allow protocol=TCP localport=9000'
+        'netsh advfirewall firewall add rule name="Couchpad" dir=in action=allow protocol=TCP localport=9000'
     )
 
 

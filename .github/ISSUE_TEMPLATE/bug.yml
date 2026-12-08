@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security problem? Do not post it here; see SECURITY.md. Remove PINs, IP addresses and names from screenshots."
+  - type: textarea
+    attributes: { label: What happened, and what you expected }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Steps to reproduce }
+  - type: input
+    attributes: { label: Computer, placeholder: "Windows 11, installer or from source" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Phone, placeholder: "iPhone iOS 18, Safari / web app / installed app" }
+  - type: input
+    attributes: { label: VPN, security software or unusual network, placeholder: "Mullvad on the PC, mesh Wi-Fi, none" }

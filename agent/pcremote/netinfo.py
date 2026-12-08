@@ -9,7 +9,7 @@ import sys
 import time
 from urllib.parse import urlsplit
 
-RULE = "PC Remote"
+RULE = "Couchpad"
 CGNAT = ipaddress.ip_network("100.64.0.0/10")  # Tailscale / carrier-grade NAT
 
 

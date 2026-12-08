@@ -327,7 +327,7 @@
           <li>Windows must see the network as Private. The Couchpad window on the PC says what is blocking and how to fix it.</li>
           <li>Still nothing: allow the port once, in a Command Prompt run as administrator:</li>
         </ol>
-        <code class="cmd" id="fw-cmd">netsh advfirewall firewall add rule name="PC Remote" dir=in action=allow protocol=TCP localport=8765</code>
+        <code class="cmd" id="fw-cmd">netsh advfirewall firewall add rule name="Couchpad" dir=in action=allow protocol=TCP localport=8765</code>
       </section>
       <section data-help="install" data-title="Install the app" class="steps-list">
         <ol>
