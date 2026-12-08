@@ -26,6 +26,10 @@ class Config:
     pair_window_only: bool = True  # new phones only while the Couchpad window is open on the PC
     expire_days: int = 90  # forget a phone not seen for this long; 0 = never
     theme: str = "amber"  # colour of the PC window (each phone picks its own)
+    obs: bool = False  # show OBS controls on phones
+    obs_port: int = 4455
+    obs_password: str = ""  # OBS keeps it in plain text too; never sent to a phone
+    auto_update: bool = False  # off: GitHub is contacted only when "Check for updates" is pressed
 
 
 def _default_dir() -> Path:

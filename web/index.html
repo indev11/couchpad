@@ -62,6 +62,7 @@
     <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></symbol>
     <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17.5 20H20v-2.5"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.01"/></symbol>
+    <symbol id="i-present" viewBox="0 0 24 24"><path d="M3 4h18M4.5 4v11h15V4M12 15v3M8.5 21l3.5-3 3.5 3"/></symbol>
     <symbol id="i-dpad" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
   </defs>
 </svg>
@@ -69,9 +70,11 @@
 <header id="bar">
   <button id="conn" aria-label="Connection"><span id="dot" class="dot amber"></span><span id="status">Reconnecting</span></button>
   <button id="demo-exit" class="ghost" hidden>Exit demo</button>
+  <button id="win-open" class="round" data-feature="windows" aria-label="Windows open on the PC" hidden><svg><use href="#i-tasks"/></svg></button>
   <div class="modes" role="tablist" aria-label="Pad mode">
     <button role="tab" data-padmode="trackpad" aria-selected="true" aria-label="Trackpad"><svg><use href="#i-pad"/></svg></button>
     <button role="tab" data-padmode="dpad" aria-selected="false" aria-label="D-pad"><svg><use href="#i-dpad"/></svg></button>
+    <button role="tab" data-padmode="present" aria-selected="false" aria-label="Presentation"><svg><use href="#i-present"/></svg></button>
   </div>
 </header>
 
@@ -93,6 +96,13 @@
         <button class="arr left" data-key="left" data-repeat aria-label="Left"><svg><use href="#i-chev"/></svg></button>
         <button class="ok" data-key="enter" aria-label="OK (Enter)">OK</button>
       </div>
+    </div>
+    <div class="present">
+      <button id="clock" aria-label="Timer: tap to start or reset"><b id="clock-time">0:00</b><small id="clock-hint">Tap to start timer</small></button>
+      <button class="next primary" data-key="right">Next slide</button>
+      <div class="pair-row"><button data-key="left">Previous</button><button data-key="b">Black screen</button></div>
+      <div class="pad slim" aria-label="Trackpad for pointing"></div>
+      <div class="pair-row"><button data-key="f5">Start show</button><button data-key="esc">End show</button></div>
     </div>
     <div class="deck">
       <div class="deck-main">
@@ -118,6 +128,11 @@
   </section>
 
   <section id="tab-type" class="tab" hidden>
+    <form id="send" class="send panel" data-feature="clip" aria-label="Send to PC" hidden>
+      <textarea id="send-text" rows="1" maxlength="10000" placeholder="Paste a link or text for the PC" autocapitalize="off" spellcheck="false" aria-label="Link or text to send to the PC"></textarea>
+      <button type="submit" value="open_url" data-feature="open">Open</button>
+      <button type="submit" value="clip">Copy</button>
+    </form>
     <div class="pad slim" aria-label="Trackpad"></div>
     <div class="kb armable">
       <div class="keyline">
@@ -159,6 +174,10 @@
         <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
         <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
       </div>
+    </div>
+    <div id="media-mixer" class="mixer mpane" hidden>
+      <p class="hint" id="mix-empty">Reading the volume mixer…</p>
+      <ul id="mix-list"></ul>
     </div>
     <div id="media-spotify" class="sp mpane" hidden>
       <button id="sp-open">Open Spotify</button>
@@ -223,6 +242,7 @@
     </div>
     <div class="seg" id="media-seg" role="tablist" aria-label="Media mode">
       <button role="tab" data-mode="player" aria-selected="true">Player</button>
+      <button role="tab" data-mode="mixer" data-feature="mixer" aria-selected="false" hidden>Mixer</button>
       <button role="tab" data-mode="spotify" aria-selected="false">Spotify</button>
       <button role="tab" data-mode="anime" aria-selected="false">Anime</button>
     </div>
@@ -230,6 +250,21 @@
 
   <section id="tab-macros" class="tab scroll" hidden>
     <div id="macros"><p class="macros-empty">Not connected</p></div>
+    <div id="obs" hidden>
+      <p class="hint" id="obs-msg" aria-live="polite">Asking OBS…</p>
+      <div id="obs-body" hidden>
+        <div class="pair-row">
+          <button id="obs-record" class="tile"><b>Record</b><small></small></button>
+          <button id="obs-stream" class="tile"><b>Stream</b><small></small></button>
+        </div>
+        <h2>Scenes</h2>
+        <div id="obs-scenes"></div>
+      </div>
+    </div>
+    <div class="seg" id="macro-seg" role="tablist" aria-label="Macros or OBS" data-feature="obs" hidden>
+      <button role="tab" data-side="macros" aria-selected="true">Macros</button>
+      <button role="tab" data-side="obs" aria-selected="false">OBS</button>
+    </div>
   </section>
 
   <section id="tab-more" class="tab scroll" hidden>
@@ -301,6 +336,16 @@
       <button data-act="cancel">Cancel</button>
       <button data-act="run" class="primary">Run</button>
     </div>
+  </div>
+</div>
+
+<div id="windows" class="overlay" hidden>
+  <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="windows-title">
+    <div class="sheet-head">
+      <h2 id="windows-title">Open on the PC</h2>
+      <button id="windows-x" class="ghost" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="sheet-body"><ul id="win-list"></ul></div>
   </div>
 </div>
 

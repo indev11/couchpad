@@ -3,6 +3,9 @@
 Your phone as a trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi.
 No account, no cloud, no telemetry. Free and open source.
 
+Also: a presentation remote, and on a Windows computer a volume mixer per program, switching and closing open
+windows, sending a link or text to the PC, and OBS scene, record and stream buttons.
+
 **[Website](https://indev11.github.io/couchpad/)** · **[Try the demo in your browser](https://indev11.github.io/couchpad/demo/?demo)** · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
 
 <p>
@@ -92,7 +95,8 @@ Building the Windows installer: [packaging/](packaging/README.md).
 
 - Local network only: no relay and no remote access of its own.
 - No screen viewing. It is a remote control, not a remote desktop.
-- It cannot control the lock screen or administrator (UAC) windows.
+- It cannot control the lock screen or administrator windows (Task Manager, installers, UAC prompts): Windows
+  blocks input from normal programs there. The phone says when that is why nothing moves.
 
 ## More
 

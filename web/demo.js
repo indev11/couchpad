@@ -20,6 +20,10 @@ export function describe(m) {
   if (m.t === "click") return `${m.button} click`;
   if (m.t === "spotify") return m.act === "search" ? `Search Spotify for "${m.q}"` : "Open Spotify";
   if (m.t === "macro_run") return "Run macro";
+  if (m.t === "open_url") return `Open ${m.url}`;
+  if (m.t === "clip") return "Copy to the PC clipboard";
+  if (m.t === "window") return m.act === "close" ? "Close window" : "Switch window";
+  if (m.t === "obs_do") return m.act === "scene" ? `OBS scene ${m.scene}` : `OBS ${m.act}`;
   return null;
 }
 
@@ -29,6 +33,9 @@ export class DemoSocket {
     this.announce = announce;
     this.later = later;
     this.pages = seed();
+    this.windows = [{ id: 1, app: "Browser", title: "Video", front: true, admin: false }, { id: 2, app: "Music", title: "Playlist", front: false, admin: false }, { id: 3, app: "Files", title: "Downloads", front: false, admin: false }];
+    this.mix = [["master", "Everything", 64], ["app:browser", "Browser", 80], ["app:music", "Music", 35], ["app:chat", "Chat", 90]].map(([id, name, volume]) => ({ id, name, volume, muted: false }));
+    this.obs = { scene: "Gameplay", scenes: ["Gameplay", "Camera", "Be right back"], record: null, stream: null };
     this.rev = 1;
     this.next = 0;
     this.started = Date.now();
@@ -52,7 +59,7 @@ export class DemoSocket {
     const m = JSON.parse(data);
     const said = describe(m);
     if (said) this.announce(said);
-    if (m.t === "hello" || m.t === "pair") this.reply({ t: "ok", token: "demo", gain: 1, accel: 0.04 });
+    if (m.t === "hello" || m.t === "pair") this.reply({ t: "ok", token: "demo", gain: 1, accel: 0.04, features: ["open", "clip", "windows", "mixer", "obs"] });
     else if (m.t === "ping") this.reply({ t: "pong" });
     else if (m.t === "devices") this.reply({ t: "devices", list: [{ name: "This phone (demo)", added: new Date().toISOString() }] });
     else if (m.t === "macros") this.reply(this.grid());
@@ -64,5 +71,19 @@ export class DemoSocket {
     } else if (m.t === "macro_run") this.reply({ t: "macro_done", id: m.id, ok: true, step: null, error: null });
     else if (m.t === "nowplaying") this.reply({ t: "nowplaying", title: "Demo Track", artist: "Couchpad", app: "demo", playing: true, pos: ((Date.now() - this.started) / 1000) % 200, dur: 200 });
     else if (m.t === "spotify") this.reply({ t: "spotify_done", ok: true });
+    else if (m.t === "clip" || m.t === "open_url") this.reply({ t: "sent", what: m.t, ok: true });
+    else if (m.t === "windows") this.reply({ t: "windows", list: this.windows });
+    else if (m.t === "window") {
+      this.windows = m.act === "close" ? this.windows.filter((w) => w.id !== m.id) : this.windows.map((w) => ({ ...w, front: w.id === m.id }));
+      this.reply({ t: "windows", list: this.windows, ok: true });
+    } else if (m.t === "mixer" || m.t === "mix_set") {
+      const row = this.mix.find((r) => r.id === m.id);
+      if (row) { row.volume = m.volume ?? row.volume; row.muted = m.muted ?? row.muted; }
+      if (m.t === "mixer" || "muted" in m) this.reply({ t: "mixer", rows: this.mix });
+    } else if (m.t === "obs" || m.t === "obs_do") {
+      if (m.act === "scene") this.obs.scene = m.scene;
+      else if (m.act) this.obs[m.act] = this.obs[m.act] ? null : "00:00:01";
+      this.reply({ t: "obs", ...this.obs });
+    }
   }
 }

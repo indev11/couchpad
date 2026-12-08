@@ -9,6 +9,9 @@ network. Somebody who can watch or tamper with that network (a shared, public, h
 compromised router, another device doing ARP spoofing) can read what you type through Couchpad, including
 passwords, can capture the pairing PIN or a paired phone's token, and can then control your computer.
 
+The same applies to what the extra screens carry: titles of your open windows, names of programs playing sound,
+text you send to the PC's clipboard, and OBS scene names.
+
 So:
 
 - Use it only on a network you trust, such as your home Wi-Fi with a strong password.

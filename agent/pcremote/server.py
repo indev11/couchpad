@@ -11,6 +11,7 @@ from . import desktop, netinfo, power, protocol
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
+from .obs import ObsError
 from .runner import Busy
 
 log = logging.getLogger("pcremote")
@@ -20,6 +21,8 @@ MAX_SOCKETS = 16
 # The installed iOS and Android apps. They still need the PIN or a paired token.
 APP_ORIGINS = frozenset({"capacitor://localhost", "http://localhost"})
 MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps"})
+EXTRA_KINDS = frozenset({"open_url", "clip", "windows", "window", "mixer", "mix_set", "obs", "obs_do"})
+MAX_CLIP = 10000
 # Phone PWA: same CSP as /desktop except inline style attributes (index.html's sprite <svg style=...>);
 # ws:/wss: listed because older iOS Safari does not match 'self' for WebSockets.
 WEB_HEADERS = {
@@ -44,14 +47,15 @@ def _clamp(v, lo, hi):
     return max(lo, min(hi, float(v)))
 
 
-async def _auth(ws, store, pairing, cfg, may_pair=lambda: True, on_paired=None):
+async def _auth(ws, store, pairing, cfg, may_pair=lambda: True, on_paired=None, features=lambda: []):
     """Return the token of the authenticated device, or None after sending an error."""
     async def fail(reason):
         await ws.send_json({"t": "err", "reason": reason})
 
     def ok(token):  # name: a second way to find this PC if its IP address changes
         host = netinfo.hostname().split(".")[0]
-        return ws.send_json({"t": "ok", "token": token, "gain": cfg.gain, "accel": cfg.accel, "name": f"{host}.local"})
+        return ws.send_json({"t": "ok", "token": token, "gain": cfg.gain, "accel": cfg.accel, "name": f"{host}.local",
+                             "features": features()})
 
     try:
         msg = await asyncio.wait_for(ws.receive(), AUTH_TIMEOUT)
@@ -121,12 +125,21 @@ def _dispatch(backend, cmd, curve):
 
 def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None,
              desktop_opts: dict | None = None, keep_awake=power.keep_awake,
-             is_locked=power.is_locked, window_gate: bool = False, on_paired=None) -> web.Application:
+             is_locked=power.is_locked, admin_in_front=power.admin_in_front, window_gate: bool = False, on_paired=None,
+             desk=None, mixer=None, obs=None) -> web.Application:
+    # desk, mixer, obs: optional extras; a phone only shows controls for what is listed in "features".
     # window_gate: the PIN is only shown in the Couchpad window (not a console), so pairing can require it open.
     tasks: set = set()  # strong refs to running macro tasks
     connected: dict = {}  # device id -> open authenticated sockets (live count in the desktop window)
     launcher = launcher or getattr(runner, "launcher", None)
     sockets: set = set()
+
+    def features():
+        have = [("open", launcher), ("clip", desk), ("windows", desk), ("mixer", mixer), ("obs", obs and cfg.obs)]
+        return [name for name, ok in have if ok]
+
+    def blocking(f, *a):
+        return asyncio.get_running_loop().run_in_executor(None, f, *a)
 
     def awake():
         try:
@@ -149,7 +162,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         token = dev_id = None
         try:
             may_pair = lambda: not (window_gate and cfg.pair_window_only) or app[desktop.WINDOW_KEY]()
-            token = await _auth(ws, store, pairing, cfg, may_pair, on_paired)
+            token = await _auth(ws, store, pairing, cfg, may_pair, on_paired, features)
             if token is None:
                 return ws
             dev_id = getattr(store.verify(token), "id", None)
@@ -190,7 +203,8 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         except ValueError:
             return
         if kind == "ping":  # the phone checks that the link is still alive
-            await ws.send_json({"t": "pong", **({"locked": True} if is_locked() else {})})
+            blocked = "locked" if is_locked() else "admin" if admin_in_front() else None  # input would be dropped
+            await ws.send_json({"t": "pong", **({blocked: True} if blocked else {})})
         elif kind == "devices":
             await ws.send_json({"t": "devices", "list": [
                 {"name": d.name, "added": d.added, "seen": d.seen} for d in store.list()]})
@@ -198,6 +212,8 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             await _nowplaying(ws)
         elif kind == "spotify":
             await _spotify(ws, m)
+        elif kind in EXTRA_KINDS:
+            await _extra(ws, kind, m)
         elif kind in MACRO_KINDS and macros is not None and runner is not None:
             await _macro(ws, kind, m)
         elif kind == "settings":
@@ -225,6 +241,47 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         except Exception:  # bad query, Spotify not installed
             log.debug("spotify launch failed", exc_info=True)
         await ws.send_json({"t": "spotify_done", "ok": ok})
+
+    async def _extra(ws, kind, m):
+        if kind in ("open_url", "clip"):
+            ok = False
+            try:
+                if kind == "open_url" and launcher is not None:
+                    await blocking(launcher.open_url, m.get("url"))  # http and https only
+                    ok = True
+                elif kind == "clip" and desk is not None:
+                    text = m.get("s")
+                    ok = isinstance(text, str) and 0 < len(text) <= MAX_CLIP and await blocking(desk.set_clipboard, text)
+            except Exception:
+                log.debug("send to PC failed", exc_info=True)
+            await ws.send_json({"t": "sent", "what": kind, "ok": ok})
+        elif kind in ("windows", "window") and desk is not None:
+            rows = await blocking(desk.windows)
+            if kind == "window":
+                act, wid = m.get("act"), m.get("id")
+                row = next((r for r in rows if r["id"] == wid), None)  # only windows from the list, never any handle
+                ok = bool(row and act in ("focus", "close") and not row["admin"] and await blocking(getattr(desk, act), wid))
+                if act == "close":
+                    await asyncio.sleep(0.4)  # let it disappear before listing again
+                rows = await blocking(desk.windows)
+                await ws.send_json({"t": "windows", "list": rows, "ok": ok})
+            else:
+                await ws.send_json({"t": "windows", "list": rows})
+        elif kind in ("mixer", "mix_set") and mixer is not None:
+            if kind == "mix_set":
+                rid, vol, muted = m.get("id"), _clamp(m.get("volume"), 0, 100), m.get("muted")
+                if isinstance(rid, str):
+                    await blocking(mixer.set, rid, None if vol is None else round(vol), muted if isinstance(muted, bool) else None)
+            if kind == "mixer" or "muted" in m:  # a dragged slider already shows its value
+                await ws.send_json({"t": "mixer", "rows": await blocking(mixer.rows)})
+        elif kind in ("obs", "obs_do") and obs is not None and cfg.obs:
+            try:
+                if kind == "obs_do":
+                    await obs.act(m.get("act"), m.get("scene"))
+                    await asyncio.sleep(0.2)
+                await ws.send_json({"t": "obs", **await obs.status()})
+            except ObsError as e:
+                await ws.send_json({"t": "obs", "error": str(e)})
 
     # ponytail: macros.load/save/button do sync file IO on the event loop; tiny file, so fine. Move to an executor if it ever grows.
     async def _macro(ws, kind, m):

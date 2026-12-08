@@ -42,6 +42,9 @@ if (step === "web") {
   // The PC speaks plain HTTP on the local network (see SECURITY.md).
   edit(join(main, "AndroidManifest.xml"), /<application/, '<application\n        android:usesCleartextTraffic="true"');
   edit(at("android", "app", "build.gradle"), /versionName "[^"]+"/, `versionName "${version}"`);
+  // Android 17 blocks the local network for apps that target it unless they ask for a runtime permission.
+  // Targeting 36 keeps the plain INTERNET permission enough. Ask for ACCESS_LOCAL_NETWORK before raising this.
+  edit(at("android", "variables.gradle"), /targetSdkVersion = \d+/, "targetSdkVersion = 36");
   const res = join(main, "res");
   cpSync(at("res", "android"), res, { recursive: true });
   edit(join(res, "values", "ic_launcher_background.xml"), /#[0-9A-Fa-f]{6}/, "#1c1713");

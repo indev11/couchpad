@@ -39,8 +39,15 @@ Name: "{userstartup}\PC Remote"; Filename: "{app}\Couchpad.exe"; Parameters: "--
 ; shellexec + runas = a UAC prompt for this one command, even in a per-user install
 Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Couchpad.exe"" & netsh advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Tasks: firewall; StatusMsg: "Adding firewall rule..."
 Filename: "{app}\Couchpad.exe"; Description: "Start Couchpad now"; Flags: nowait postinstall skipifsilent
+; the in-app update installs silently and passes /relaunch=1
+Filename: "{app}\Couchpad.exe"; Parameters: "--background"; Flags: nowait; Check: Relaunch
 
 [Code]
+function Relaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('firewall') then

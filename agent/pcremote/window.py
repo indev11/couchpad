@@ -17,9 +17,9 @@ def colorref(hex_colour: str) -> int:
 def paint_title_bar(hwnd: int, theme: str, set_attribute=None) -> None:
     """Buttons, caption and border in the theme's colours (Windows 11; Windows 10 only gets light or dark buttons)."""
     set_attribute = set_attribute or ctypes.windll.dwmapi.DwmSetWindowAttribute
-    bg, text = THEMES[theme]
+    bg = THEMES[theme][0]
     dark = int(theme != "linen")
-    for attribute, value in ((20, dark), (34, colorref(bg)), (35, colorref(bg)), (36, colorref(text))):
+    for attribute, value in ((20, dark), (34, colorref(bg)), (35, colorref(bg)), (36, colorref(bg))):  # 36 = text: the sidebar already says Couchpad
         v = ctypes.c_int(value)
         set_attribute(wintypes.HWND(hwnd), attribute, ctypes.byref(v), ctypes.sizeof(v))
 

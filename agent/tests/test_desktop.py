@@ -23,6 +23,16 @@ ROUTES = [("GET", "/desktop/login"), ("GET", "/desktop"), ("GET", "/desktop/app.
 API_POSTS = [p for m, p in ROUTES if m == "POST"]
 
 
+class FakeUpdater:
+    def __init__(self):
+        self.found, self.installed = None, []
+
+    def check(self): return self.found
+    def can_install(self): return True
+    def download(self, release): return "setup.exe"
+    def install(self, path): self.installed.append(path)
+
+
 class FakeAutostart:
     def __init__(self):
         self.on, self.calls = False, []
@@ -44,11 +54,11 @@ def dx(tmp_path):
     backend.fullscreen_key = "f"
     macros, ln = MacroStore(home / "macros.json"), FakeLauncher()
     d = dict(store=DeviceStore(home / "d.json"), pairing=PairingState(), macros=macros, opened=opened, auto=auto,
-             home=home, backend=backend, cfg=Config())
+             home=home, backend=backend, cfg=Config(), updater=FakeUpdater())
     d["app"] = make_app(d["cfg"], backend, d["store"], d["pairing"], web_dir, macros, MacroRunner(backend, ln), ln,
                         desktop_opts=dict(addresses=lambda: ["192.168.1.5", "10.0.0.4"], autostart=auto,
                                           open_path=opened.append, data_dir=home,
-                                          reach=lambda ip, port: d.get("reach")))
+                                          reach=lambda ip, port: d.get("reach"), updater=d["updater"]))
     return d
 
 
@@ -447,3 +457,21 @@ async def test_the_window_colour_is_saved_and_checked(c, dx):
     assert (await post(c, "/desktop/api/settings", {"theme": ["rose"]})).status == 422
     assert (await (await post(c, "/desktop/api/settings", {"theme": "rose"})).json())["theme"] == "rose"
     assert json.loads((dx["home"] / "config.json").read_text(encoding="utf-8"))["theme"] == "rose"
+
+
+async def test_update_installs_only_when_asked(c, dx):
+    assert (await (await post(c, "/desktop/api/update", {})).json())["latest"] is None
+    dx["updater"].found = {"version": "9.0.0"}
+    assert (await (await post(c, "/desktop/api/update", {})).json())["latest"] == "9.0.0"
+    assert dx["updater"].installed == []
+    assert await (await post(c, "/desktop/api/update", {"install": True})).json() == {"installing": "9.0.0"}
+    assert dx["updater"].installed == ["setup.exe"]
+
+
+async def test_obs_password_is_saved_but_never_sent_back(c, dx):
+    r = await post(c, "/desktop/api/settings", {"obs": True, "obs_password": "s3cret", "obs_port": 4460})
+    text = await r.text()
+    assert r.status == 200 and "s3cret" not in text and json.loads(text)["obs_has_password"] is True
+    assert dx["cfg"].obs_password == "s3cret" and dx["cfg"].obs_port == 4460
+    assert "s3cret" not in await (await get(c, "/desktop/api/settings")).text()
+    assert (await post(c, "/desktop/api/settings", {"obs_port": 0})).status == 422

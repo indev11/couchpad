@@ -27,48 +27,57 @@
 
 <main id="main">
   <section id="connect" aria-labelledby="h-connect" hidden>
-    <header class="head"><h1 id="h-connect">Connect a phone</h1></header>
     <p class="panel card reach" id="vpn" role="status" hidden></p>
     <div class="panel card reach" id="reach" role="alert" hidden>
       <h2 id="reach-title"></h2>
       <p id="reach-text"></p>
       <div class="copyline" id="reach-fix"><code class="cmd" id="reach-cmd"></code><button type="button" id="reach-copy">Copy</button></div>
     </div>
-    <div class="cols">
-      <div class="panel card qr-card">
-        <div class="qr" id="qr" role="img" aria-label="Pairing QR code"></div>
-        <p class="muted center">Scan with the phone camera. Couchpad opens and pairs by itself.</p>
-        <p class="label center">PIN</p>
-        <p class="pin-code" id="pin-code">------</p>
-        <p class="pair-state center" id="pair-state" role="status" hidden></p>
-        <button type="button" id="new-pin">New PIN</button>
-      </div>
-      <div class="stack">
-        <div class="panel card">
-          <h2>Or type the address on the phone</h2>
+    <div class="room">
+      <div class="room-words">
+        <h1 id="h-connect">Point your phone&rsquo;s camera at the code</h1>
+        <p class="lamp-state" id="lamp-state" role="status">Waiting for a phone</p>
+        <div class="by-hand">
+          <p class="muted">No camera? Open this on the phone</p>
           <p class="addr" id="addr"></p>
           <div id="addr-more" hidden>
-            <p class="muted small">Other addresses if that one does not connect:</p>
+            <p class="muted small">If that one does not connect:</p>
             <ul class="plain" id="addr-list"></ul>
           </div>
-          <p class="muted small">On iPhone: Share, then Add to Home Screen. Open the app from the icon and enter the PIN once more.</p>
+          <p class="muted">then type the PIN</p>
+          <p class="pin-code" id="pin-code">------</p>
+          <p class="pair-state" id="pair-state" role="status" hidden></p>
+          <button type="button" class="link" id="new-pin">New PIN</button>
         </div>
-        <details class="panel card help" id="help">
-          <summary>Can't connect?</summary>
-          <ol>
-            <li>Phone and computer must be on the same Wi-Fi. Guest networks often block devices from each other.</li>
-            <li>VPN on the computer: turn on "Local network sharing" or "LAN access" in it. VPN on the phone: pause it, or allow local network. iCloud Private Relay does not affect local addresses, but some security apps do.</li>
-            <li>Third-party firewall or antivirus: allow Couchpad (or the port) there too.</li>
-            <li>Address changes after a router restart? Give this computer a fixed address (DHCP reservation) in the router.</li>
-            <li>Windows: set the network to Private, or tick Private networks in the firewall prompt. If you clicked Cancel, the firewall keeps a Block rule: delete the Couchpad or python Block rules in <code>wf.msc</code> (Inbound Rules).</li>
-            <li>Still blocked? Allow the port once, in Command Prompt as Administrator:
-              <div class="copyline"><code class="cmd" id="fw-cmd"></code><button type="button" id="fw-copy">Copy</button></div></li>
-            <li>macOS: choose Allow when asked about incoming connections. Linux: <code id="ufw"></code>.</li>
-            <li>Try another address from the list. A VPN or virtual adapter can come first.</li>
-          </ol>
-        </details>
+      </div>
+      <div class="stage" id="stage">
+        <svg class="lamp" viewBox="0 0 120 92" aria-hidden="true"><path class="cord" d="M60 -900v944"/><path class="shade" d="M22 84c0-24 17-42 38-42s38 18 38 42z"/><ellipse class="bulb" cx="60" cy="84" rx="22" ry="6"/></svg>
+        <div class="cone" aria-hidden="true"></div>
+        <div class="finder"><div class="qr" id="qr" role="img" aria-label="Pairing QR code"></div></div>
       </div>
     </div>
+    <button type="button" class="link" id="help-open" aria-haspopup="dialog">Can&rsquo;t connect?</button>
+    <dialog class="help" id="help" aria-labelledby="h-help" closedby="any">
+      <div class="help-head"><h2 id="h-help">Check these three</h2><button type="button" id="help-close">Close</button></div>
+      <ol class="checks">
+        <li><b>Same Wi-Fi</b><span>Phone and PC on one network. Guest Wi-Fi often keeps devices apart.</span></li>
+        <li><b>VPN</b><span>On the PC, turn on its &ldquo;Local network sharing&rdquo;. On the phone, pause it.</span></li>
+        <li><b>Private network</b><span>In Windows network settings. A Public network blocks phones.</span></li>
+      </ol>
+      <p class="muted small">Still nothing?</p>
+      <div class="more">
+        <details name="fix"><summary>Windows firewall</summary>
+          <p>Paste into Command Prompt run as administrator. It also clears a Block rule left by pressing Cancel on the firewall prompt.</p>
+          <div class="copyline"><code class="cmd" id="fw-cmd"></code><button type="button" id="fw-copy">Copy</button></div></details>
+        <details name="fix"><summary>Antivirus or another firewall</summary>
+          <p>Allow Couchpad there too.</p></details>
+        <details name="fix"><summary>Stopped working after a router restart</summary>
+          <p>The PC got a new address. Scan the code again, or reserve a fixed address for this PC in the router.</p></details>
+        <details name="fix"><summary>iPhone browser, Mac or Linux</summary>
+          <p>iPhone browser: Share, Add to Home Screen, open that icon and enter the PIN again.</p>
+          <p>Mac: allow incoming connections when asked. Linux: <code id="ufw"></code></p></details>
+      </div>
+    </dialog>
   </section>
 
   <section id="phones" aria-labelledby="h-phones" hidden>
@@ -133,6 +142,14 @@
       <div class="row"><span><b>Answer devices outside the home network</b><small class="muted" id="s-public-why"></small></span>
         <span class="value" id="s-public"></span></div>
     </div>
+    <h2 class="group-title">OBS Studio</h2>
+    <div class="panel card settings">
+      <label class="row"><span><b>Show OBS controls on phones</b><small class="muted">In OBS: Tools, WebSocket Server Settings, enable it. Then reopen Couchpad on the phone.</small></span>
+        <input type="checkbox" class="switch" id="s-obs"></label>
+      <label class="row"><span><b>OBS password</b><small class="muted" id="s-obs-pw-state">From "Show Connect Info" in the same OBS window. Stays on this PC.</small></span>
+        <input type="password" id="s-obs-password" autocomplete="off" maxlength="200"></label>
+      <label class="row"><span><b>OBS port</b></span><input type="number" id="s-obs-port" min="1" max="65535"></label>
+    </div>
     <h2 class="group-title">Pointer and keys</h2>
     <div class="panel card settings">
       <label class="row"><span><b>Default sensitivity</b><small class="muted">Pointer speed for phones that have not set their own.</small></span>
@@ -146,7 +163,10 @@
     <div class="panel card settings">
       <div class="row"><span><b>Data folder</b><small class="muted path" id="s-dir"></small></span>
         <button type="button" id="s-open-dir">Open folder</button></div>
-      <div class="row"><span><b>Version</b></span><span class="value" id="s-version"></span></div>
+      <div class="row"><span><b>Version <span id="s-version"></span></b><small class="muted" id="s-update-state" aria-live="polite">Checking asks GitHub for the latest release.</small></span>
+        <button type="button" id="s-update">Check for updates</button></div>
+      <label class="row"><span><b>Update automatically</b><small class="muted">Asks GitHub once a day and installs a new version while no phone is connected.</small></span>
+        <input type="checkbox" class="switch" id="s-autoupdate"></label>
     </div>
   </section>
 </main>

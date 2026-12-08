@@ -40,6 +40,7 @@ test("shouldOnboard: first run only, never once paired or opened from a QR link"
 
 test("padMode: trackpad unless D-pad was saved", () => {
   assert.equal(padMode("dpad"), "dpad");
+  assert.equal(padMode("present"), "present");
   assert.equal(padMode(null), "trackpad");
   assert.equal(padMode("junk"), "trackpad");
 });

@@ -2,6 +2,7 @@ import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
 import { initSpotify } from "./spotify.js";
+import { initExtras } from "./extras.js";
 import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
 import { DemoSocket } from "./demo.js";
 import { buzz } from "./haptics.js";
@@ -37,7 +38,8 @@ if (hashPin !== null) history.replaceState(null, "", location.pathname + locatio
 
 // ---------- status ----------
 function setStatus(kind) {
-  const [cls, text] = { ok: ["green", demo ? "Demo, no PC" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"] }[kind];
+  const [cls, text] = { ok: ["green", demo ? "Demo, no PC" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"], admin: ["amber", "Admin window on PC"] }[kind];
+  if (kind === "admin" && $("#pc-card").dataset.state !== "admin") announce("Windows blocks input to administrator windows. Close it with the PC's mouse.", 6000);
   $("#dot").className = "dot " + cls;
   $("#status").textContent = $("#conn-stat").textContent = text;
   $("#pc-card").dataset.state = kind;
@@ -73,7 +75,7 @@ function lost(sock, tried) {
       pin.value = tried;
       pairMsg = null;
       $("#pair-go").disabled = pin.value.length !== 6;
-      showPin("Can't reach the PC. Check it is on and try again.");
+      showPin(native ? `Can't reach ${sock.host}. Check the phone is on the same Wi-Fi and the PC is on.` : "Can't reach the PC. Check it is on and try again.");
     }
     return;
   }
@@ -115,7 +117,7 @@ function connect() {
 
 function onMessage(m, host) {
   if (m.t === "pong") {
-    setStatus(m.locked ? "locked" : "ok");
+    setStatus(m.locked ? "locked" : m.admin ? "admin" : "ok");
   } else if (m.t === "ok") {
     if (!demo) { // demo must never overwrite a real pairing
       store.set("pcr.token", m.token);
@@ -132,6 +134,10 @@ function onMessage(m, host) {
     $("#pair").hidden = true;
     $("#pc-addr").textContent = demo ? "Demo" : host;
     setStatus("ok");
+    const features = m.features || []; // an older PC program lists none
+    extras.features(features);
+    const mode = mediaMode(store.get("pcr.mediaMode"));
+    showMediaPane(mode === "mixer" && !features.includes("mixer") ? "player" : mode);
     syncSpotify();
     let stored = null; // live read: a slider moved earlier this session must survive reconnects
     try { stored = JSON.parse(store.get("pcr.settings") || "null"); } catch {}
@@ -142,6 +148,8 @@ function onMessage(m, host) {
     if (!$("#tab-macros").hidden) macros.onShow();
   } else if (["macros", "macro_done", "macro_err", "apps"].includes(m.t)) {
     macros.handle(m);
+  } else if (["sent", "windows", "mixer", "obs"].includes(m.t)) {
+    extras.handle(m);
   } else if (m.t === "nowplaying" || m.t === "spotify_done") {
     spotify.handle(m);
   } else if (m.t === "err") {
@@ -219,12 +227,12 @@ $("#demo-exit").addEventListener("click", () => { location.href = hosted ? "../"
 $("#demo-exit").hidden = !demo;
 
 let sayTimer = 0;
-function announce(text) { // toast: "not connected", or in the demo what the PC would have done
+function announce(text, ms = 1500) { // toast: "not connected", or in the demo what the PC would have done
   const t = $("#toast");
   t.textContent = text;
   t.hidden = false;
   clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => { t.hidden = true; }, 1500);
+  sayTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
 const pin = $("#pin");
@@ -368,9 +376,11 @@ function showTab(name) {
 }
 const macros = initMacros({ send, root: $("#macros") });
 const spotify = initSpotify({ send, root: $("#media-spotify") });
+const extras = initExtras({ send, announce });
 function syncSpotify() {
   const visible = !$("#tab-media").hidden && !$("#media-spotify").hidden && document.visibilityState === "visible";
   spotify.sync(visible, authed && !!ws && ws.readyState === 1);
+  extras.sync(authed && !!ws && ws.readyState === 1);
 }
 
 // Tapping Type again opens the keyboard (same tap, so iOS allows it).
@@ -382,11 +392,15 @@ $("#conn").addEventListener("click", () => {
 });
 
 function setMediaMode(mode) {
+  store.set("pcr.mediaMode", mode);
+  showMediaPane(mode);
+}
+function showMediaPane(mode) {
   for (const b of document.querySelectorAll("#media-seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
   $("#media-player").hidden = mode !== "player";
   $("#media-spotify").hidden = mode !== "spotify";
   $("#media-anime").hidden = mode !== "anime";
-  store.set("pcr.mediaMode", mode);
+  $("#media-mixer").hidden = mode !== "mixer";
   syncSpotify();
 }
 setMediaMode(mediaMode(store.get("pcr.mediaMode")));

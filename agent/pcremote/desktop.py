@@ -18,7 +18,7 @@ from pathlib import Path
 import segno
 from aiohttp import web
 
-from . import __version__, autostart as autostart_mod, netinfo, qr
+from . import __version__, autostart as autostart_mod, netinfo, qr, update
 from .config import appdata_dir, THEMES
 from .macros import MacroError
 from .protocol import KEY_NAMES
@@ -31,6 +31,7 @@ DESKTOP_KEY = web.AppKey("desktop_key", str)
 PUBLISH_KEY = web.AppKey("publish_key", object)
 THEME_HOOKS = web.AppKey("couchpad_theme_hooks", list)
 WINDOW_KEY = web.AppKey("window_open", object)
+BUSY_KEY = web.AppKey("phones_connected", object)
 WINDOW_TTL = 75.0  # a minimised window's timers may be slowed to once a minute
 EXPIRE_DAYS = (0, 30, 90, 365)
 SECTIONS = ("connect", "phones", "macros", "settings")
@@ -49,7 +50,8 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 TYPES = {".js": "text/javascript", ".css": "text/css"}
-SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days", "theme"}
+SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days", "theme", "auto_update",
+                "obs", "obs_port", "obs_password"}
 
 
 def qr_svg(url: str) -> str:
@@ -130,13 +132,15 @@ def read_key(data_dir: Path | None = None) -> str | None:
 
 def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None,
                connected=None, addresses=netinfo.lan_addresses, autostart=autostart_mod, open_path=None,
-               data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR, reach=None, on_settings=None, networks=None) -> None:
+               data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR, reach=None, on_settings=None, networks=None,
+               updater=update) -> None:
     token = secrets.token_urlsafe(32)  # CSRF, embedded in the page
     key = secrets.token_urlsafe(32)  # launch key, written to the data folder for the tray and the CLI
     session = secrets.token_urlsafe(32)  # HttpOnly cookie set by /desktop/login
     app[DESKTOP_KEY] = key
     app[THEME_HOOKS] = hooks = []  # called with the new colour name (the tray icon)
     connected = connected if connected is not None else {}
+    app[BUSY_KEY] = lambda: any(connected.values())
     run = lambda f, *a: asyncio.get_running_loop().run_in_executor(None, f, *a)
     window = {"at": None}  # last heartbeat from the open window
     app[WINDOW_KEY] = lambda: window["at"] is not None and time.monotonic() - window["at"] < WINDOW_TTL
@@ -275,7 +279,8 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         return {"autostart": autostart.is_enabled(), "fullscreen_key": cfg.fullscreen_key, "gain": cfg.gain,
                 "accel": cfg.accel, "allow_public": cfg.allow_public, "keep_awake": cfg.keep_awake, "version": __version__,
                 "pair_window_only": cfg.pair_window_only, "expire_days": cfg.expire_days,
-                "data_dir": str(home()), "keys": sorted(KEY_NAMES), "theme": cfg.theme}
+                "data_dir": str(home()), "keys": sorted(KEY_NAMES), "theme": cfg.theme, "auto_update": cfg.auto_update,
+                "obs": cfg.obs, "obs_port": cfg.obs_port, "obs_has_password": bool(cfg.obs_password)}
 
     async def get_settings(request):
         return web.json_response(settings_view())
@@ -284,10 +289,12 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         body = await _body(request)
         fk = body.get("fullscreen_key")
         if (not body or set(body) - SETTING_KEYS
-                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only"))
+                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only", "auto_update", "obs"))
                 or ("expire_days" in body and not (type(body["expire_days"]) is int and body["expire_days"] in EXPIRE_DAYS))
                 or ("fullscreen_key" in body and not (isinstance(fk, str) and fk in KEY_NAMES))
                 or ("theme" in body and not (isinstance(body["theme"], str) and body["theme"] in THEMES))
+                or ("obs_port" in body and not (type(body["obs_port"]) is int and 1 <= body["obs_port"] <= 65535))
+                or ("obs_password" in body and not (isinstance(body["obs_password"], str) and len(body["obs_password"]) <= 200))
                 or ("gain" in body and not _num(body["gain"], 0.1, 5.0))
                 or ("accel" in body and not _num(body["accel"], 0.0, 0.5))):
             return _err(422, "invalid", "unknown setting or value out of range")
@@ -325,6 +332,24 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
                 return _err(500, "autostart_failed", "Could not change the startup shortcut.")
         return web.json_response(settings_view())
 
+    # ---- update ----
+    async def check_update(request):
+        wanted = (await _body(request)).get("install") is True
+        try:
+            release = await run(updater.check)
+            if not release:
+                return web.json_response({"current": __version__, "latest": None})
+            if not (wanted and updater.can_install()):
+                return web.json_response({"current": __version__, "latest": release["version"],
+                                          "can_install": updater.can_install()})
+            path = await run(updater.download, release)
+            await run(updater.install, path)
+        except ValueError as e:
+            return _err(502, "bad_release", f"Not installed: {e}.")
+        except Exception:
+            return _err(502, "unreachable", "Could not reach GitHub, or the update could not start.")
+        return web.json_response({"installing": release["version"]})
+
     # ---- old loopback pages now live inside the window ----
     def redirect(to):
         async def h(request):
@@ -350,3 +375,4 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     r.add_post("/desktop/api/open", a(open_thing))
     r.add_get("/desktop/api/settings", a(get_settings))
     r.add_post("/desktop/api/settings", a(put_settings))
+    r.add_post("/desktop/api/update", a(check_update))

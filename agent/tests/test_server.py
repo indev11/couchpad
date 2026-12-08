@@ -78,7 +78,7 @@ async def test_hello_with_token_ok(client, env):
     await ws.send_json({"t": "hello", "token": tok})
     reply = await ws.receive_json()
     assert reply.pop("name").endswith(".local")
-    assert reply == {"t": "ok", "token": tok, "gain": Config().gain, "accel": Config().accel}
+    assert reply == {"t": "ok", "token": tok, "gain": Config().gain, "accel": Config().accel, "features": []}
 
 
 async def test_hello_bad_token_err(client, env):
@@ -365,10 +365,13 @@ async def test_ok_reply_names_the_pc(client, env):
 async def test_awake_while_connected_and_lock_reported(aiohttp_client, env):
     awake, state = [], {"locked": True}
     app = make_app(Config(), env["backend"], env["store"], env["pairing"], env["web"],
-                   keep_awake=awake.append, is_locked=lambda: state["locked"])
+                   keep_awake=awake.append, is_locked=lambda: state["locked"], admin_in_front=lambda: True)
     ws, _ = await pair(await aiohttp_client(app), env)
     await ws.send_json({"t": "ping"})
     assert await ws.receive_json() == {"t": "pong", "locked": True}
+    state["locked"] = False
+    await ws.send_json({"t": "ping"})
+    assert await ws.receive_json() == {"t": "pong", "admin": True}
     assert awake == [True]
     await ws.close()
     await asyncio.sleep(0.2)

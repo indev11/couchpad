@@ -137,6 +137,10 @@ Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremot
 | `accel` | `0.04` | pointer acceleration |
 | `theme` | `"amber"` | colour of the PC window and tray icon: `amber`, `ember`, `rose`, `sage`, `lagoon` or `linen` (light). Each phone picks its own in its Settings |
 | `keep_awake` | `true` | keep the computer awake while a phone is connected |
+| `auto_update` | `false` | Windows installer only: ask GitHub once a day and install a newer release while no phone is connected. The download is checked against the release's `SHA256SUMS.txt`; the installer is not code-signed |
+| `obs` | `false` | show OBS controls on phones (OBS: Tools, WebSocket Server Settings) |
+| `obs_port` | `4455` | OBS WebSocket port on this computer |
+| `obs_password` | `""` | OBS WebSocket password, stored in plain text like OBS stores it; never sent to phones |
 | `pair_window_only` | `true` | new phones can pair only while the Couchpad window is open |
 | `expire_days` | `90` | forget a phone not seen for this many days; `0` = never |
 | `allow_public` | `false` | also answer peers outside the local network (see [Network guard](#network-guard)) |

@@ -10,12 +10,13 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import autostart, netinfo, qr, tray, window
+from . import autostart, netinfo, qr, tray, update, window
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
-from .desktop import PUBLISH_KEY, THEME_HOOKS, read_key
+from .desktop import BUSY_KEY, PUBLISH_KEY, THEME_HOOKS, read_key
 from .launcher import Launcher
 from .nowplaying import NowPlaying
+from .obs import Obs
 from .macros import MacroStore
 from .runner import MacroRunner
 from .server import make_app
@@ -84,6 +85,16 @@ def opens_window(frozen: bool, first_launch: bool, background: bool) -> bool:
     return first_launch or (frozen and not background)
 
 
+def extras(cfg) -> dict:
+    """Window list, clipboard and volume mixer are Windows only; OBS works anywhere."""
+    found = {"obs": Obs(cfg)}
+    if sys.platform == "win32":
+        from .mixer import Mixer
+        from .winctl import Desk
+        found.update(desk=Desk(), mixer=Mixer())
+    return found
+
+
 async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     first_launch = not store.path.exists()
     try:
@@ -111,7 +122,7 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
 
     store.prune(cfg.expire_days)
     app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher, NowPlaying(),
-                   window_gate=use_tray, on_paired=paired)
+                   window_gate=use_tray, on_paired=paired, **extras(cfg))
     runner = web.AppRunner(app)
     await runner.setup()
     try:
@@ -160,6 +171,7 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
         print("Phones are blocked by Windows Firewall. Run in an Administrator Command Prompt:\n  "
               + netinfo.firewall_hint(cfg.port, program), flush=True)
     watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr, address=current_ip))
+    updates = asyncio.create_task(update.watch(cfg, app[BUSY_KEY]))
     stop = asyncio.Event()
     icon = tray.start(cfg.port, cfg.theme, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
     if icon is not None:  # the tray logo follows the colour picked in the window
@@ -172,6 +184,7 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
         if icon is not None:
             icon.stop()
         watcher.cancel()
+        updates.cancel()
         await runner.cleanup()
     return 0
 

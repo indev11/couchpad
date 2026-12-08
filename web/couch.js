@@ -31,7 +31,7 @@ export function installMode({ ua, standalone, dismissed, canPrompt }) {
 }
 
 // Saved Media segment. The "anime" segment was called "youtube" before; keep old saves working.
-export const mediaMode = (stored) => (stored === "youtube" ? "anime" : ["spotify", "anime"].includes(stored) ? stored : "player");
+export const mediaMode = (stored) => (stored === "youtube" ? "anime" : ["spotify", "anime", "mixer"].includes(stored) ? stored : "player");
 
 // Now-playing progress. elapsedMs: time since the reply carrying pos arrived; only a playing track advances.
 export const progressAt = (pos, dur, playing, elapsedMs) =>
@@ -55,7 +55,7 @@ export function holdRepeat(fire, delay = 400, every = 150) {
 export const shouldOnboard = ({ seen, paired, hashPin }) => !seen && !paired && hashPin === null;
 
 // Saved Pad segment.
-export const padMode = (stored) => (stored === "dpad" ? "dpad" : "trackpad");
+export const padMode = (stored) => (["dpad", "present"].includes(stored) ? stored : "trackpad");
 
 // Link liveness: after `every` ms without a message, ping; if nothing arrives within `wait`, the socket is dead.
 // A phone gets no close event when the PC sleeps or leaves the network.
