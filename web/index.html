@@ -69,6 +69,7 @@
 <header id="bar">
   <span id="dot" class="dot amber"></span>
   <span id="status">Reconnecting</span>
+  <button id="demo-exit" class="ghost" hidden>Exit demo</button>
 </header>
 
 <main>
@@ -253,7 +254,7 @@
     <h2>Settings</h2>
     <div class="group panel list">
       <button class="item" data-help="sens"><svg><use href="#i-gauge"/></svg><span>Sensitivity</span><output data-out="gain"></output><svg class="chev"><use href="#i-chev"/></svg></button>
-      <button class="item" data-help="install"><svg><use href="#i-install"/></svg><span>Install the app</span><svg class="chev"><use href="#i-chev"/></svg></button>
+      <button class="item web-only" data-help="install"><svg><use href="#i-install"/></svg><span>Install the app</span><svg class="chev"><use href="#i-chev"/></svg></button>
       <button class="item" data-help="pair"><svg><use href="#i-qr"/></svg><span>Pairing help</span><svg class="chev"><use href="#i-chev"/></svg></button>
       <div class="item"><svg><use href="#i-info"/></svg><span>Couchpad<small>Runs on your PC, nothing leaves your network</small></span></div>
     </div>
@@ -319,9 +320,11 @@
     <div class="sheet-body">
       <section data-help="connect" data-title="I can't connect" class="steps-list">
         <ol>
-          <li>Put the phone and the PC on the same Wi-Fi, and open the address the PC shows. Use the IP address.</li>
-          <li>On the first start, Windows asks to allow python.exe. Tick Private networks.</li>
-          <li>Clicked Cancel, or the Wi-Fi is set to Public? Set that network to Private in Windows settings, or delete the python Block rules under Inbound Rules in <code>wf.msc</code>.</li>
+          <li>Put the phone and the PC on the same Wi-Fi (not a guest network), and use the IP address the PC shows.</li>
+          <li>VPN on the phone or the PC: pause it, or turn on "Local network sharing" in it.</li>
+          <li>PC asleep or locked: wake and unlock it.</li>
+          <li class="native-only">iPhone: Settings, Couchpad, turn on Local Network.</li>
+          <li>Windows must see the network as Private. The Couchpad window on the PC says what is blocking and how to fix it.</li>
           <li>Still nothing: allow the port once, in a Command Prompt run as administrator:</li>
         </ol>
         <code class="cmd" id="fw-cmd">netsh advfirewall firewall add rule name="PC Remote" dir=in action=allow protocol=TCP localport=8765</code>
@@ -337,9 +340,9 @@
       <section data-help="pair" data-title="Pairing help" class="steps-list">
         <ol>
           <li>When it starts, the PC window shows the address, a 6-digit PIN and a QR code.</li>
-          <li>Scan the QR code with the phone camera to pair in one step, or type the PIN.</li>
+          <li>Scan the QR code with <span class="web-only">the phone camera</span><span class="native-only">the Scan button on the pairing screen</span> to pair in one step, or type the PIN.</li>
           <li>After 5 wrong PINs pairing pauses for a minute.</li>
-          <li>To remove a phone, run <code>python -m pcremote devices revoke</code> with its id from <code>devices list</code> on the PC.</li>
+          <li>To remove a phone, open Couchpad on the PC and choose Phones.</li>
         </ol>
       </section>
       <section data-help="sens" data-title="Sensitivity">
@@ -403,7 +406,7 @@
       <rect x="96" y="122" width="48" height="14" rx="7"/>
     </svg>
     <h1>Pair with a <em>PIN</em></h1>
-    <p>Scan the QR code with the phone camera, or type the PIN on the next screen.</p>
+    <p>Scan the QR code<span class="web-only"> with the phone camera</span>, or type the PIN on the next screen.</p>
   </section>
   <button id="ob-next" class="outline">Continue</button>
 </div>
@@ -413,9 +416,14 @@
     <img src="icon.svg" alt="" width="64" height="64">
     <h1>Pair with your PC</h1>
     <p class="muted">Scan the QR code on the PC, or type the 6-digit PIN shown there.</p>
+    <div class="native-only">
+      <button id="scan" type="button" class="outline"><svg><use href="#i-qr"/></svg>Scan the QR code</button>
+      <input id="host" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="192.168.1.20" aria-label="PC address">
+    </div>
     <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="PIN">
     <p id="pair-err" role="alert"></p>
     <button id="pair-go" class="primary" type="submit" disabled>Pair</button>
+    <button id="demo-go" type="button" class="ghost">Try the demo without a PC</button>
   </form>
 </div>
 

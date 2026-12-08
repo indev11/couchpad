@@ -119,3 +119,12 @@ test("watchdog: probe asks at once with a short deadline, stop cancels", async (
   t.mock.timers.tick(60000);
   assert.deepEqual([pings, dead], [2, 1]);
 });
+
+test("PC address: typed or scanned, default port, junk refused", async () => {
+  const { parseTarget } = await import("./couch.js");
+  assert.deepEqual(parseTarget(" 192.168.1.5 "), { host: "192.168.1.5:8765", pin: null });
+  assert.deepEqual(parseTarget("mypc.local:9000"), { host: "mypc.local:9000", pin: null });
+  assert.deepEqual(parseTarget("http://192.168.1.5:8765/#pin=123456"), { host: "192.168.1.5:8765", pin: "123456" });
+  assert.deepEqual(parseTarget("http://10.0.0.2:80/"), { host: "10.0.0.2:80", pin: null });
+  for (const bad of ["", "hello world", "https://x", "javascript://x", "ftp://1.2.3.4", "http://a:b@host", "http://"]) assert.equal(parseTarget(bad), null, bad);
+});

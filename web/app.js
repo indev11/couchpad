@@ -2,7 +2,9 @@ import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
 import { initSpotify } from "./spotify.js";
-import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog } from "./couch.js";
+import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
+import { DemoSocket } from "./demo.js";
+import { buzz } from "./haptics.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -12,11 +14,18 @@ const store = {
 };
 
 const SCROLL_PX = 12; // finger pixels per wheel notch
-const DEVICE_NAME = /iPhone/.test(navigator.userAgent) ? "iPhone" : "phone";
+// Inside the installed iOS/Android app the page is bundled, so the PC's address has to be asked for and remembered.
+const native = !!globalThis.Capacitor?.isNativePlatform?.();
+const ua = navigator.userAgent;
+const DEVICE_NAME = (/iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Phone") + (native ? " app" : "");
+let demo = new URLSearchParams(location.search).has("demo");
+let tries = 0;
+// The address that worked, then the PC's .local name for when its IP address has changed.
+const hosts = () => (native ? [...new Set([store.get("pcr.host"), store.get("pcr.alt")].filter(Boolean))] : [location.host]);
 
 let ws = null;
 let authed = false;
-let needsPin = !store.get("pcr.token");
+let needsPin = !demo && !(store.get("pcr.token") && hosts().length);
 let pairMsg = null; // pair message to send as the first frame of the next connection
 let retry = null;
 // QR link `#pin=NNNNNN`: read once, strip from the address bar, used the next time the PIN screen opens.
@@ -25,7 +34,7 @@ if (hashPin !== null) history.replaceState(null, "", location.pathname + locatio
 
 // ---------- status ----------
 function setStatus(kind) {
-  const [cls, text] = { ok: ["green", "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"] }[kind];
+  const [cls, text] = { ok: ["green", demo ? "Demo, no PC" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"] }[kind];
   $("#dot").className = "dot " + cls;
   $("#status").textContent = $("#conn-stat").textContent = text;
   $("#pc-card").dataset.state = kind;
@@ -78,7 +87,9 @@ function connect() {
   clearTimeout(retry);
   if (ws && ws.readyState <= 1) return;
   if (needsPin && !pairMsg) return;
-  const sock = (ws = new WebSocket(`ws://${location.host}/ws`));
+  const list = hosts(), host = list[tries++ % (list.length || 1)];
+  const sock = (ws = demo ? new DemoSocket(announce) : new WebSocket(`ws://${host}/ws`));
+  sock.host = host;
   sock.unanswered = pairMsg ? pairMsg.pin : null;
   clearTimeout(opening);
   opening = setTimeout(drop, OPEN_MS);
@@ -91,19 +102,31 @@ function connect() {
     if (sock !== ws) return;
     sock.unanswered = null;
     clearTimeout(opening);
-    onMessage(JSON.parse(e.data));
+    onMessage(JSON.parse(e.data), sock.host);
     if (authed && document.visibilityState === "visible") dog.seen();
   };
   sock.onclose = () => lost(sock, sock.unanswered);
   sock.onerror = () => sock.close();
 }
 
-function onMessage(m) {
-  if (m.t === "ok") {
-    store.set("pcr.token", m.token);
+function onMessage(m, host) {
+  if (m.t === "pong") {
+    setStatus(m.locked ? "locked" : "ok");
+  } else if (m.t === "ok") {
+    if (!demo) { // demo must never overwrite a real pairing
+      store.set("pcr.token", m.token);
+      if (native) {
+        tries = 0;
+        if (m.name && host) {
+          store.set("pcr.alt", `${m.name}:${host.split(":").pop()}`);
+          if (host !== store.get("pcr.alt")) store.set("pcr.host", host);
+        }
+      }
+    }
     needsPin = false;
     authed = true;
     $("#pair").hidden = true;
+    $("#pc-addr").textContent = demo ? "Demo" : host;
     setStatus("ok");
     syncSpotify();
     let stored = null; // live read: a slider moved earlier this session must survive reconnects
@@ -124,7 +147,7 @@ function onMessage(m) {
     } else if (m.reason === "wrong_pin") {
       showPin("Wrong PIN. Try again.");
     } else if (m.reason === "pairing_disabled") {
-      showPin("Pairing disabled. Restart PC Remote on the PC.");
+      showPin("Pairing is off. Press New PIN in Couchpad on the PC.");
     } else if (m.reason === "locked") {
       showPin("Too many attempts. Wait about a minute, then try again.");
     }
@@ -153,6 +176,48 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("online", () => { if (!needsPin && !authed) { drop(); connect(); } });
 
 // ---------- pairing ----------
+function setAddress(text) {
+  const t = parseTarget(text);
+  if (!t) { $("#pair-err").textContent = "Type the address the PC shows, for example 192.168.1.20"; return null; }
+  if (t.host !== store.get("pcr.host")) { store.set("pcr.host", t.host); store.del("pcr.alt"); }
+  tries = 0;
+  $("#host").value = t.host;
+  return t;
+}
+$("#host").value = store.get("pcr.host") || "";
+$("#scan").addEventListener("click", async () => {
+  const scanner = globalThis.Capacitor?.Plugins?.CapacitorBarcodeScanner;
+  let text = "";
+  try {
+    text = (await scanner.scanBarcode({ hint: 0, scanInstructions: "Point at the QR code on your PC", scanButton: false, scanText: "", cameraDirection: 1, scanOrientation: 3 })).ScanResult;
+  } catch {
+    $("#pair-err").textContent = "Could not scan. Type the address and PIN instead.";
+    return;
+  }
+  const t = setAddress(text);
+  if (t && t.pin) pairWith(t.pin);
+});
+$("#demo-go").addEventListener("click", () => {
+  demo = true;
+  needsPin = false;
+  $("#pair").hidden = true;
+  onboard.hidden = true;
+  $("#demo-exit").hidden = false;
+  drop();
+  connect();
+});
+$("#demo-exit").addEventListener("click", () => { location.href = location.pathname; });
+$("#demo-exit").hidden = !demo;
+
+let sayTimer = 0;
+function announce(text) { // demo only: show what the PC would have done
+  const t = $("#toast");
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { t.hidden = true; }, 1500);
+}
+
 const pin = $("#pin");
 pin.addEventListener("input", () => {
   pin.value = pin.value.replace(/\D/g, "").slice(0, 6);
@@ -163,6 +228,7 @@ $("#pair-form").addEventListener("submit", (e) => {
   if (pin.value.length === 6) pairWith(pin.value);
 });
 function pairWith(p) {
+  if (native && !setAddress($("#host").value)) return;
   pairMsg = { t: "pair", pin: p, name: DEVICE_NAME };
   pin.value = "";
   $("#pair-go").disabled = true;
@@ -189,7 +255,7 @@ function emit(msgs) {
   for (const m of msgs) {
     if (m.t === "move") { mx += m.dx; my += m.dy; }
     else if (m.t === "scroll") sy += m.dy;
-    else { flush(); send(m); }
+    else { if (m.t === "click" || m.state === "down") buzz(true); flush(); send(m); }
   }
   if ((mx || my || sy) && !frame) frame = requestAnimationFrame(flush);
 }
@@ -208,6 +274,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.hasAttribute("data-repeat") && e.detail) return; // pointer presses are sent by the hold-to-repeat handler below
+  buzz();
   if (b.dataset.media) send({ t: "media", action: b.dataset.media });
   else if (b.dataset.key) {
     const fixed = b.dataset.mods ? b.dataset.mods.split(" ") : [];
@@ -228,7 +295,7 @@ document.addEventListener("pointerdown", (e) => {
   const b = e.target.closest("[data-repeat]");
   if (!b || e.button) return;
   endRepeat();
-  stopRepeat = holdRepeat(() => send({ t: "key", key: b.dataset.key, mods: [] }));
+  stopRepeat = holdRepeat(() => { buzz(); send({ t: "key", key: b.dataset.key, mods: [] }); });
 });
 for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, endRepeat);
 addEventListener("blur", endRepeat);
@@ -332,7 +399,7 @@ if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scrol
 
 // ---------- install banner ----------
 let installEvt = null;
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const standalone = native || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 function updateInstall() {
   const mode = installMode({ ua: navigator.userAgent, standalone, dismissed: store.get("pcr.installDismissed") === "1", canPrompt: !!installEvt });
   $("#install").hidden = !mode;
@@ -398,8 +465,10 @@ function renderDevices(items) {
 }
 
 // ---------- devices & help ----------
-$("#pc-addr").textContent = location.host;
-$("#fw-cmd").textContent = $("#fw-cmd").textContent.replace("8765", location.port || "80");
+document.body.classList.toggle("native", native);
+const shownHost = (native && store.get("pcr.host")) || location.host;
+$("#pc-addr").textContent = shownHost;
+$("#fw-cmd").textContent = $("#fw-cmd").textContent.replace("8765", shownHost.split(":")[1] || "80");
 $("#refresh").addEventListener("click", () => {
   if (authed) send({ t: "devices" });
   else if (!needsPin) connect(); // skip the 1 s retry wait
@@ -441,7 +510,7 @@ onboard.addEventListener("pointerup", (e) => {
 });
 
 // ---------- start ----------
-if (shouldOnboard({ seen: store.get("pcr.onboarded") === "1", paired: !needsPin, hashPin })) { obShow(0); onboard.hidden = false; }
+if (!demo && shouldOnboard({ seen: store.get("pcr.onboarded") === "1", paired: !needsPin, hashPin })) { obShow(0); onboard.hidden = false; }
 else if (hashPin !== null) store.set("pcr.onboarded", "1");
 const lastTab = store.get("pcr.tab"); // iOS reloads a backgrounded web app: come back where you were
 if (lastTab && document.getElementById("tab-" + lastTab)) showTab(lastTab);
