@@ -41,7 +41,7 @@ def test_spotify_uri_encoding_and_rejections():
 
 def test_launcher_open_spotify_starts_uri(monkeypatch):
     calls = []
-    monkeypatch.setattr(L.os, "startfile", lambda p: calls.append(p), raising=False)
+    monkeypatch.setattr(L, "_open", calls.append)
     Launcher([]).open_spotify("hi there")
     assert calls == ["spotify:search:hi%20there"]
     with pytest.raises(ValueError):
