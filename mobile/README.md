@@ -3,12 +3,13 @@
 The same page as the web app (`../web`), wrapped with [Capacitor](https://capacitorjs.com) so it installs as an
 app, opens when the PC is off, vibrates on taps and scans the pairing QR code itself.
 
-Nothing here is published to a store. The `mobile` GitHub Actions workflow builds both files; download them from
-the run's **Artifacts** section.
+Nothing here is published to a store. Both files are on the
+[latest release](https://github.com/indev11/couchpad/releases/latest): `Couchpad-unsigned.ipa` and
+`Couchpad-debug.apk`.
 
 ## iPhone (sideload, free Apple ID)
 
-1. Download `couchpad-ios-unsigned` and unzip it to get `Couchpad-unsigned.ipa`.
+1. Download `Couchpad-unsigned.ipa`.
 2. Install it with [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io), which sign it with
    your own Apple ID. These are third-party tools; read what they ask for before signing in.
 3. On the phone: Settings, General, VPN & Device Management, trust your Apple ID. On iOS 16 and later also turn
@@ -21,7 +22,7 @@ account ($99 a year) removes that limit and allows TestFlight and the App Store;
 
 ## Android
 
-Download `couchpad-android-debug`, unzip, copy the `.apk` to the phone and open it. Android asks you to allow
+Download `Couchpad-debug.apk` on the phone and open it. Android asks you to allow
 installs from that source. It is a debug build signed with a throwaway key, so a newer build cannot update it in
 place: uninstall first.
 

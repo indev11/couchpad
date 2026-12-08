@@ -4,6 +4,7 @@ name: mobile
 
 on:
   workflow_dispatch:
+  workflow_call: # the release workflow reuses these builds
   push:
     branches: [master]
     paths: ["mobile/**", "web/**", ".github/workflows/mobile.yml"]
@@ -60,11 +61,13 @@ jobs:
           server=$!
           sleep 3
           xcrun simctl launch "$udid" io.github.indev11.couchpad
+          # take the picture while the app is connected: the server stays up a moment after saying OK
+          for i in $(seq 120); do grep -q "OK:\|FAIL:" server.log && break; sleep 5; done
+          sleep 3
+          xcrun simctl io "$udid" screenshot simulator.png
           result=0
           wait $server || result=$?
           cat server.log
-          sleep 3
-          xcrun simctl io "$udid" screenshot simulator.png
           exit $result
       - uses: actions/upload-artifact@v4
         if: always()

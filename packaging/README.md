@@ -8,7 +8,6 @@ From the repo root, with the venv active:
 
 ```
 pip install -r agent\requirements-dev.txt
-python tools\make_ico.py
 python -m PyInstaller packaging\pcremote.spec --noconfirm --distpath dist --workpath build
 python packaging\smoke.py dist\Couchpad\Couchpad.exe
 iscc /DAppVersion=0.1.0 packaging\windows\couchpad.iss

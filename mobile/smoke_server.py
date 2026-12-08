@@ -52,10 +52,12 @@ async def main() -> int:
         except asyncio.TimeoutError:
             print("FAIL: the app never connected", flush=True)
             return 1
+        else:
+            print("OK: the app connected", flush=True)
+            await asyncio.sleep(15)  # stay up while the screenshot is taken
+            return 0
         finally:
             await runner.cleanup()
-        print("OK: the app connected", flush=True)
-        return 0
 
 
 if __name__ == "__main__":

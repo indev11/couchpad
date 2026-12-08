@@ -3,25 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Couchpad privacy policy</title>
 <meta name="description" content="Couchpad collects no data.">
 <meta property="og:title" content="Couchpad privacy policy">
 <meta property="og:description" content="Couchpad collects no data.">
 <meta property="og:image" content="https://indev11.github.io/couchpad/icon-512.png">
-<meta name="theme-color" content="#0f1620">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0b0d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="wrap">
-  <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">Couchpad</a>
-  <nav><a class="opt" href="./#install">Install</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad">GitHub</a></nav>
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href="./"><img src="icon.svg" alt="" width="28" height="28"><span>Couch<em>pad</em></span></a>
+    <nav class="links" aria-label="Site"><a href="./#screens">Screens</a><a href="./#safety">Safety</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad">GitHub</a></nav>
+    <a class="btn" href="./#download">Download</a>
+  </div>
 </header>
-<main class="wrap">
-<div class="narrow">
+<main>
+<div class="wrap narrow page">
 <h1>Privacy policy</h1>
 <p class="muted">Effective 8 December 2026. Covers the Couchpad computer program, web app, iPhone and Android apps, demo and this website.</p>
 <p><strong>Couchpad collects no data.</strong> No account, analytics, advertising or crash reporting, and no server run by the project. The authors receive nothing from your use of it.</p>
@@ -42,9 +46,11 @@
 <p><a href="https://github.com/indev11/couchpad/issues">Open an issue on GitHub</a>.</p>
 </div>
 </main>
-<footer class="wrap">
-  <p><a href="privacy.html">Privacy</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad/blob/master/SECURITY.md">Security</a><a href="https://github.com/indev11/couchpad/blob/master/LICENSE">MIT licence</a></p>
-  <p>Windows, iPhone, Android, Spotify and other names belong to their owners. Couchpad is an independent project and is not affiliated with them.</p>
+<footer class="end">
+  <div class="wrap">
+    <nav aria-label="Project"><a href="privacy.html">Privacy</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad/blob/master/SECURITY.md">Security</a><a href="https://github.com/indev11/couchpad/blob/master/LICENSE">MIT licence</a><a href="https://github.com/indev11/couchpad">Source on GitHub</a></nav>
+    <p>Couchpad is an independent project, not affiliated with Microsoft, Apple, Google or Spotify. Their product names belong to them.</p>
+  </div>
 </footer>
 </body>
 </html>

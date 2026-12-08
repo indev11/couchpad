@@ -1,4 +1,4 @@
-# Couchpad
+# <img src="web/icon-192.png" alt="" width="40" align="top"> Couchpad
 
 Your phone as a trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi.
 No account, no cloud, no telemetry. Free and open source.
@@ -21,12 +21,11 @@ No account, no cloud, no telemetry. Free and open source.
 | Computer: Windows 10 and 11 | Main platform. Installer, tray icon, desktop window |
 | Computer: macOS, Linux | Experimental, from source. Tests pass in CI; never tried on real hardware |
 | Phone: any modern browser | Web app, nothing to install |
-| Phone: iPhone app, Android app | Built by GitHub Actions for sideloading ([mobile/](mobile/README.md)). Not in any store |
+| Phone: iPhone app, Android app | In [releases](https://github.com/indev11/couchpad/releases/latest) for sideloading ([mobile/](mobile/README.md)). Not in any store |
 
 ## Windows
 
-There is no release download yet; the first one is coming. Until then, build it or run it from source (below).
-With the installer:
+Download `Couchpad-Setup.exe` from the [latest release](https://github.com/indev11/couchpad/releases/latest).
 
 1. Run `Couchpad-Setup.exe`. The build is not code-signed, so SmartScreen says "Unknown publisher": More info,
    Run anyway. The ticked firewall box lets phones on **Private** networks connect (asks for administrator once).

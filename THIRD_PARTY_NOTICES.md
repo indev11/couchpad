@@ -33,6 +33,10 @@ from source with your own copy installed. The LGPL-3.0 text is at https://www.gn
 | OutSystems barcode libraries (iOS, Android) | see their repositories |
 | AndroidX | Apache-2.0 |
 
+## Website
+
+Inter and JetBrains Mono fonts, SIL Open Font License 1.1 ([site/fonts/OFL.txt](site/fonts/OFL.txt)).
+
 ## Names
 
 Windows, Spotify, iPhone, Safari, Android, YouTube and other names are trademarks of their owners. Couchpad is an

@@ -57,4 +57,4 @@ Motion: `--dur 140ms`, `--dur-slide 260ms`, one `--ease`. Only transform and opa
 
 ## Mark
 
-`web/icon.svg`: slate rounded square, a lighter trackpad shape, one blue accent dot. `tools/make_icons.py` renders it to `icon-180.png` (full bleed, for iOS), `icon-192.png` and `icon-512.png`.
+`web/icon.svg`: Cushy, a blue throw pillow with a face, on a white bar in a near-black tile (a sibling of the Klartext mark). All icons and the website mascots are drawn by `tools/make_icons.py`; the website follows the Klartext landing page (near black, one blue, hairlines, Inter). It also writes `icon-180.png` (full bleed, for iOS), `icon-192.png` and `icon-512.png`.
