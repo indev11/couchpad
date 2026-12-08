@@ -4,3 +4,9 @@ __pycache__/
 .superpowers/
 build/
 dist/
+
+# mobile app (ios/ and android/ are generated in CI)
+mobile/node_modules/
+mobile/www/
+mobile/ios/
+mobile/android/

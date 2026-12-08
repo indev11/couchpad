@@ -1,0 +1,21 @@
+{
+  "name": "couchpad-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "scripts": {
+    "web": "node prepare.mjs web",
+    "ios": "npm run web && cap add ios && node prepare.mjs ios && cap sync ios",
+    "android": "npm run web && cap add android && node prepare.mjs android && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/barcode-scanner": "4.0.1",
+    "@capacitor/core": "9.1.1",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1"
+  }
+}

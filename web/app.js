@@ -189,7 +189,7 @@ $("#scan").addEventListener("click", async () => {
   const scanner = globalThis.Capacitor?.Plugins?.CapacitorBarcodeScanner;
   let text = "";
   try {
-    text = (await scanner.scanBarcode({ hint: 0, scanInstructions: "Point at the QR code on your PC", scanButton: false, scanText: "", cameraDirection: 1, scanOrientation: 3 })).ScanResult;
+    text = (await scanner.scanBarcode({ hint: 0, scanInstructions: "Point at the QR code on your PC", scanButton: false, scanText: " ", cameraDirection: 1, scanOrientation: 3 })).ScanResult;
   } catch {
     $("#pair-err").textContent = "Could not scan. Type the address and PIN instead.";
     return;
