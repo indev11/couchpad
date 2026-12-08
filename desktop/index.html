@@ -22,7 +22,13 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>Macros</a>
   <a href="#settings" data-nav="settings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Settings</a>
-  <p class="side-foot muted" id="side-version"></p>
+  <div class="side-foot">
+    <div class="side-update" id="side-update" role="status" hidden>
+      <b id="side-update-title"></b>
+      <button type="button" class="primary" id="side-update-go">Update and restart</button>
+    </div>
+    <a href="#settings" id="side-version"></a>
+  </div>
 </nav>
 
 <main id="main">
@@ -116,6 +122,15 @@
 
   <section id="settings" aria-labelledby="h-settings" hidden>
     <header class="head"><h1 id="h-settings">Settings</h1></header>
+    <h2 class="group-title">Updates</h2>
+    <div class="panel card settings">
+      <div class="row"><span><b>Version <span id="s-version"></span></b><small class="muted" id="s-update-state" aria-live="polite">Checking asks GitHub for the latest release.</small></span>
+        <button type="button" id="s-update">Check for updates</button></div>
+      <label class="row"><span><b>Tell me about new versions</b><small class="muted">Asks GitHub once a day and shows a notice here and by the tray icon.</small></span>
+        <input type="checkbox" class="switch" id="s-updatecheck"></label>
+      <label class="row"><span><b>Update automatically</b><small class="muted">Installs a new version by itself while no phone is connected.</small></span>
+        <input type="checkbox" class="switch" id="s-autoupdate"></label>
+    </div>
     <h2 class="group-title">Colour of this window</h2>
     <div class="themes" id="themes" role="radiogroup" aria-label="Colour">
       <button type="button" role="radio" data-theme="amber">Amber</button>
@@ -163,13 +178,14 @@
     <div class="panel card settings">
       <div class="row"><span><b>Data folder</b><small class="muted path" id="s-dir"></small></span>
         <button type="button" id="s-open-dir">Open folder</button></div>
-      <div class="row"><span><b>Version <span id="s-version"></span></b><small class="muted" id="s-update-state" aria-live="polite">Checking asks GitHub for the latest release.</small></span>
-        <button type="button" id="s-update">Check for updates</button></div>
-      <label class="row"><span><b>Update automatically</b><small class="muted">Asks GitHub once a day and installs a new version while no phone is connected.</small></span>
-        <input type="checkbox" class="switch" id="s-autoupdate"></label>
     </div>
   </section>
 </main>
+<dialog class="help" id="updating" aria-labelledby="h-updating">
+  <h2 id="h-updating"></h2>
+  <p class="muted" id="updating-text">Couchpad closes and comes back by itself in about half a minute. Phones reconnect.</p>
+  <button type="button" id="updating-close" hidden>Close</button>
+</dialog>
 <p class="toast" id="note" role="status" aria-live="polite" hidden></p>
 </body>
 </html>

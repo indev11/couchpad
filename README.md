@@ -1,4 +1,4 @@
-# <img src="web/icon-192.png?v=0.4.0" alt="" width="40" align="top"> Couchpad
+# <img src="web/icon-192.png?v=0.4.1" alt="" width="40" align="top"> Couchpad
 
 Your phone as a trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi.
 No account, no cloud, no telemetry. Free and open source.
@@ -9,9 +9,9 @@ windows, sending a link or text to the PC, and OBS scene, record and stream butt
 **[Website](https://indev11.github.io/couchpad/)** · **[Try the demo in your browser](https://indev11.github.io/couchpad/demo/?demo)** · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
 
 <p>
-  <img src="site/img/pad.png?v=0.4.0" alt="Trackpad screen" width="200">
-  <img src="site/img/media.png?v=0.4.0" alt="Now playing screen" width="200">
-  <img src="site/img/macros.png?v=0.4.0" alt="Macro grid screen" width="200">
+  <img src="site/img/pad.png?v=0.4.1" alt="Trackpad screen" width="200">
+  <img src="site/img/media.png?v=0.4.1" alt="Now playing screen" width="200">
+  <img src="site/img/macros.png?v=0.4.1" alt="Macro grid screen" width="200">
 </p>
 
 > **Plain HTTP, home networks only.** The connection between phone and computer is not encrypted. Do not use

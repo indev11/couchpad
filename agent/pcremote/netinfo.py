@@ -50,15 +50,25 @@ $gw = @(Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' | ForEac
   } }) | ConvertTo-Json -Compress
 """
 VPN_RE = re.compile(r"vpn|mullvad|wireguard|wintun|tap-windows|openvpn|zerotier|nordlynx|proton|anyconnect|fortinet|zscaler|warp", re.I)
-_CACHE = {"at": 0.0, "rows": None}
+_CACHE = {"at": 0.0, "key": None, "rows": None}
+# Asking Windows starts PowerShell (about 2.5 CPU-seconds), so only when this PC's addresses change, plus now and then
+# for what the addresses cannot show (a renamed adapter, a new gateway).
+_REFRESH = 600
 
 
 def _windows_adapters(run=subprocess.run) -> list[dict] | None:
-    """Adapter facts from Windows, or None where we cannot ask. Cached 15 s: it starts PowerShell."""
+    """Adapter facts from Windows, or None where we cannot ask."""
     if sys.platform != "win32":
         return None
-    if run is subprocess.run and _CACHE["rows"] is not None and time.monotonic() - _CACHE["at"] < 15:
+    key = (lan_ip(), *sorted(_adapter_ips()))  # in-process and instant
+    if key == _CACHE["key"] and time.monotonic() - _CACHE["at"] < _REFRESH:
         return _CACHE["rows"]
+    rows = _ask_windows(run)
+    _CACHE.update(at=time.monotonic(), key=key, rows=rows)  # a failure is remembered too, not retried every call
+    return rows
+
+
+def _ask_windows(run) -> list[dict] | None:
     try:
         r = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _ADAPTERS_PS], capture_output=True,
                 text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -66,8 +76,6 @@ def _windows_adapters(run=subprocess.run) -> list[dict] | None:
         rows = [x for x in ([rows] if isinstance(rows, dict) else rows) if isinstance(x, dict) and isinstance(x.get("ip"), str)]
     except (OSError, subprocess.SubprocessError, ValueError, TypeError):
         return None
-    if run is subprocess.run:
-        _CACHE.update(at=time.monotonic(), rows=rows)
     return rows or None
 
 

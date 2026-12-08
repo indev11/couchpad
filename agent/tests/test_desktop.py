@@ -30,7 +30,7 @@ class FakeUpdater:
     def check(self): return self.found
     def can_install(self): return True
     def download(self, release): return "setup.exe"
-    def install(self, path): self.installed.append(path)
+    def install(self, path, window=False): self.installed.append((path, window))
 
 
 class FakeAutostart:
@@ -465,7 +465,8 @@ async def test_update_installs_only_when_asked(c, dx):
     assert (await (await post(c, "/desktop/api/update", {})).json())["latest"] == "9.0.0"
     assert dx["updater"].installed == []
     assert await (await post(c, "/desktop/api/update", {"install": True})).json() == {"installing": "9.0.0"}
-    assert dx["updater"].installed == ["setup.exe"]
+    assert dx["updater"].installed == [("setup.exe", True)]
+    assert (await (await post(c, "/desktop/api/alive", {})).json())["update"] == "9.0.0"  # the sidebar learns it
 
 
 async def test_obs_password_is_saved_but_never_sent_back(c, dx):

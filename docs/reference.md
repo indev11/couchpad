@@ -137,7 +137,8 @@ Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremot
 | `accel` | `0.04` | pointer acceleration |
 | `theme` | `"amber"` | colour of the PC window and tray icon: `amber`, `ember`, `rose`, `sage`, `lagoon` or `linen` (light). Each phone picks its own in its Settings |
 | `keep_awake` | `true` | keep the computer awake while a phone is connected |
-| `auto_update` | `false` | Windows installer only: ask GitHub once a day and install a newer release while no phone is connected. The download is checked against the release's `SHA256SUMS.txt`; the installer is not code-signed |
+| `update_check` | `true` | Ask GitHub once a day whether there is a newer release, and say so in the window and by the tray icon |
+| `auto_update` | `false` | Windows installer only: install a newer release by itself while no phone is connected. The download is checked against the release's `SHA256SUMS.txt`; the installer is not code-signed |
 | `obs` | `false` | show OBS controls on phones (OBS: Tools, WebSocket Server Settings) |
 | `obs_port` | `4455` | OBS WebSocket port on this computer |
 | `obs_password` | `""` | OBS WebSocket password, stored in plain text like OBS stores it; never sent to phones |

@@ -34,7 +34,11 @@ code { font: var(--fs-sm) / 1.4 var(--mono); }
 .side svg { width: 20px; height: 20px; }
 .count { margin-left: auto; min-width: 20px; text-align: center; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .count:not(:empty) { padding: 1px 6px; border-radius: var(--r-pill); background: var(--well); box-shadow: var(--recess); }
-.side-foot { margin-top: auto; padding: 0 14px; font-size: var(--fs-xs); }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.side-update { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-md); background: var(--fill); box-shadow: var(--depth); font-size: var(--fs-sm); }
+.side a#side-version { min-height: 32px; font-size: var(--fs-xs); font-weight: 400; }
+.side-update button { padding-inline: 8px; white-space: nowrap; }
+#updating h2 { font-size: var(--fs-xl); }
 
 /* content */
 main, .editor { scrollbar-color: var(--line-strong) transparent; }
@@ -189,3 +193,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .reach { border-color: var(--warn); margin-bottom: var(--gap); }
 .reach h2 { color: var(--warn); }
 .pair-state { max-width: 280px; color: var(--warn); font-size: var(--fs-sm); }
+/* near the smallest window: the code goes above the words, without the lamp */
+@media (max-width: 860px) {
+  #connect { --qr: 232px; }
+  .room { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .stage { order: -1; align-self: center; justify-self: center; }
+  .lamp, .cone { display: none; }
+  .room-words h1 { font-size: var(--fs-hero); max-width: none; }
+}

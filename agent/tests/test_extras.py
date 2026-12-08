@@ -1,4 +1,6 @@
 """Send to PC, window list, volume mixer and OBS, all with fakes: no real clipboard, volume or windows."""
+import sys
+
 import pytest
 from aiohttp import web
 
@@ -121,3 +123,20 @@ async def test_obs_status_and_actions(aiohttp_server):
         await obs.act("RemoveScene")
     with pytest.raises(ObsError, match="password"):
         await Obs(Config(obs=True, obs_port=srv.port, obs_password="wrong")).status()
+
+
+async def test_the_phone_can_take_the_front_back_from_an_administrator_window(aiohttp_client, tmp_path):
+    desk, front = FakeDesk(), {"admin": True}
+    desk.leave_admin = lambda: front.update(admin=False) or True
+    ws = await start(aiohttp_client, tmp_path, desk=desk, admin_in_front=lambda: front["admin"], is_locked=lambda: False)
+    assert await ask(ws, t="ping") == {"t": "pong", "admin": True}
+    assert await ask(ws, t="leave_admin") == {"t": "pong"}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_leaving_an_administrator_window_takes_the_frontmost_ordinary_one(monkeypatch):
+    from pcremote import winctl
+    desk, focused = winctl.Desk(), []
+    monkeypatch.setattr(desk, "focus", lambda wid: focused.append(wid) or True)
+    monkeypatch.setattr(desk, "windows", lambda: [{"id": 1, "admin": True}, {"id": 2, "admin": False}, {"id": 3, "admin": False}])
+    assert desk.leave_admin() and focused == [2]

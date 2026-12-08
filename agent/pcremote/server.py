@@ -135,7 +135,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     sockets: set = set()
 
     def features():
-        have = [("open", launcher), ("clip", desk), ("windows", desk), ("mixer", mixer), ("obs", obs and cfg.obs)]
+        have = [("open", launcher), ("clip", desk), ("windows", desk), ("leave_admin", desk), ("mixer", mixer), ("obs", obs and cfg.obs)]
         return [name for name, ok in have if ok]
 
     def blocking(f, *a):
@@ -203,8 +203,10 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         except ValueError:
             return
         if kind == "ping":  # the phone checks that the link is still alive
-            blocked = "locked" if is_locked() else "admin" if admin_in_front() else None  # input would be dropped
-            await ws.send_json({"t": "pong", **({blocked: True} if blocked else {})})
+            await _pong(ws)
+        elif kind == "leave_admin" and desk is not None:
+            await blocking(desk.leave_admin)
+            await _pong(ws)  # says at once whether input gets through again
         elif kind == "devices":
             await ws.send_json({"t": "devices", "list": [
                 {"name": d.name, "added": d.added, "seen": d.seen} for d in store.list()]})
@@ -226,6 +228,10 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             cmd = protocol.parse(raw)
             if cmd:
                 _dispatch(backend, cmd, curve)
+
+    async def _pong(ws):
+        blocked = "locked" if is_locked() else "admin" if admin_in_front() else None  # input would be dropped
+        await ws.send_json({"t": "pong", **({blocked: True} if blocked else {})})
 
     async def _nowplaying(ws):
         info = await asyncio.get_running_loop().run_in_executor(None, nowplaying.get) if nowplaying else None

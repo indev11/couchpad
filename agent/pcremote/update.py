@@ -1,6 +1,7 @@
 """Updates from this project's GitHub Releases.
 
-Nothing is contacted unless "Check for updates" is pressed or the "Update automatically" setting is on.
+GitHub is contacted when "Check for updates" is pressed, and once a day while "Tell me about new versions" (on by
+default) or "Update automatically" (off by default) is on.
 The installer must match the SHA256SUMS.txt of the same release. That catches a broken download; it does not
 protect against someone who can publish releases of this repository (the installer is not code-signed).
 """
@@ -23,8 +24,8 @@ API = f"https://api.github.com/repos/{REPO}/releases/latest"
 DOWNLOADS = f"https://github.com/{REPO}/releases/download/"
 SETUP = "Couchpad-Setup.exe"
 # !firewall: the rule from the first install still applies, and re-adding it would raise an administrator prompt.
-FLAGS = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FORCECLOSEAPPLICATIONS", "/MERGETASKS=!firewall",
-         "/relaunch=1"]
+# /VERYSILENT: no installer window at all; Couchpad shows its own "Updating" message.
+FLAGS = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FORCECLOSEAPPLICATIONS", "/MERGETASKS=!firewall"]
 
 
 def can_install() -> bool:
@@ -65,32 +66,40 @@ def download(release: dict, get=fetch) -> Path:
     return path
 
 
-def install(path: Path) -> None:
-    """Start the installer on its own; it closes Couchpad, replaces it and starts it again."""
+def install(path: Path, window: bool = False) -> None:
+    """Start the installer on its own; it closes Couchpad, replaces it and starts it again, with its window if asked."""
     if sys.platform == "win32":
         ctypes.windll.kernel32.SetDllDirectoryW(None)  # PyInstaller's DLL folder must not leak into the installer
-    subprocess.Popen([str(path), *FLAGS], close_fds=True,
+    subprocess.Popen([str(path), *FLAGS, f"/relaunch={'window' if window else 1}"], close_fds=True,
                      env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"},  # the relaunched app is its own instance
                      creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
 
 
-async def watch(cfg, busy, *, first: float = 60, tick: float = 600, day: float = 86400, allowed=can_install,
-                find=check, get=download, run_installer=install) -> None:
-    """While "Update automatically" is on: look once a day, install when no phone is connected."""
-    looked = None
+async def watch(cfg, busy, found: dict, notify=lambda message: None, *, first: float = 60, tick: float = 600,
+                day: float = 86400, allowed=can_install, find=check, get=download, run_installer=install) -> None:
+    """Look once a day. Say when there is a newer version; with "Update automatically", install it while no phone is
+    connected. found["latest"] is what the window shows."""
+    looked = release = told = None
     await asyncio.sleep(first)
     while True:
-        if cfg.auto_update and allowed() and not busy() and (looked is None or time.monotonic() - looked >= day):
-            looked = time.monotonic()
+        if cfg.update_check or cfg.auto_update:
             loop = asyncio.get_running_loop()
             try:
-                release = await loop.run_in_executor(None, find)
-                if release:
-                    path = await loop.run_in_executor(None, get, release)
-                    if busy():
-                        looked = None  # a phone arrived during the download: try again later
-                    else:
-                        run_installer(path)
+                if looked is None or time.monotonic() - looked >= day:
+                    looked = time.monotonic()
+                    release = await loop.run_in_executor(None, find)
+                    found["latest"] = release["version"] if release else None
+                if release and cfg.auto_update and allowed():
+                    if not busy():
+                        path = await loop.run_in_executor(None, get, release)
+                        if not busy():  # a phone may have arrived during the download: try again later
+                            notify(f"Updating to {release['version']}. Couchpad restarts by itself.")
+                            run_installer(path)
+                            release = None
+                elif release and release["version"] != told:
+                    told = release["version"]
+                    notify(f"Couchpad {told} is available. Open Couchpad to update.")
             except Exception as e:  # offline, rate-limited, bad release: try again tomorrow
+                release = None
                 print(f"Update check failed: {type(e).__name__}: {e}", flush=True)
         await asyncio.sleep(tick)

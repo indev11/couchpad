@@ -29,7 +29,8 @@ class Config:
     obs: bool = False  # show OBS controls on phones
     obs_port: int = 4455
     obs_password: str = ""  # OBS keeps it in plain text too; never sent to a phone
-    auto_update: bool = False  # off: GitHub is contacted only when "Check for updates" is pressed
+    update_check: bool = True  # ask GitHub once a day whether there is a newer version, and say so
+    auto_update: bool = False  # also install it, while no phone is connected
 
 
 def _default_dir() -> Path:

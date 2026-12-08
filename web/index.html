@@ -69,7 +69,7 @@
 
 <header id="bar">
   <button id="conn" aria-label="Connection"><span id="dot" class="dot amber"></span><span id="status">Reconnecting</span></button>
-  <button id="demo-exit" class="ghost" hidden>Exit demo</button>
+  <button id="demo-exit" class="ghost" aria-label="Exit demo" hidden>Exit<span class="wide">&nbsp;demo</span></button>
   <button id="win-open" class="round" data-feature="windows" aria-label="Windows open on the PC" hidden><svg><use href="#i-tasks"/></svg></button>
   <div class="modes" role="tablist" aria-label="Pad mode">
     <button role="tab" data-padmode="trackpad" aria-selected="true" aria-label="Trackpad"><svg><use href="#i-pad"/></svg></button>
@@ -77,6 +77,8 @@
     <button role="tab" data-padmode="present" aria-selected="false" aria-label="Presentation"><svg><use href="#i-present"/></svg></button>
   </div>
 </header>
+
+<button id="admin-out" class="primary" hidden><b>Switch back</b><small>An administrator window on the PC is blocking the phone</small></button>
 
 <main>
   <section id="tab-pad" class="tab" data-mode="trackpad">
@@ -104,6 +106,13 @@
       <div class="pad slim" aria-label="Trackpad for pointing"></div>
       <div class="pair-row"><button data-key="f5">Start show</button><button data-key="esc">End show</button></div>
     </div>
+    <div id="tune" class="group panel" hidden>
+      <label class="slider"><span>Pointer speed</span> <output data-out="gain"></output>
+        <input id="tune-gain" type="range" min="0.5" max="3" step="0.1">
+      </label>
+      <p class="muted">Drag on the pad and adjust until it feels right. Change it later in Settings.</p>
+      <button id="tune-done" class="primary">Done</button>
+    </div>
     <div class="deck">
       <div class="deck-main">
         <div class="transport">
@@ -129,7 +138,7 @@
 
   <section id="tab-type" class="tab" hidden>
     <form id="send" class="send panel" data-feature="clip" aria-label="Send to PC" hidden>
-      <textarea id="send-text" rows="1" maxlength="10000" placeholder="Paste a link or text for the PC" autocapitalize="off" spellcheck="false" aria-label="Link or text to send to the PC"></textarea>
+      <textarea id="send-text" rows="1" maxlength="10000" placeholder="Link or text" autocapitalize="off" spellcheck="false" aria-label="Link or text to send to the PC"></textarea>
       <button type="submit" value="open_url" data-feature="open">Open</button>
       <button type="submit" value="clip">Copy</button>
     </form>

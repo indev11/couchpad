@@ -610,3 +610,26 @@ body.offline #windows .sheet-body { opacity: 0.4; }
 .tile small:empty { display: none; }
 .tile.live { color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad), var(--depth); }
 .tile[aria-pressed="true"] { background: var(--lit); color: var(--on-accent); box-shadow: var(--lit-shadow); }
+
+/* first pairing: the speed card takes the deck's place, so the pad above stays usable */
+#tune { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 4px var(--edge) var(--edge); }
+#tune[hidden], #tab-pad.tuning .deck { display: none; }
+#tune p { margin: 0; font-size: var(--fs-sm); }
+
+/* small phones: the header and macro tiles have no room to spare */
+#conn { min-width: 0; }
+@media (max-width: 380px) {
+  #demo-exit .wide { display: none; }
+  #demo-exit { padding-inline: 6px; }
+}
+@media (max-width: 340px) {
+  body[data-tab="pad"] #bar:has(#demo-exit:not([hidden])) #status { display: none; } /* the dot and "Exit" say enough */
+  .macro-cap { display: none; }
+  .macro { padding-inline: 8px; }
+  .macro-label { font-size: var(--fs-xs); }
+}
+
+/* one tap back from an administrator window (Task Manager), which Windows will not let the phone touch */
+#admin-out { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 var(--edge) 8px; padding: 10px 14px; }
+#admin-out small { font-size: var(--fs-xs); font-weight: 500; text-wrap: balance; }
+#admin-out[hidden] { display: none; }

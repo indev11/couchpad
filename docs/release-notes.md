@@ -1,5 +1,5 @@
-Presentation remote, volume mixer, window switcher, send a link or text to the PC, OBS controls, a redesigned
-Windows window and "Check for updates". Fixes the Android app not reaching the PC on Android 17.
+"Switch back" gets the phone working again after Task Manager, a new version now announces itself and updates without
+an installer window, pointer speed is asked once after pairing, much less CPU use on the PC, and layout fixes.
 
 | File | What it is |
 |---|---|
@@ -9,10 +9,11 @@ Windows window and "Check for updates". Fixes the Android app not reaching the P
 | `Couchpad-unsigned.ipa` | iPhone app, unsigned: sign it with your own Apple ID ([steps](https://github.com/indev11/couchpad/blob/master/mobile/README.md)) |
 | `SHA256SUMS.txt` | Checksums |
 
-Install the PC program too: the new phone features need it.
+From this version Couchpad asks GitHub once a day whether there is a newer release. Turn that off in Settings, Updates.
+Coming from 0.4.0, the installer's progress bar shows one last time.
 
 **Home networks only.** The connection between phone and computer is not encrypted; see
 [SECURITY.md](https://github.com/indev11/couchpad/blob/master/SECURITY.md).
 
-Not yet tried on real hardware: the Android 17 fix, OBS, presentation mode, sending text to the clipboard, and the
-macOS and Linux support. Changes: [CHANGELOG.md](https://github.com/indev11/couchpad/blob/master/CHANGELOG.md).
+Not yet tried on real hardware: the Android app on Android 17, OBS, presentation mode, sending text to the clipboard,
+and the macOS and Linux support. Changes: [CHANGELOG.md](https://github.com/indev11/couchpad/blob/master/CHANGELOG.md).

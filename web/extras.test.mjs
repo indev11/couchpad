@@ -21,7 +21,7 @@ test("demo answers the new messages like the PC does", () => {
   sock.readyState = 1;
   sock.onmessage = (e) => got.push(JSON.parse(e.data));
   const ask = (m) => { sock.send(JSON.stringify(m)); return got.at(-1); };
-  assert.deepEqual(ask({ t: "hello" }).features, ["open", "clip", "windows", "mixer", "obs"]);
+  assert.deepEqual(ask({ t: "hello" }).features, ["open", "clip", "windows", "leave_admin", "mixer", "obs"]);
   assert.deepEqual(ask({ t: "clip", s: "x" }), { t: "sent", what: "clip", ok: true });
   assert.equal(ask({ t: "window", act: "close", id: 1 }).list.length, 2);
   assert.equal(ask({ t: "mix_set", id: "master", muted: true }).rows[0].muted, true);

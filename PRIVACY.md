@@ -17,8 +17,9 @@ run by the project. The authors receive nothing from your use of it.
 - Phone and computer talk directly on your local network (or your own VPN). It is **not encrypted**; see
   [SECURITY.md](SECURITY.md).
 - Buttons that open a link or Spotify make the **computer** open that site or app, under its own privacy policy.
-- **Updates (Windows).** Only when you press "Check for updates", or after you turn on "Update automatically" (off by
-  default), the computer asks GitHub for the latest release and downloads it. Nothing about you or your devices is
+- **Updates (Windows).** Once a day the computer asks GitHub for the number of the latest release, so it can tell you
+  about a new version. Turn this off with Settings, "Tell me about new versions". A release is downloaded only when you
+  press Update, or after you turn on "Update automatically" (off by default). Nothing about you or your devices is
   sent beyond what any download shows GitHub (your IP address and the name "Couchpad").
 - The window list sends program names and window titles to your phone, and the mixer sends program names, only
   while you look at those screens. "Send to PC" puts your text on the computer's clipboard (Windows may keep it in

@@ -105,6 +105,13 @@ class Desk:
     def close(self, hwnd: int) -> bool:
         return bool(user32.PostMessageW(hwnd, 0x0010, 0, 0))  # WM_CLOSE: the program may still ask to save
 
+    def leave_admin(self) -> bool:
+        """Give the front to the last ordinary window, else the desktop. Input to an administrator window is dropped
+        by Windows, but we may still take the front away from it, and then the phone works again."""
+        user32.GetShellWindow.restype = wintypes.HWND
+        target = next((w["id"] for w in self.windows() if not w["admin"]), None)  # listed front to back
+        return self.focus(target or user32.GetShellWindow())
+
     def set_clipboard(self, text: str) -> bool:
         data = text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16-le", "replace") + b"\0\0"
         for _ in range(10):  # another program may hold the clipboard for a moment

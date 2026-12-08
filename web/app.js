@@ -37,9 +37,11 @@ let hashPin = pinFromHash(location.hash);
 if (hashPin !== null) history.replaceState(null, "", location.pathname + location.search);
 
 // ---------- status ----------
+let canLeaveAdmin = false; // the PC program can take the front back from Task Manager and the like
 function setStatus(kind) {
   const [cls, text] = { ok: ["green", demo ? "Demo" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"], admin: ["amber", "Admin window on PC"] }[kind];
-  if (kind === "admin" && $("#pc-card").dataset.state !== "admin") announce("Windows blocks input to administrator windows. Close it with the PC's mouse.", 6000);
+  $("#admin-out").hidden = !(kind === "admin" && canLeaveAdmin);
+  if (kind === "admin" && !canLeaveAdmin && $("#pc-card").dataset.state !== "admin") announce("Windows blocks input to administrator windows. Close it with the PC's mouse.", 6000);
   $("#dot").className = "dot " + cls;
   $("#status").textContent = $("#conn-stat").textContent = text;
   $("#pc-card").dataset.state = kind;
@@ -129,6 +131,7 @@ function onMessage(m, host) {
         }
       }
     }
+    const justPaired = needsPin && !demo;
     needsPin = false;
     authed = true;
     $("#pair").hidden = true;
@@ -136,6 +139,7 @@ function onMessage(m, host) {
     setStatus("ok");
     const features = m.features || []; // an older PC program lists none
     extras.features(features);
+    canLeaveAdmin = features.includes("leave_admin");
     const mode = mediaMode(store.get("pcr.mediaMode"));
     showMediaPane(mode === "mixer" && !features.includes("mixer") ? "player" : mode);
     syncSpotify();
@@ -144,6 +148,7 @@ function onMessage(m, host) {
     const r = resolveSettings(stored, m);
     if (r.settings) { settings = { ...defaults, ...r.settings }; syncSliders(); } // no-stored case: PC values, not saved locally
     if (r.send) sendSettings();
+    if (justPaired && !stored && !store.get("pcr.tuned")) startTune();
     send({ t: "devices" });
     if (!$("#tab-macros").hidden) macros.onShow();
   } else if (["macros", "macro_done", "macro_err", "apps"].includes(m.t)) {
@@ -408,12 +413,15 @@ setMediaMode(mediaMode(store.get("pcr.mediaMode")));
 function setPadMode(mode) {
   for (const b of document.querySelectorAll("[data-padmode]")) b.setAttribute("aria-selected", String(b.dataset.padmode === mode));
   $("#tab-pad").dataset.mode = mode;
+  if (mode !== "trackpad") endTune();
   emit(engine.cancel()); // a drag held on the hidden trackpad must not stay pressed
   releaseAll();
   store.set("pcr.padMode", mode);
 }
 setPadMode(padMode(store.get("pcr.padMode")));
 applyTheme(store.get("pcr.theme"));
+
+$("#admin-out").addEventListener("click", () => { buzz(); send({ t: "leave_admin" }); });
 
 // ---------- keys ----------
 // Modifier chips arm ctrl/shift/alt/win for the next key only.
@@ -506,6 +514,25 @@ for (const k of ["gain", "accel"]) {
     sendSettings();
   });
 }
+
+// Once, right after the first pairing: the one setting that differs from hand to hand, tried on the real pad.
+function startTune() {
+  showTab("pad");
+  setPadMode("trackpad");
+  $("#tune-gain").value = settings.gain;
+  $("#tune").hidden = false;
+  $("#tab-pad").classList.add("tuning");
+}
+function endTune() {
+  if ($("#tune").hidden) return;
+  $("#tune").hidden = true;
+  $("#tab-pad").classList.remove("tuning");
+  store.set("pcr.tuned", "1");
+}
+for (const type of ["input", "change"]) { // the Settings slider does the showing, saving and sending
+  $("#tune-gain").addEventListener(type, (e) => { $("#gain").value = e.target.value; $("#gain").dispatchEvent(new Event(type)); });
+}
+$("#tune-done").addEventListener("click", endTune);
 
 const vibration = $("#haptics");
 vibration.checked = store.get("pcr.haptics") !== "0";

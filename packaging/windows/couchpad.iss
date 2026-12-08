@@ -1,9 +1,9 @@
 ; Inno Setup 6 script. Build from the repo root after PyInstaller:
-;   iscc /DAppVersion=0.4.0 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
+;   iscc /DAppVersion=0.4.1 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
 ; Per-user install by default (no admin). The firewall task asks for elevation only when ticked.
 ; Test status: see packaging/README.md.
 #ifndef AppVersion
-  #define AppVersion "0.4.0"
+  #define AppVersion "0.4.1"
 #endif
 
 [Setup]
@@ -39,13 +39,21 @@ Name: "{userstartup}\PC Remote"; Filename: "{app}\Couchpad.exe"; Parameters: "--
 ; shellexec + runas = a UAC prompt for this one command, even in a per-user install
 Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Couchpad.exe"" & netsh advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Tasks: firewall; StatusMsg: "Adding firewall rule..."
 Filename: "{app}\Couchpad.exe"; Description: "Start Couchpad now"; Flags: nowait postinstall skipifsilent
-; the in-app update installs silently and passes /relaunch=1
-Filename: "{app}\Couchpad.exe"; Parameters: "--background"; Flags: nowait; Check: Relaunch
+; the in-app update installs silently and passes /relaunch=window (asked in the window) or /relaunch=1 (by itself)
+Filename: "{app}\Couchpad.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch
 
 [Code]
 function Relaunch: Boolean;
 begin
-  Result := ExpandConstant('{param:relaunch|0}') = '1';
+  Result := ExpandConstant('{param:relaunch|0}') <> '0';
+end;
+
+function RelaunchArgs(Param: String): String;
+begin
+  if ExpandConstant('{param:relaunch|0}') = 'window' then
+    Result := ''
+  else
+    Result := '--background';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

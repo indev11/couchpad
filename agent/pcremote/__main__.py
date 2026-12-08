@@ -13,7 +13,7 @@ from aiohttp import web
 from . import autostart, netinfo, qr, tray, update, window
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
-from .desktop import BUSY_KEY, PUBLISH_KEY, THEME_HOOKS, read_key
+from .desktop import BUSY_KEY, PUBLISH_KEY, THEME_HOOKS, UPDATE_KEY, read_key
 from .launcher import Launcher
 from .nowplaying import NowPlaying
 from .obs import Obs
@@ -171,7 +171,12 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
         print("Phones are blocked by Windows Firewall. Run in an Administrator Command Prompt:\n  "
               + netinfo.firewall_hint(cfg.port, program), flush=True)
     watcher = asyncio.create_task(watch_pin(pairing, lambda s: print(s, flush=True), show_qr=show_qr, address=current_ip))
-    updates = asyncio.create_task(update.watch(cfg, app[BUSY_KEY]))
+    def announce(message):
+        print(message, flush=True)
+        if icon is not None:
+            icon.notify(message, "Couchpad update")
+
+    updates = asyncio.create_task(update.watch(cfg, app[BUSY_KEY], app[UPDATE_KEY], announce))
     stop = asyncio.Event()
     icon = tray.start(cfg.port, cfg.theme, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
     if icon is not None:  # the tray logo follows the colour picked in the window

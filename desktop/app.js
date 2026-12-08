@@ -65,8 +65,9 @@ function show() {
 }
 window.addEventListener("hashchange", show);
 // "This window is open": new phones can only pair while it is (setting). Sent even when minimised.
-const alive = () => api("alive", {});
-alive();
+// The answer says whether a newer version is known, so the sidebar can say so on every screen.
+const alive = async () => { const r = await api("alive", {}); if (r.ok && r.data.update) showUpdate(r.data.update, r.data.can_install); };
+setTimeout(alive);
 setInterval(alive, 15000);
 window.addEventListener("pagehide", () => api("alive", { closing: true }, true));
 // Connect and Phones follow live changes (PIN used by a phone, a phone connecting); poll only what is on screen.
@@ -475,6 +476,7 @@ function renderSettings(d) {
   $("s-autostart").checked = d.autostart;
   $("s-awake").checked = d.keep_awake;
   $("s-autoupdate").checked = d.auto_update;
+  $("s-updatecheck").checked = d.update_check;
   $("s-obs").checked = d.obs;
   $("s-obs-port").value = d.obs_port;
   $("s-obs-password").value = "";
@@ -512,18 +514,42 @@ $("s-gain").addEventListener("change", (e) => putSetting({ gain: Number(e.target
 $("s-accel").addEventListener("change", (e) => putSetting({ accel: Number(e.target.value) }, "Acceleration"));
 $("themes").addEventListener("click", (e) => { const b = e.target.closest("[data-theme]"); if (b) putSetting({ theme: b.dataset.theme }, "Colour"); });
 $("s-autoupdate").addEventListener("change", (e) => putSetting({ auto_update: e.target.checked }, "Automatic updates"));
-let newer = null; // set once a check found a version this program can install itself
+$("s-updatecheck").addEventListener("change", (e) => putSetting({ update_check: e.target.checked }, "Update notices"));
+let newer = null; // a version this program can install itself
+function showUpdate(version, canInstall) {
+  newer = canInstall ? version : null;
+  $("side-update").hidden = false;
+  $("side-update-title").textContent = canInstall ? `Version ${version} is ready` : `Version ${version} is on GitHub`;
+  $("side-update-go").hidden = !canInstall;
+  $("s-update").textContent = canInstall ? `Update to ${version}` : "Check for updates";
+  $("s-update").classList.toggle("primary", canInstall);
+  $("s-update-state").textContent = canInstall ? `Version ${version} is available.` : `Version ${version} is on GitHub. This copy cannot install it by itself.`;
+}
+async function installUpdate() {
+  const box = $("updating");
+  $("h-updating").textContent = `Updating to ${newer}`;
+  $("updating-text").textContent = "Downloading. Couchpad then closes and comes back by itself. Phones reconnect.";
+  $("updating-close").hidden = true;
+  box.showModal();
+  const r = await api("update", { install: true });
+  const stuck = (text) => { $("updating-text").textContent = text; $("updating-close").hidden = false; };
+  if (!r.ok) return stuck(r.data.detail || "Couchpad did not answer.");
+  if (!r.data.installing) return stuck("Nothing to install.");
+  setTimeout(() => stuck("This is taking too long. Close the window and open Couchpad again."), 120000);
+}
+$("updating").addEventListener("cancel", (e) => { if ($("updating-close").hidden) e.preventDefault(); }); // Esc
+$("updating-close").addEventListener("click", () => $("updating").close());
+$("side-update-go").addEventListener("click", installUpdate);
 $("s-update").addEventListener("click", async () => {
+  if (newer) return installUpdate();
   const button = $("s-update"), state = $("s-update-state");
   button.disabled = true;
-  state.textContent = newer ? `Downloading ${newer}…` : "Checking…";
-  const r = await api("update", { install: !!newer });
+  state.textContent = "Checking…";
+  const r = await api("update", { install: false });
   button.disabled = false;
   if (!r.ok) state.textContent = r.data.detail || "Couchpad did not answer.";
-  else if (r.data.installing) { button.disabled = true; state.textContent = `Installing ${r.data.installing}. Couchpad restarts in the tray.`; }
   else if (!r.data.latest) state.textContent = "You have the latest version.";
-  else if (r.data.can_install) { newer = r.data.latest; button.textContent = `Update to ${newer}`; button.classList.add("primary"); state.textContent = `Version ${newer} is available.`; }
-  else state.textContent = `Version ${r.data.latest} is on GitHub. This copy cannot install it by itself.`;
+  else showUpdate(r.data.latest, r.data.can_install);
 });
 $("s-obs").addEventListener("change", (e) => putSetting({ obs: e.target.checked }, "OBS controls"));
 $("s-obs-password").addEventListener("change", (e) => putSetting({ obs_password: e.target.value }, "OBS password"));

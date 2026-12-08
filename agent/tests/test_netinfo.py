@@ -6,6 +6,8 @@ import pytest
 
 from pcremote import netinfo
 
+REAL_ADAPTERS = netinfo._windows_adapters  # conftest replaces it for every test
+
 
 def test_lan_ip_is_ipv4_string():
     assert isinstance(ipaddress.ip_address(netinfo.lan_ip()), ipaddress.IPv4Address)
@@ -94,3 +96,31 @@ def test_real_lan_ranks_above_vpn_virtual_and_tailscale(monkeypatch):
     assert [(n["ip"], n["kind"]) for n in netinfo.networks()] == [
         ("192.168.1.20", "lan"), ("172.29.64.1", "virtual"), ("100.101.102.103", "tailscale"), ("10.64.0.2", "vpn")]
     assert netinfo.lan_addresses()[0] == "192.168.1.20"
+
+
+def test_windows_is_asked_again_only_when_the_addresses_change_or_after_a_while(monkeypatch):
+    now, ip, calls = [1000.0], ["192.168.1.20"], []
+    monkeypatch.setattr(netinfo.sys, "platform", "win32")
+    monkeypatch.setattr(netinfo.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(netinfo, "lan_ip", lambda: ip[0])
+    monkeypatch.setattr(netinfo, "_adapter_ips", lambda: [ip[0]])
+    monkeypatch.setattr(netinfo, "_CACHE", {"at": 0.0, "key": None, "rows": None})
+
+    def run(*a, **k):
+        calls.append(ip[0])
+        return SimpleNamespace(stdout=json.dumps({"ip": ip[0], "name": "Wi-Fi"}))
+
+    assert REAL_ADAPTERS(run)[0]["ip"] == "192.168.1.20"
+    now[0] += 599
+    REAL_ADAPTERS(run)
+    assert len(calls) == 1  # same addresses: remembered
+    ip[0] = "192.168.1.30"
+    assert REAL_ADAPTERS(run)[0]["ip"] == "192.168.1.30"  # moved: asked at once
+    now[0] += 600
+    REAL_ADAPTERS(run)
+    assert len(calls) == 3
+
+    broken = []
+    ip[0] = "10.0.0.7"
+    assert REAL_ADAPTERS(lambda *a, **k: broken.append(1) or SimpleNamespace(stdout="nope")) is None
+    assert REAL_ADAPTERS(run) is None and broken == [1]  # a failure is not retried on every call

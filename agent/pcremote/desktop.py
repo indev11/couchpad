@@ -32,6 +32,7 @@ PUBLISH_KEY = web.AppKey("publish_key", object)
 THEME_HOOKS = web.AppKey("couchpad_theme_hooks", list)
 WINDOW_KEY = web.AppKey("window_open", object)
 BUSY_KEY = web.AppKey("phones_connected", object)
+UPDATE_KEY = web.AppKey("newer_version", object)
 WINDOW_TTL = 75.0  # a minimised window's timers may be slowed to once a minute
 EXPIRE_DAYS = (0, 30, 90, 365)
 SECTIONS = ("connect", "phones", "macros", "settings")
@@ -50,7 +51,7 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 TYPES = {".js": "text/javascript", ".css": "text/css"}
-SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days", "theme", "auto_update",
+SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days", "theme", "auto_update", "update_check",
                 "obs", "obs_port", "obs_password"}
 
 
@@ -141,13 +142,14 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     app[THEME_HOOKS] = hooks = []  # called with the new colour name (the tray icon)
     connected = connected if connected is not None else {}
     app[BUSY_KEY] = lambda: any(connected.values())
+    app[UPDATE_KEY] = found = {"latest": None}  # filled by update.watch and by "Check for updates"
     run = lambda f, *a: asyncio.get_running_loop().run_in_executor(None, f, *a)
     window = {"at": None}  # last heartbeat from the open window
     app[WINDOW_KEY] = lambda: window["at"] is not None and time.monotonic() - window["at"] < WINDOW_TTL
 
     async def alive(request):
         window["at"] = None if (await _body(request)).get("closing") is True else time.monotonic()
-        return web.json_response({"ok": True})
+        return web.json_response({"ok": True, "update": found["latest"], "can_install": updater.can_install()})
 
     def home() -> Path:
         return data_dir or appdata_dir()
@@ -280,6 +282,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
                 "accel": cfg.accel, "allow_public": cfg.allow_public, "keep_awake": cfg.keep_awake, "version": __version__,
                 "pair_window_only": cfg.pair_window_only, "expire_days": cfg.expire_days,
                 "data_dir": str(home()), "keys": sorted(KEY_NAMES), "theme": cfg.theme, "auto_update": cfg.auto_update,
+                "update_check": cfg.update_check,
                 "obs": cfg.obs, "obs_port": cfg.obs_port, "obs_has_password": bool(cfg.obs_password)}
 
     async def get_settings(request):
@@ -289,7 +292,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         body = await _body(request)
         fk = body.get("fullscreen_key")
         if (not body or set(body) - SETTING_KEYS
-                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only", "auto_update", "obs"))
+                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only", "auto_update", "update_check", "obs"))
                 or ("expire_days" in body and not (type(body["expire_days"]) is int and body["expire_days"] in EXPIRE_DAYS))
                 or ("fullscreen_key" in body and not (isinstance(fk, str) and fk in KEY_NAMES))
                 or ("theme" in body and not (isinstance(body["theme"], str) and body["theme"] in THEMES))
@@ -337,13 +340,14 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         wanted = (await _body(request)).get("install") is True
         try:
             release = await run(updater.check)
+            found["latest"] = release["version"] if release else None
             if not release:
                 return web.json_response({"current": __version__, "latest": None})
             if not (wanted and updater.can_install()):
                 return web.json_response({"current": __version__, "latest": release["version"],
                                           "can_install": updater.can_install()})
             path = await run(updater.download, release)
-            await run(updater.install, path)
+            await run(updater.install, path, True)  # asked from the window: bring the window back
         except ValueError as e:
             return _err(502, "bad_release", f"Not installed: {e}.")
         except Exception:

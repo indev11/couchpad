@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.1 (8 December 2026)
+
+- Windows: when Task Manager or another administrator window is in front, the phone shows "Switch back", which
+  returns to the previous window so the trackpad works again. No administrator rights needed.
+- Layout fixes: on very small phones the demo header, macro names and the send box no longer overlap or cut off; the
+  PC window keeps the whole QR code at its smallest size.
+
+- Phone: right after the first pairing, set the pointer speed while trying it on the trackpad (once, can be skipped
+  with Done).
+- A new version now shows up by itself: a notice in the window's sidebar with "Update and restart", and one by the
+  tray icon. Settings has an Updates group at the top, with a switch to turn the daily check off.
+- Updating no longer shows an installer window; Couchpad says it is updating, restarts and reopens its window.
+- Windows: Couchpad no longer starts PowerShell every few seconds to look at the network; it asks only when the
+  PC's addresses change (and every 10 minutes).
+
 ## 0.4.0 (8 December 2026)
 
 - New on the phone: presentation remote (next, previous, black screen, timer, pointer).

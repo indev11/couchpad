@@ -59,7 +59,7 @@ export class DemoSocket {
     const m = JSON.parse(data);
     const said = describe(m);
     if (said) this.announce(said);
-    if (m.t === "hello" || m.t === "pair") this.reply({ t: "ok", token: "demo", gain: 1, accel: 0.04, features: ["open", "clip", "windows", "mixer", "obs"] });
+    if (m.t === "hello" || m.t === "pair") this.reply({ t: "ok", token: "demo", gain: 1, accel: 0.04, features: ["open", "clip", "windows", "leave_admin", "mixer", "obs"] });
     else if (m.t === "ping") this.reply({ t: "pong" });
     else if (m.t === "devices") this.reply({ t: "devices", list: [{ name: "This phone (demo)", added: new Date().toISOString() }] });
     else if (m.t === "macros") this.reply(this.grid());
