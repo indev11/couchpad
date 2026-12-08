@@ -38,7 +38,7 @@ if (hashPin !== null) history.replaceState(null, "", location.pathname + locatio
 
 // ---------- status ----------
 function setStatus(kind) {
-  const [cls, text] = { ok: ["green", demo ? "Demo, no PC" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"], admin: ["amber", "Admin window on PC"] }[kind];
+  const [cls, text] = { ok: ["green", demo ? "Demo" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"], admin: ["amber", "Admin window on PC"] }[kind];
   if (kind === "admin" && $("#pc-card").dataset.state !== "admin") announce("Windows blocks input to administrator windows. Close it with the PC's mouse.", 6000);
   $("#dot").className = "dot " + cls;
   $("#status").textContent = $("#conn-stat").textContent = text;

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (8 December 2026)
 
 - New on the phone: presentation remote (next, previous, black screen, timer, pointer).
 - New with a Windows PC: volume mixer per program, list of open windows to switch to or close, send a link or text to
@@ -8,6 +8,7 @@
 - Windows window redesigned: the title bar and sidebar are one surface, and Connect is a lamp-lit code with the PIN as six tiles.
 - Settings, About: "Check for updates" and an "Update automatically" switch (off by default).
 - Android: the app could not reach the PC on Android 17. Fixed.
+- Macros tab with OBS on: the page buttons are no longer hidden behind the Macros / OBS switch.
 - Windows: when an administrator window (Task Manager, installers) is in front, the phone now says so instead of
   the trackpad silently doing nothing.
 

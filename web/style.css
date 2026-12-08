@@ -415,7 +415,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 #scan svg { width: 20px; height: 20px; }
 #host { min-height: var(--tap-lg); width: 100%; text-align: center; font-size: 16px; color: var(--text); background: var(--well); border: 1px solid var(--line-strong); border-radius: var(--r-md); outline: none; -webkit-user-select: text; user-select: text; }
 #host:focus { border-color: var(--accent); }
-#demo-exit { margin-left: auto; min-height: 32px; }
+#demo-exit { margin-left: auto; min-height: 32px; white-space: nowrap; }
+#dot { flex: none; }
 
 /* toast, sheets */
 #toast {
@@ -446,7 +447,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 /* macros: tiles with the icon on top, a small caption over the bold name */
 #macros { display: flex; flex-direction: column; gap: 12px; }
-#tab-macros #macros { min-height: 100%; justify-content: flex-end; } /* desktop has its own #macros */
+#tab-macros #macros { flex: 1 0 auto; justify-content: flex-end; } /* desktop has its own #macros; leaves room for #macro-seg */
 #tab-macros .chips { order: 2; } /* page switcher next to the tab bar */
 .macros-hint { text-align: center; }
 .macros-empty { margin: 48px 0; text-align: center; color: var(--muted); }
