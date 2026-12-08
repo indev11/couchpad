@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Couchpad: your phone as a remote for your PC</title>
+<meta name="description" content="Trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi. Free, open source, no account.">
+<meta property="og:title" content="Couchpad: your phone as a remote for your PC">
+<meta property="og:description" content="Trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi. Free, open source, no account.">
+<meta property="og:image" content="https://indev11.github.io/couchpad/icon-512.png">
+<meta name="theme-color" content="#0f1620">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">Couchpad</a>
+  <nav><a class="opt" href="./#install">Install</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad">GitHub</a></nav>
+</header>
+<main class="wrap">
+<section class="hero">
+  <div>
+    <h1>Control your PC from the couch</h1>
+    <p class="lead">Your phone becomes a trackpad, keyboard, media remote and macro pad, over your own Wi-Fi. No account, no cloud, no tracking.</p>
+    <div class="actions">
+      <a class="btn" href="demo/?demo">Try the demo</a>
+      <a class="btn alt" href="#install">How to install</a>
+    </div>
+    <p class="muted">Free and open source. Windows first; macOS and Linux are experimental.</p>
+  </div>
+  <div class="phone">
+    <div class="screen"><iframe src="demo/?demo" title="Couchpad demo: tap the buttons, nothing is sent anywhere"></iframe></div>
+    <p>Live demo. Nothing is sent anywhere. The trackpad needs a touch screen.</p>
+  </div>
+</section>
+
+<h2>What it does</h2>
+<ul class="shots">
+  <li><figure><img src="img/pad.png" alt="A large trackpad with media buttons below" width="585" height="1266" loading="lazy"><figcaption>Trackpad and keyboard</figcaption></figure></li>
+  <li><figure><img src="img/dpad.png" alt="Round arrow pad with OK in the middle" width="585" height="1266" loading="lazy"><figcaption>D-pad for the TV seat</figcaption></figure></li>
+  <li><figure><img src="img/media.png" alt="Now playing card with play controls" width="585" height="1266" loading="lazy"><figcaption>Now playing and Spotify</figcaption></figure></li>
+  <li><figure><img src="img/macros.png" alt="Grid of macro buttons" width="585" height="1266" loading="lazy"><figcaption>Your own macro buttons</figcaption></figure></li>
+</ul>
+
+<h2 id="install">Install</h2>
+<p class="muted">There is no download yet: the first release is coming. Until then, the program is built or run from the source on GitHub.</p>
+<div class="grid">
+  <div class="card wide">
+    <h3>1. On the computer</h3>
+    <p>Windows 10 or 11 with Python 3.11 or later:</p>
+    <pre><code>git clone https://github.com/indev11/couchpad
+cd couchpad
+py -m venv .venv
+.venv\Scripts\pip install -r agent\requirements.txt
+cd agent
+..\.venv\Scripts\python -m pcremote --tray</code></pre>
+    <p><a href="https://github.com/indev11/couchpad#run-from-source">macOS and Linux steps</a> · <a href="https://github.com/indev11/couchpad/blob/master/packaging/README.md">Build the Windows installer</a></p>
+  </div>
+  <div class="card">
+    <h3>2. On the phone: web app</h3>
+    <ol>
+      <li>Join the same Wi-Fi as the computer.</li>
+      <li>Scan the QR code the computer shows.</li>
+      <li>iPhone: Share, then Add to Home Screen. Android: Install app.</li>
+    </ol>
+    <p>Works on any current phone browser, with nothing from a store.</p>
+  </div>
+  <div class="card">
+    <h3>Or: iPhone and Android app</h3>
+    <p>Adds haptics, a built-in QR scanner, and opens even when the computer is off. Not in the app stores: you build or download it from GitHub Actions and sideload it. On iPhone with a free Apple ID it has to be reinstalled every 7 days.</p>
+    <p><a href="https://github.com/indev11/couchpad/blob/master/mobile/README.md">Sideloading steps</a></p>
+  </div>
+</div>
+
+<h2>Before you use it</h2>
+<div class="card warn narrow">
+  <p><strong>Use it on your home network only.</strong> Phone and computer talk over plain HTTP: the connection is not encrypted. Someone else on the same network could read what you type or take over control. Do not use it on public, hotel, school or office Wi-Fi.</p>
+  <p>A PIN pairs each phone, only local addresses are answered, and a phone can never write commands for your PC to run. <a href="https://github.com/indev11/couchpad/blob/master/SECURITY.md">Security details</a></p>
+</div>
+</main>
+<footer class="wrap">
+  <p><a href="privacy.html">Privacy</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad/blob/master/SECURITY.md">Security</a><a href="https://github.com/indev11/couchpad/blob/master/LICENSE">MIT licence</a></p>
+  <p>Windows, iPhone, Android, Spotify and other names belong to their owners. Couchpad is an independent project and is not affiliated with them.</p>
+</footer>
+</body>
+</html>

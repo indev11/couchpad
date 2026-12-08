@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Couchpad help</title>
+<meta name="description" content="Fix connection problems and get support for Couchpad.">
+<meta property="og:title" content="Couchpad help">
+<meta property="og:description" content="Fix connection problems and get support for Couchpad.">
+<meta property="og:image" content="https://indev11.github.io/couchpad/icon-512.png">
+<meta name="theme-color" content="#0f1620">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">Couchpad</a>
+  <nav><a class="opt" href="./#install">Install</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad">GitHub</a></nav>
+</header>
+<main class="wrap">
+<div class="narrow">
+<h1>Help</h1>
+<details open><summary>The phone cannot connect</summary>
+<p>Put both on the same Wi-Fi, not a guest network. Open the Couchpad window on the computer: it says what is blocking and shows the address to use.</p></details>
+<details><summary>I use a VPN</summary>
+<p>A VPN on either device can hide the local network. Pause it, or turn on its local network sharing option. In the Couchpad window, try the other addresses listed.</p></details>
+<details><summary>Windows firewall</summary>
+<p>Set your home network to Private. Or allow the port once in an administrator Command Prompt:</p>
+<pre><code>netsh advfirewall firewall add rule name="Couchpad" dir=in action=allow protocol=TCP localport=8765</code></pre>
+<p>Antivirus programs with their own firewall need an exception too.</p></details>
+<details><summary>iPhone will not load the page or find the computer</summary>
+<p>Allow Local Network access for Couchpad or Safari in Settings. If you use iCloud Private Relay, turn off "Limit IP Address Tracking" for this Wi-Fi.</p></details>
+<details><summary>It worked yesterday, not today</summary>
+<p>The computer may have a new IP address, be asleep, or be on a different network. Check the address in the Couchpad window. Reserving an address for the computer in your router stops it changing.</p></details>
+<details><summary>It keeps disconnecting</summary>
+<p>Phones suspend web pages in the background; Couchpad reconnects when you return. While a phone is connected, Couchpad keeps the computer from sleeping (Settings in the Couchpad window).</p></details>
+<details><summary>Nothing happens on the lock screen or in administrator windows</summary>
+<p>Windows does not allow it.</p></details>
+<details><summary>Use it away from home</summary>
+<p>Put both devices on a private VPN such as Tailscale and use the computer's Tailscale address. Never forward the port on your router.</p></details>
+<h2>Still stuck</h2>
+<p><a href="https://github.com/indev11/couchpad/issues">Open an issue on GitHub</a>. Remove PINs and addresses from screenshots. Security problems go through <a href="https://github.com/indev11/couchpad/security/advisories/new">private reporting</a>.</p>
+</div>
+</main>
+<footer class="wrap">
+  <p><a href="privacy.html">Privacy</a><a href="support.html">Help</a><a href="https://github.com/indev11/couchpad/blob/master/SECURITY.md">Security</a><a href="https://github.com/indev11/couchpad/blob/master/LICENSE">MIT licence</a></p>
+  <p>Windows, iPhone, Android, Spotify and other names belong to their owners. Couchpad is an independent project and is not affiliated with them.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Publishes site/ plus a copy of the phone page under demo/ (an https copy of it always runs in demo mode).
+name: pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ["site/**", "web/**", ".github/workflows/pages.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp -r site _site
+          cp -r web _site/demo
+          rm _site/demo/*.test.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

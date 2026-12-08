@@ -18,7 +18,9 @@ const SCROLL_PX = 12; // finger pixels per wheel notch
 const native = !!globalThis.Capacitor?.isNativePlatform?.();
 const ua = navigator.userAgent;
 const DEVICE_NAME = (/iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Phone") + (native ? " app" : "");
-let demo = new URLSearchParams(location.search).has("demo");
+// An https copy of this page (the website) cannot reach a PC, which only speaks http: it is always the demo.
+const hosted = location.protocol === "https:" && !native;
+let demo = hosted || new URLSearchParams(location.search).has("demo");
 let tries = 0;
 // The address that worked, then the PC's .local name for when its IP address has changed.
 const hosts = () => (native ? [...new Set([store.get("pcr.host"), store.get("pcr.alt")].filter(Boolean))] : [location.host]);
@@ -206,7 +208,7 @@ $("#demo-go").addEventListener("click", () => {
   drop();
   connect();
 });
-$("#demo-exit").addEventListener("click", () => { location.href = location.pathname; });
+$("#demo-exit").addEventListener("click", () => { location.href = hosted ? "../" : location.pathname; });
 $("#demo-exit").hidden = !demo;
 
 let sayTimer = 0;
