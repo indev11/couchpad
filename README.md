@@ -1,23 +1,47 @@
-# <img src="web/icon-192.png?v=0.4.1" alt="" width="40" align="top"> Couchpad
+<div align="center">
 
-Your phone as a trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi.
+<img src="web/icon-192.png?v=0.4.1" alt="" width="96">
+
+# Couchpad
+
+**Your phone as a trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi.**
+
 No account, no cloud, no telemetry. Free and open source.
 
-Also: a presentation remote, and on a Windows computer a volume mixer per program, switching and closing open
-windows, sending a link or text to the PC, and OBS scene, record and stream buttons.
+[![Release](https://img.shields.io/github/v/release/indev11/couchpad?style=flat-square&color=f59c34)](https://github.com/indev11/couchpad/releases/latest)
+![Platforms](https://img.shields.io/badge/Windows%20%7C%20iPhone%20%7C%20Android%20%7C%20Web-1c1713?style=flat-square)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-1c1713?style=flat-square)](LICENSE)
 
-**[Website](https://indev11.github.io/couchpad/)** · **[Try the demo in your browser](https://indev11.github.io/couchpad/demo/?demo)** · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
+[![Try the demo](https://img.shields.io/badge/Try%20the%20demo-f59c34?style=for-the-badge)](https://indev11.github.io/couchpad/demo/?demo)
+[![Download](https://img.shields.io/badge/Download-1c1713?style=for-the-badge&logo=github)](https://github.com/indev11/couchpad/releases/latest)
 
-<p>
-  <img src="site/img/pad.png?v=0.4.1" alt="Trackpad screen" width="200">
-  <img src="site/img/media.png?v=0.4.1" alt="Now playing screen" width="200">
-  <img src="site/img/macros.png?v=0.4.1" alt="Macro grid screen" width="200">
-</p>
+[Website](https://indev11.github.io/couchpad/) · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
 
+<img src="site/img/pad.png?v=0.4.1" alt="Trackpad screen" width="200">
+<img src="site/img/dpad.png?v=0.4.1" alt="D-pad screen" width="200">
+<img src="site/img/media.png?v=0.4.1" alt="Now playing screen" width="200">
+<img src="site/img/macros.png?v=0.4.1" alt="Macro grid screen" width="200">
+
+</div>
+
+> [!WARNING]
 > **Plain HTTP, home networks only.** The connection between phone and computer is not encrypted. Do not use
 > Couchpad on public or shared Wi-Fi. Details in [SECURITY.md](SECURITY.md).
 
-## What works where
+## ✨ Features
+
+| Feature | What it does |
+|---|---|
+| 🖱️ **Trackpad and keyboard** | Move, click, scroll and type from the couch |
+| 🎵 **Media remote** | Playback and volume, with a now playing screen |
+| 🎛️ **Macro pad** | Your own buttons for shortcuts and commands |
+| 📽️ **Presentation remote** | Next, previous, black screen, timer, pointer |
+| 🔊 **Volume mixer** <sub>Windows</sub> | Volume per program |
+| 🪟 **Window switcher** <sub>Windows</sub> | Switch to or close open windows |
+| 📨 **Send to PC** <sub>Windows</sub> | Send a link or text to the computer |
+| 🎥 **OBS** <sub>Windows</sub> | Scene, record and stream buttons |
+
+## 💻 What works where
 
 | | Status |
 |---|---|
@@ -26,7 +50,7 @@ windows, sending a link or text to the PC, and OBS scene, record and stream butt
 | Phone: any modern browser | Web app, nothing to install |
 | Phone: iPhone app, Android app | In [releases](https://github.com/indev11/couchpad/releases/latest) for sideloading ([mobile/](mobile/README.md)). Not in any store |
 
-## Windows
+## 📦 Install on Windows
 
 Download `Couchpad-Setup.exe` from the [latest release](https://github.com/indev11/couchpad/releases/latest).
 
@@ -35,7 +59,12 @@ Download `Couchpad-Setup.exe` from the [latest release](https://github.com/indev
 2. The Couchpad window shows a QR code, the address and a PIN.
 3. Scan the QR with the phone camera. On iPhone, tap Share, then Add to Home Screen, and enter the PIN once more.
 
-## Run from source
+<a name="run-from-source"></a>
+
+## 🛠️ Run from source
+
+<details>
+<summary>Windows, macOS and Linux commands (Python 3.11 or later)</summary>
 
 Python 3.11 or later.
 
@@ -69,7 +98,12 @@ cd agent
 
 Building the Windows installer: [packaging/](packaging/README.md).
 
-## Phone cannot connect
+</details>
+
+## 🔌 Phone cannot connect
+
+<details>
+<summary>Seven things to check</summary>
 
 1. **Same network.** Phone and computer on the same Wi-Fi or router, not a guest network (guest networks and
    some mesh settings isolate devices).
@@ -91,14 +125,16 @@ Building the Windows installer: [packaging/](packaging/README.md).
 7. **Away from home:** put both devices on a private VPN such as [Tailscale](https://tailscale.com) and use the
    computer's Tailscale address. Never forward the port on your router.
 
-## Limits
+</details>
+
+## 🚧 Limits
 
 - Local network only: no relay and no remote access of its own.
 - No screen viewing. It is a remote control, not a remote desktop.
 - It cannot control the lock screen or administrator windows (Task Manager, installers, UAC prompts): Windows
   blocks input from normal programs there. The phone says when that is why nothing moves.
 
-## More
+## 📚 More
 
 - [Reference](docs/reference.md): desktop window, macros, config, command line.
 - [Store requirements](docs/app-store.md): what publishing the iPhone app would take.
