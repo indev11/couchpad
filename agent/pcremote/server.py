@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import desktop, netinfo, power, protocol
+from . import admin, desktop, netinfo, power, protocol
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -126,7 +126,8 @@ def _dispatch(backend, cmd, curve):
 def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None,
              desktop_opts: dict | None = None, keep_awake=power.keep_awake,
              is_locked=power.is_locked, admin_in_front=power.admin_in_front, window_gate: bool = False, on_paired=None,
-             desk=None, mixer=None, obs=None) -> web.Application:
+             desk=None, mixer=None, obs=None, refuse_local: bool = False) -> web.Application:
+    # refuse_local: admin mode. A program on this PC must not connect as a phone and borrow our rights.
     # desk, mixer, obs: optional extras; a phone only shows controls for what is listed in "features".
     # window_gate: the PIN is only shown in the Couchpad window (not a console), so pairing can require it open.
     tasks: set = set()  # strong refs to running macro tasks
@@ -148,6 +149,8 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             log.debug("keep awake failed", exc_info=True)
 
     async def ws_handler(request):
+        if refuse_local and admin.is_this_computer(request.remote or ""):
+            raise web.HTTPForbidden(text="in admin mode only other devices can connect")
         origin = request.headers.get("Origin")
         if origin is not None and origin not in APP_ORIGINS and urlsplit(origin).netloc != request.host:
             raise web.HTTPForbidden(text="cross-origin websocket refused")

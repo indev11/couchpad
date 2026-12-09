@@ -47,7 +47,7 @@ Couchpad listens on all adapters but answers only peers on your local network: p
 
 ## Macros
 
-The Macros tab is a grid of buttons that each run a short list of steps on the PC. Stored in `%APPDATA%\pcremote\macros.json` (or `PCREMOTE_HOME\macros.json`). A default set (Mute Mic, Show Desktop, Screenshot, Task Manager, Lock PC, Sleep) is created on first run.
+The Macros tab is a grid of buttons that each run a short list of steps on the PC. Stored in `%APPDATA%\pcremote\macros.json` (or `PCREMOTE_HOME\macros.json`). A default set (Switch App, Close Window, Show Desktop, File Explorer, Snip Screen, Task Manager, Lock PC, Sleep) is created on first run.
 
 ```json
 {
@@ -106,11 +106,11 @@ Step kinds (exactly one per step):
 
 **On the phone.** Tap a button to run it. Long-press a button to edit, move or delete it; long-press a page chip to rename or delete the page. Tap `+` in the grid to add a button and `+` next to the page chips to add a page. The phone editor can create key, text, media, wait, link and app steps.
 
-## Media tab: Spotify and now playing
+## Media tab
 
-The Media tab has three segments: Player (system media keys), Spotify and Anime (YouTube-style player shortcuts; click the video on the PC first). The Spotify segment shows whatever is playing on the PC (title, artist, progress), because it reads the Windows media session, so it works for any player that reports to Windows, not only Spotify. It has previous / play-pause / next, volume, an "Open Spotify" button and a search box that opens the Spotify search on the PC (`spotify:search:<query>`, up to 100 characters).
+One screen: what is playing on the PC (title, artist, progress, read from the Windows media session, so any player that reports to Windows), seek / previous / play-pause / next, volume, Fullscreen and Stop. Below it are sections that open when wanted and stay as you left them: **Video controls** (YouTube-style player keys; click the video on the PC first), **Volume per app** and **Spotify** (open it, or search: `spotify:search:<query>`, up to 100 characters).
 
-The phone asks for the current track every 2 seconds, only while the Spotify segment is on screen. Reading uses the `winrt-Windows.Media.Control` packages pinned in `agent/requirements.txt` (reinstall with `pip install -r agent\requirements.txt` after updating). If they are missing or Windows reports no session, the card says "Nothing playing". Search and Open need the Spotify app installed on the PC.
+The phone asks for the current track every 2 seconds, only while the Media tab is on screen. Reading uses the `winrt-Windows.Media.Control` packages pinned in `agent/requirements.txt` (reinstall with `pip install -r agent\requirements.txt` after updating). If they are missing or Windows reports no session, the card says "Nothing playing". Search and Open need the Spotify app installed on the PC.
 
 ## Managing devices
 
@@ -133,7 +133,7 @@ Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremot
 |---|---|---|
 | `port` | `8765` | listen port |
 | `fullscreen_key` | `"f"` | key sent by the fullscreen button; a lowercase key name (e.g. `"f"`, `"f11"`), invalid values fall back to `"f"` |
-| `gain` | `1.0` | pointer speed multiplier |
+| `gain` | `1.5` | pointer speed multiplier |
 | `accel` | `0.04` | pointer acceleration |
 | `theme` | `"amber"` | colour of the PC window and tray icon: `amber`, `ember`, `rose`, `sage`, `lagoon` or `linen` (light). Each phone picks its own in its Settings |
 | `keep_awake` | `true` | keep the computer awake while a phone is connected |
@@ -147,3 +147,7 @@ Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremot
 | `allow_public` | `false` | also answer peers outside the local network (see [Network guard](#network-guard)) |
 
 Set `PCREMOTE_HOME` to use another folder for config and paired devices.
+
+## Administrator windows (Windows, on by default)
+
+The installer box "Control Task Manager and other administrator windows" is ticked unless you untick it. It asks for permission once, puts a second copy in `Program Files\Couchpad Admin` and registers a scheduled task named `Couchpad` that runs it with administrator rights; starting Couchpad as usual starts that task. In this mode links, apps and macro commands still start without administrator rights, only other devices can connect as phones, and a macro may press one key combination in an administrator window but not type text or a sequence there. UAC prompts and the lock screen stay out of reach. Your account must be an administrator. To turn it off, run the installer again with the box unticked.

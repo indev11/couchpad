@@ -147,7 +147,7 @@ export function initExtras({ send, announce }) {
   });
 
   // Ask the PC only for what is on screen.
-  const polls = [["mixer", () => !$("#tab-media").hidden && !$("#media-mixer").hidden], ["obs", () => !$("#tab-macros").hidden && !$("#obs").hidden]];
+  const polls = [["mixer", () => !$("#tab-media").hidden && $("#m-mixer").open && !$("#m-mixer").hidden], ["obs", () => !$("#tab-macros").hidden && !$("#obs").hidden]];
   const running = new Map();
   function sync(connected) {
     for (const [what, visible] of polls) {

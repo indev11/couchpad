@@ -39,9 +39,9 @@ test("pageButtons", () => {
   assert.deepEqual(pageButtons(pages, "nope"), []);
 });
 
-test("ICONS has the 24 names plus fallback", () => {
-  const names = "mic mic-off volume play pause skip monitor camera lock moon power globe app keyboard text folder music video home search star bolt settings clock".split(" ");
-  assert.equal(names.length, 24);
+test("ICONS has the 27 names plus fallback", () => {
+  const names = "mic mic-off volume play pause skip monitor camera lock moon power globe app keyboard text folder music video home search star bolt settings clock close clipboard chart".split(" ");
+  assert.equal(names.length, 27);
   for (const n of [...names, "fallback"]) assert.ok(typeof ICONS[n] === "string" && ICONS[n].length > 0, n);
 });
 

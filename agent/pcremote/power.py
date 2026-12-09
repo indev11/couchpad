@@ -51,6 +51,11 @@ def admin_in_front() -> bool:
     """True when the window in front runs as administrator and we do not: Windows then drops our mouse and keys."""
     if sys.platform != "win32" or ctypes.windll.shell32.IsUserAnAdmin():
         return False
+    return foreground_elevated()
+
+
+def foreground_elevated() -> bool:
+    """True when the window in front runs as administrator."""
     u = ctypes.WinDLL("user32")
     u.GetForegroundWindow.restype = wintypes.HWND
     u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]

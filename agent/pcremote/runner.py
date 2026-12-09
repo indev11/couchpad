@@ -18,8 +18,11 @@ class Busy(Exception):
 
 
 class MacroRunner:
-    def __init__(self, backend, launcher, sleep=asyncio.sleep):
+    def __init__(self, backend, launcher, sleep=asyncio.sleep, admin_front=None):
         self.backend, self.launcher, self.sleep = backend, launcher, sleep
+        # admin mode only: macros.json can be changed by any program, so a macro may press one key combination in
+        # an administrator window, but never type text or a sequence there.
+        self.admin_front = admin_front
         self.running: str | None = None
 
     async def run(self, button: dict) -> RunResult:
@@ -27,7 +30,10 @@ class MacroRunner:
             raise Busy(self.running)
         self.running = button["id"]
         try:
+            many = sum("key" in s or "text" in s for s in button["steps"]) > 1
             for i, s in enumerate(button["steps"]):
+                if self.admin_front and ("text" in s or ("key" in s and many)) and self.admin_front():
+                    return RunResult(False, i, "admin window")
                 err = await self._step(s)
                 if err:
                     return RunResult(False, i, err)

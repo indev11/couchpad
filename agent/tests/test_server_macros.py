@@ -73,7 +73,7 @@ async def test_macros_reply_has_seed_grid_and_rev(client, mx):
     ws, _ = await pair(client, mx)
     r = await rpc(ws, {"t": "macros"})
     assert r["t"] == "macros" and r["rev"] and r["readonly"] is False and r["warning"] is None
-    assert [b["label"] for b in r["pages"][0]["buttons"]][:2] == ["Mute Mic", "Show Desktop"]
+    assert [b["label"] for b in r["pages"][0]["buttons"]][:2] == ["Switch App", "Close Window"]
 
 
 async def test_macros_reply_contains_no_command_text(client, mx):
@@ -91,7 +91,7 @@ async def test_macros_reply_contains_no_command_text(client, mx):
 
 async def test_unauthenticated_macro_messages_do_nothing(client, mx):
     ws = await client.ws_connect("/ws")
-    await ws.send_json({"t": "macro_run", "id": "b-mute", "confirm": True})
+    await ws.send_json({"t": "macro_run", "id": "b-switch", "confirm": True})
     assert await ws.receive_json() == {"t": "err", "reason": "auth_required"}
     assert await closed(ws)
     assert mx["backend"].acts() == [] and mx["ln"].calls == []
@@ -193,7 +193,7 @@ async def test_macro_messages_ignored_when_macros_not_configured(aiohttp_client,
     c = await aiohttp_client(app_for(mx, macros=None, runner=None, launcher=None))
     ws, _ = await pair(c, mx)
     for t in ("macros", "apps", "macro_run", "macro_save"):
-        await ws.send_json({"t": t, "id": "b-mute"})
+        await ws.send_json({"t": t, "id": "b-switch"})
     await ws.send_json({"t": "devices"})
     assert (await ws.receive_json())["t"] == "devices"
     assert mx["backend"].acts() == []
@@ -222,8 +222,8 @@ async def test_runner_exception_gives_done_error_and_clears_running(aiohttp_clie
             raise RuntimeError("secret rundll32")
 
     ws, _ = await pair(await aiohttp_client(app_for(mx, runner=Boom(mx["backend"], mx["ln"]))), mx)
-    r = await rpc(ws, {"t": "macro_run", "id": "b-mute"})
-    assert r == {"t": "macro_done", "id": "b-mute", "ok": False, "step": None, "error": "error"}
+    r = await rpc(ws, {"t": "macro_run", "id": "b-switch"})
+    assert r == {"t": "macro_done", "id": "b-switch", "ok": False, "step": None, "error": "error"}
     assert await rpc(ws, {"t": "apps"}) == APPS
 
 

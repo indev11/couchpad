@@ -17,12 +17,13 @@ import time
 import urllib.request
 from pathlib import Path
 
-from . import __version__
+from . import __version__, admin
 
 REPO = "indev11/couchpad"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 DOWNLOADS = f"https://github.com/{REPO}/releases/download/"
 SETUP = "Couchpad-Setup.exe"
+WINDOW_REQUEST = ".open-window"
 # !firewall: the rule from the first install still applies, and re-adding it would raise an administrator prompt.
 # /VERYSILENT: no installer window at all; Couchpad shows its own "Updating" message.
 FLAGS = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FORCECLOSEAPPLICATIONS", "/MERGETASKS=!firewall"]
@@ -61,7 +62,11 @@ def download(release: dict, get=fetch) -> Path:
     data = get(release["setup"])
     if want is None or hashlib.sha256(data).hexdigest() != want.lower():
         raise ValueError("the download does not match its checksum")
-    path = Path(tempfile.mkdtemp(prefix="couchpad-update-")) / SETUP
+    # admin mode runs this installer with its rights: keep it where no other program can swap it
+    folder = admin.here() / "update" if admin.active() else None
+    if folder:
+        folder.mkdir(exist_ok=True)
+    path = Path(tempfile.mkdtemp(prefix="couchpad-update-", dir=folder)) / SETUP
     path.write_bytes(data)
     return path
 
@@ -70,9 +75,21 @@ def install(path: Path, window: bool = False) -> None:
     """Start the installer on its own; it closes Couchpad, replaces it and starts it again, with its window if asked."""
     if sys.platform == "win32":
         ctypes.windll.kernel32.SetDllDirectoryW(None)  # PyInstaller's DLL folder must not leak into the installer
-    subprocess.Popen([str(path), *FLAGS, f"/relaunch={'window' if window else 1}"], close_fds=True,
+    flags = FLAGS
+    if admin.active():
+        flags = [f.replace("=!firewall", "=adminmode,!firewall") for f in FLAGS]
+        if window:
+            (admin.here() / WINDOW_REQUEST).write_text("1", encoding="utf-8")
+    subprocess.Popen([str(path), *flags, f"/relaunch={'window' if window else 1}"], close_fds=True,
                      env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"},  # the relaunched app is its own instance
                      creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+
+
+def take_window_request() -> bool:
+    flag = admin.here() / WINDOW_REQUEST
+    asked = flag.exists()
+    flag.unlink(missing_ok=True)
+    return asked
 
 
 async def watch(cfg, busy, found: dict, notify=lambda message: None, *, first: float = 60, tick: float = 600,

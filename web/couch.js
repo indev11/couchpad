@@ -30,8 +30,12 @@ export function installMode({ ua, standalone, dismissed, canPrompt }) {
   return /iPhone|iPad|iPod/.test(ua) ? "ios" : null;
 }
 
-// Saved Media segment. The "anime" segment was called "youtube" before; keep old saves working.
-export const mediaMode = (stored) => (stored === "youtube" ? "anime" : ["spotify", "anime", "mixer"].includes(stored) ? stored : "player");
+// Which Media sections are open. Before 0.4.2 Media had one mode at a time ("youtube" was an old name for "anime").
+export function openSections(saved, oldMode) {
+  if (saved != null) return saved.split(" ").filter(Boolean);
+  const was = { youtube: "video", anime: "video", mixer: "mixer", spotify: "spotify" }[oldMode];
+  return was ? [was] : [];
+}
 
 // Now-playing progress. elapsedMs: time since the reply carrying pos arrived; only a playing track advances.
 export const progressAt = (pos, dur, playing, elapsedMs) =>

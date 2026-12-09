@@ -1,5 +1,5 @@
-"Switch back" gets the phone working again after Task Manager, a new version now announces itself and updates without
-an installer window, pointer speed is asked once after pairing, much less CPU use on the PC, and layout fixes.
+The phone can now control Task Manager and other administrator windows, Media is one screen, Type opens the keyboard
+at once and has a built-in PC keyboard, a one-page installer, and pointer speed starts at 1.5.
 
 | File | What it is |
 |---|---|
@@ -9,8 +9,8 @@ an installer window, pointer speed is asked once after pairing, much less CPU us
 | `Couchpad-unsigned.ipa` | iPhone app, unsigned: sign it with your own Apple ID ([steps](https://github.com/indev11/couchpad/blob/master/mobile/README.md)) |
 | `SHA256SUMS.txt` | Checksums |
 
-From this version Couchpad asks GitHub once a day whether there is a newer release. Turn that off in Settings, Updates.
-Coming from 0.4.0, the installer's progress bar shows one last time.
+**To control administrator windows after updating from an older version:** download `Couchpad-Setup.exe` and run it
+with the box ticked. The update button in the app keeps your current setting.
 
 **Home networks only.** The connection between phone and computer is not encrypted; see
 [SECURITY.md](https://github.com/indev11/couchpad/blob/master/SECURITY.md).

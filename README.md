@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/icon-192.png?v=0.4.1" alt="" width="96">
+<img src="web/icon-192.png?v=0.4.2" alt="" width="96">
 
 # Couchpad
 
@@ -17,10 +17,10 @@ No account, no cloud, no telemetry. Free and open source.
 
 [Website](https://indev11.github.io/couchpad/) · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
 
-<img src="site/img/pad.png?v=0.4.1" alt="Trackpad screen" width="200">
-<img src="site/img/dpad.png?v=0.4.1" alt="D-pad screen" width="200">
-<img src="site/img/media.png?v=0.4.1" alt="Now playing screen" width="200">
-<img src="site/img/macros.png?v=0.4.1" alt="Macro grid screen" width="200">
+<img src="site/img/pad.png?v=0.4.2" alt="Trackpad screen" width="200">
+<img src="site/img/dpad.png?v=0.4.2" alt="D-pad screen" width="200">
+<img src="site/img/media.png?v=0.4.2" alt="Now playing screen" width="200">
+<img src="site/img/macros.png?v=0.4.2" alt="Macro grid screen" width="200">
 
 </div>
 
@@ -55,7 +55,9 @@ No account, no cloud, no telemetry. Free and open source.
 Download `Couchpad-Setup.exe` from the [latest release](https://github.com/indev11/couchpad/releases/latest).
 
 1. Run `Couchpad-Setup.exe`. The build is not code-signed, so SmartScreen says "Unknown publisher": More info,
-   Run anyway. The ticked firewall box lets phones on **Private** networks connect (asks for administrator once).
+   Run anyway. Windows asks for permission once. The ticked box lets the phone control Task Manager and other
+   administrator windows; **untick it on shared or public Wi-Fi** ([why](SECURITY.md)). Phones connect on **Private**
+   networks.
 2. The Couchpad window shows a QR code, the address and a PIN.
 3. Scan the QR with the phone camera. On iPhone, tap Share, then Add to Home Screen, and enter the PIN once more.
 
@@ -131,8 +133,8 @@ Building the Windows installer: [packaging/](packaging/README.md).
 
 - Local network only: no relay and no remote access of its own.
 - No screen viewing. It is a remote control, not a remote desktop.
-- It cannot control the lock screen or administrator windows (Task Manager, installers, UAC prompts): Windows
-  blocks input from normal programs there. The phone says when that is why nothing moves.
+- It cannot control the lock screen or UAC prompts. Administrator windows (Task Manager and the like) work with
+  the installer's box ticked (the default); without it the phone says why nothing moves.
 
 ## 📚 More
 

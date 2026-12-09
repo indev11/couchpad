@@ -7,7 +7,7 @@ import webbrowser
 from pathlib import Path
 from urllib.parse import urlencode
 
-from . import autostart
+from . import admin, autostart
 from .config import MARKS
 
 
@@ -42,7 +42,7 @@ def login_path(path: str, key: str | None) -> str:
     return "/desktop/login?" + urlencode({"k": key, **({"to": to} if to else {})})
 
 
-def open_page(port: int, path: str = "/desktop", opener=webbrowser.open, find=app_browser, popen=subprocess.Popen,
+def open_page(port: int, path: str = "/desktop", opener=None, find=app_browser, popen=admin.popen,
               key=None, native: bool | None = None) -> bool:
     """Open the desktop window: our own window on Windows, else an app window (Edge/Chrome), else the default browser.
     PCREMOTE_NO_BROWSER=1 suppresses it (tests, smoke)."""
@@ -64,12 +64,16 @@ def open_page(port: int, path: str = "/desktop", opener=webbrowser.open, find=ap
             return True
         except OSError:
             pass
+    if opener is None:
+        opener = admin.open_target if admin.active() else webbrowser.open
+        opener(url)
+        return True
     return bool(opener(url))
 
 
 def open_file(path: Path) -> None:
     if sys.platform == "win32":
-        os.startfile(path)  # noqa: S606
+        admin.open_target(path)
     else:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
 

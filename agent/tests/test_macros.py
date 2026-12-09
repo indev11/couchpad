@@ -38,7 +38,7 @@ def test_missing_file_creates_seeds(store, path):
     assert path.exists()
     assert [p["name"] for p in loaded.pages] == ["Main"]
     view = public_view(loaded)
-    assert len(view["pages"][0]["buttons"]) == 6
+    assert len(view["pages"][0]["buttons"]) == 8
     assert sum(b["protected"] for b in view["pages"][0]["buttons"]) == 2
     assert not loaded.readonly and loaded.warning is None
     assert store.load().rev == loaded.rev

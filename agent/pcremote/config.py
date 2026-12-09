@@ -19,7 +19,7 @@ MARKS = {"amber": ("#1c1713", "#342c25", "#f59c34"), "ember": ("#1f1613", "#3829
 class Config:
     port: int = 8765
     fullscreen_key: str = "f"
-    gain: float = 1.0
+    gain: float = 1.5
     accel: float = 0.04
     allow_public: bool = False
     keep_awake: bool = True  # while a phone is connected

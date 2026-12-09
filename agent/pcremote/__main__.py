@@ -4,17 +4,19 @@ import ctypes
 import errno
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 from aiohttp import web
 
-from . import autostart, netinfo, qr, tray, update, window
+from . import admin, autostart, netinfo, qr, tray, update, window
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
 from .desktop import BUSY_KEY, PUBLISH_KEY, THEME_HOOKS, UPDATE_KEY, read_key
 from .launcher import Launcher
+from . import power
 from .nowplaying import NowPlaying
 from .obs import Obs
 from .macros import MacroStore
@@ -121,8 +123,8 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
             icon.notify(f"{name} can now control this PC. Not you? Open Couchpad, Phones, Revoke.", "New phone paired")
 
     store.prune(cfg.expire_days)
-    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher), launcher, NowPlaying(),
-                   window_gate=use_tray, on_paired=paired, **extras(cfg))
+    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher, admin_front=power.foreground_elevated if admin.active() else None), launcher, NowPlaying(),
+                   window_gate=use_tray, on_paired=paired, refuse_local=admin.active(), **extras(cfg))
     runner = web.AppRunner(app)
     await runner.setup()
     try:
@@ -181,7 +183,8 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     icon = tray.start(cfg.port, cfg.theme, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
     if icon is not None:  # the tray logo follows the colour picked in the window
         app[THEME_HOOKS].append(lambda name: setattr(icon, "icon", tray.mark(name)))
-    if opens_window(getattr(sys, "frozen", False), first_launch, background):
+    asked = admin.active() and update.take_window_request()  # "Update and restart" was pressed in the window
+    if asked or opens_window(getattr(sys, "frozen", False), first_launch, background):
         tray.open_page(cfg.port)
     try:
         await stop.wait()
@@ -205,6 +208,20 @@ def serve(port: int | None = None, use_tray: bool = False, background: bool = Fa
         return 0
 
 
+def hand_over(background: bool, port: int | None = None, sleep=time.sleep) -> bool:
+    """With admin mode installed, an ordinary start only starts the admin copy and shows its window."""
+    if admin.elevated() or not admin.installed() or not admin.start_task():
+        return False
+    if not background:
+        port = port or load().port
+        for _ in range(50):
+            if is_couchpad(port):
+                tray.open_page(port)
+                break
+            sleep(0.2)
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pcremote")
     ap.add_argument("--port", type=int, help="listen port (overrides config.json)")
@@ -219,8 +236,18 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("autostart").add_argument("state", choices=["on", "off", "status"])
     sub.add_parser("desktop", help="open the Couchpad window of the running instance")
     sub.add_parser("window").add_argument("path")  # internal: the window process that open_page starts
+    sub.add_parser("shell-open").add_argument("target")  # internal: admin mode opens things with this
+    sub.add_parser("admin").add_argument("state", choices=["on", "off"])  # run by the installer, elevated
     a = ap.parse_args(argv)
 
+    if admin.active():
+        admin.scrub(temp=admin.here() / "tmp")
+    if a.cmd == "shell-open":
+        os.startfile(a.target)  # noqa: S606
+        return 0
+    if a.cmd == "admin":
+        admin.setup(a.state == "on")
+        return 0
     if a.cmd == "window":
         port = a.port or load().port
         url = tray.local_url(port, tray.login_path(a.path, read_key()))
@@ -260,6 +287,8 @@ def main(argv: list[str] | None = None) -> int:
         elif a.state == "off":
             autostart.disable()
         print("Autostart is " + ("on" if autostart.is_enabled() else "off") + ".")
+        return 0
+    if getattr(sys, "frozen", False) and not a.port and hand_over(a.background):
         return 0
     return serve(a.port, a.tray, a.background)
 

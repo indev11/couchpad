@@ -3,9 +3,11 @@
 const key = (label, k, mods, icon, id) => ({ id, label, icon, color: "accent", protected: false, steps: [{ key: k, mods }] });
 const locked = (label, icon, id) => ({ id, label, icon, color: "accent", protected: true });
 const seed = () => [{ id: "p-main", name: "Main", buttons: [
-  key("Mute Mic", "k", ["win", "alt"], "mic-off", "b-mute"),
+  key("Switch App", "tab", ["alt"], "app", "b-switch"),
+  key("Close Window", "f4", ["alt"], "close", "b-close"),
   key("Show Desktop", "d", ["win"], "monitor", "b-desktop"),
-  key("Screenshot", "s", ["win", "shift"], "camera", "b-shot"),
+  key("File Explorer", "e", ["win"], "folder", "b-explorer"),
+  key("Snip Screen", "s", ["win", "shift"], "camera", "b-shot"),
   key("Task Manager", "esc", ["ctrl", "shift"], "chart", "b-taskmgr"),
   locked("Lock PC", "lock", "b-lock"),
   locked("Sleep", "moon", "b-sleep"),
@@ -59,7 +61,7 @@ export class DemoSocket {
     const m = JSON.parse(data);
     const said = describe(m);
     if (said) this.announce(said);
-    if (m.t === "hello" || m.t === "pair") this.reply({ t: "ok", token: "demo", gain: 1, accel: 0.04, features: ["open", "clip", "windows", "leave_admin", "mixer", "obs"] });
+    if (m.t === "hello" || m.t === "pair") this.reply({ t: "ok", token: "demo", gain: 1.5, accel: 0.04, features: ["open", "clip", "windows", "leave_admin", "mixer", "obs"] });
     else if (m.t === "ping") this.reply({ t: "pong" });
     else if (m.t === "devices") this.reply({ t: "devices", list: [{ name: "This phone (demo)", added: new Date().toISOString() }] });
     else if (m.t === "macros") this.reply(this.grid());

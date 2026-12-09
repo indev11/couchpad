@@ -5,6 +5,8 @@ import sys
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
+from . import admin
+
 MAX_APPS = 500
 DEFAULT_TIMEOUT, MAX_TIMEOUT = 30, 300
 
@@ -44,7 +46,7 @@ def _default_roots() -> list[Path]:
 def _open(target) -> None:
     """The system's default handler for a URL or file."""
     if sys.platform == "win32":
-        os.startfile(target)
+        admin.open_target(target)
     else:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(target)])
 
@@ -78,7 +80,7 @@ class Launcher:
         if not hit:
             raise AppNotFound(app_id)
         try:
-            os.startfile(str(hit[1]))
+            admin.open_target(str(hit[1]))
         except OSError:  # shortcut deleted since the scan
             raise AppNotFound(app_id) from None
 
@@ -88,7 +90,7 @@ class Launcher:
         timeout = min(timeout or DEFAULT_TIMEOUT, MAX_TIMEOUT)
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
-            proc = subprocess.Popen(argv, cwd=cwd, creationflags=flags, stdin=subprocess.DEVNULL,
+            proc = admin.popen(argv, cwd=cwd, creationflags=flags, stdin=subprocess.DEVNULL,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except (OSError, ValueError):
             return None, "cannot start"

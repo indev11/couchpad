@@ -123,8 +123,8 @@ p { margin: 0; }
 .label { font-size: var(--fs-sm); color: var(--muted); }
 .figure { font-size: var(--fs-xl); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 /* the one lit key on each screen */
-.transport .play, .spctl .primary, .dpad .ok, .animemain .play { background: var(--lit); color: var(--on-accent); box-shadow: var(--lit-shadow); }
-.transport .play:active:not(:disabled), .spctl .primary:active:not(:disabled), .dpad .ok:active:not(:disabled), .animemain .play:active:not(:disabled) {
+.transport .play, .spctl .primary, .dpad .ok { background: var(--lit); color: var(--on-accent); box-shadow: var(--lit-shadow); }
+.transport .play:active:not(:disabled), .spctl .primary:active:not(:disabled), .dpad .ok:active:not(:disabled) {
   background: var(--accent); box-shadow: var(--depth-press);
 }
 
@@ -190,7 +190,7 @@ body.learned #tab-pad .pad::after { content: none; }
 #clicks [data-btn="middle"] { flex: 0.6; }
 [data-repeat], [data-btn] { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* link down: controls that would do nothing look it */
-body.offline :is(#tab-pad, #tab-type, #tab-media > :not(.seg), #morekeys .keygrid) { opacity: 0.4; }
+body.offline :is(#tab-pad, #tab-type, #tab-media, #morekeys .keygrid) { opacity: 0.4; }
 
 /* control deck, the same in both pad modes: transport and five keys, volume rocker by the right thumb */
 .deck { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 10px; }
@@ -226,10 +226,10 @@ body.offline :is(#tab-pad, #tab-type, #tab-media > :not(.seg), #morekeys .keygri
 .dpad .ok { position: absolute; inset: 30%; padding: 0; border-radius: 50%; font-size: var(--fs-lg); font-weight: 700; }
 
 /* chips: icon over a tiny label (Type modifiers, Player and Anime actions) */
-.mod, .chipgrid button, .animegrid button {
+.mod, .animegrid button {
   min-width: 0; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
 }
-.mod small, .chipgrid small, .animegrid small, .dial-mid small { font-size: var(--fs-xs); color: var(--muted); line-height: 1.2; white-space: nowrap; }
+.mod small, .animegrid small, .dial-mid small { font-size: var(--fs-xs); color: var(--muted); line-height: 1.2; white-space: nowrap; }
 
 /* Type tab */
 .kb { display: flex; flex-direction: column; gap: var(--gap); }
@@ -257,17 +257,8 @@ body.kb-open .tab { padding-bottom: 8px; }
 .seg button { flex: 1; min-height: var(--tap); border-radius: 13px; background: none; box-shadow: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .seg button[aria-selected="true"] { background: var(--fill); color: var(--accent); box-shadow: var(--depth); }
 .seg button:active:not(:disabled) { background: var(--fill-press); }
-.mpane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; }
-.mpane > :first-child { margin-top: auto; } /* short content sits low, under the thumb; tall content still scrolls */
-.mpane[hidden] { display: none; }
-.chipgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
-.chipgrid button { min-height: 64px; }
-.chipgrid .on { background: var(--accent-soft); color: var(--accent); }
-.chipgrid .on small { color: inherit; }
-.player .wide { height: var(--tap-lg); display: flex; align-items: center; justify-content: center; gap: 10px; }
 
 /* Spotify: a big now-playing panel; the art is our colours (the PC sends no cover) */
-.np { flex: 1 0 auto; display: flex; flex-direction: column; }
 .np-head { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .np-art {
   flex: 1; min-height: 96px; border-radius: var(--r-lg); display: grid; place-items: center; color: var(--on-accent);
@@ -283,7 +274,6 @@ body.kb-open .tab { padding-bottom: 8px; }
 .spctl { display: flex; justify-content: center; align-items: center; gap: 22px; padding: 4px 0; }
 .spctl button { width: 74px; height: var(--tap-lg); padding: 0; display: grid; place-items: center; }
 .spctl .primary { width: 88px; height: 88px; border-radius: 50%; }
-.np .spctl { margin-top: 8px; }
 .spctl svg { width: 28px; height: 28px; }
 .spvol { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); overflow: hidden; border-radius: var(--r-md); background: var(--fill); box-shadow: var(--depth); }
 .spvol button { height: var(--tap-lg); display: grid; place-items: center; border-radius: 0; background: none; box-shadow: none; }
@@ -297,15 +287,6 @@ body.kb-open .tab { padding-bottom: 8px; }
 .animegrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
 .animegrid button { min-height: 62px; }
 .animegrid b { font-size: var(--fs-lg); font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
-.animevol, .animemain { display: grid; gap: var(--gap); }
-.animevol { grid-template-columns: 1fr 1fr; }
-.animemain { grid-template-columns: 1fr 1fr 1.7fr 1fr 1fr; }
-.animevol button, .animemain button { min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.animevol button { flex-direction: row; gap: 8px; height: var(--tap-lg); }
-.animemain button { height: 72px; }
-.animemain b { font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
-.animevol small, .animemain small { font-size: var(--fs-xs); color: var(--muted); }
-.animemain .play small { color: inherit; }
 .digits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .digits button { min-width: 0; padding: 0; border-radius: var(--r-sm); margin-bottom: 2px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
@@ -533,20 +514,10 @@ code { font: var(--fs-sm) / 1.4 var(--mono); }
 .sheet .danger, .sheet-actions .danger { color: var(--bad); }
 
 /* short phones: the controls you press while watching stay on screen; the rest scrolls behind them */
-.animemain { position: sticky; bottom: 0; z-index: 1; flex: none; padding: 6px; border-radius: var(--r-lg); background: var(--slab); box-shadow: var(--edge-hi), var(--shadow); }
 @media (max-height: 700px) {
-  /* Anime: everything fits above the pinned playback row */
-  .anime .hint { display: none; }
-  .anime.mpane { gap: 8px; }
   .animegrid button { min-height: 48px; }
-  .animegrid small { display: none; }
-  .animevol button { height: var(--tap); }
-  .animemain button { height: 56px; }
-  .np-art { display: none; }
-  .np, .np-head { flex: none; }
+  #tab-media .np-art { display: none; }
   .np-bar { margin: 8px 0 4px; }
-  .np .spctl { margin-top: 4px; }
-  .np .spctl .primary { width: 72px; height: 72px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -582,8 +553,6 @@ body.kb-open #tab-type:has(#send-text:focus) :is(.pad, .kb) { display: none; }
 body.kb-open #send:has(#send-text:focus) textarea { height: 120px; }
 
 #mix-list, #win-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--gap); }
-.mixer.mpane > :first-child { margin-top: 0; }
-#mix-list { margin-top: auto; }
 #mix-list li { display: grid; grid-template-columns: minmax(0, 1fr) var(--tap); align-items: center; column-gap: 12px; padding: 8px 12px; border-radius: var(--r-md); background: var(--slab); box-shadow: var(--edge-hi); }
 #mix-list li > div { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }
 #mix-list b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -633,3 +602,51 @@ body.offline #windows .sheet-body { opacity: 0.4; }
 #admin-out { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 var(--edge) 8px; padding: 10px 14px; }
 #admin-out small { font-size: var(--fs-xs); font-weight: 500; text-wrap: balance; }
 #admin-out[hidden] { display: none; }
+
+/* Media is one screen: what plays, the controls, then sections that open when wanted. */
+#tab-media > * { flex: none; }
+#tab-media .np { padding: 12px; }
+#tab-media .np-head { display: flex; flex-direction: row; align-items: center; gap: 12px; }
+#tab-media .np-art { flex: none; width: 56px; height: 56px; min-height: 0; aspect-ratio: auto; }
+#tab-media .np-art svg { width: 28px; height: 28px; }
+#tab-media .np-title { font-size: var(--fs-lg); }
+#tab-media .np-bar { margin: 10px 0 4px; }
+#tab-media .spctl { gap: 6px; }
+#tab-media .spctl button { flex: 1; width: auto; min-width: 0; }
+#tab-media .spctl .primary { flex: none; width: 76px; height: 76px; }
+.mrow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.mrow button { height: var(--tap-lg); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.mrow svg { width: 22px; height: 22px; }
+.fold { border-radius: var(--r-md); background: var(--slab); box-shadow: var(--edge-hi); }
+.fold[hidden] { display: none; }
+.fold summary { display: flex; align-items: center; gap: 10px; min-height: var(--tap-lg); padding: 0 14px; list-style: none; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary small { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fold summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] summary::after { transform: rotate(-135deg); }
+.fold > :not(summary) { margin: 0 10px 10px; }
+.fold > #sp-open { width: calc(100% - 20px); min-height: var(--tap); }
+.digits .whole { grid-column: 1 / -1; }
+
+/* Type: which keyboard, then either the phone's (with the PC keys above it) or the built-in one. */
+.typehead { display: flex; flex: none; gap: var(--gap); }
+.typehead .seg { flex: 1; min-width: 0; }
+#kb-hide { display: none; flex: none; padding: 0 16px; font-size: var(--fs-sm); font-weight: 600; color: var(--accent); }
+body.kb-open #kb-hide { display: block; }
+.typebox { display: flex; align-items: center; gap: 10px; min-height: var(--tap-lg); padding: 0 14px; border: 2px solid var(--accent); border-radius: var(--r-md); background: var(--well); }
+.typebox svg { flex: none; width: 24px; height: 24px; color: var(--accent); }
+.typebox #txt { flex: 1; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+#pckb { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.krow { display: flex; gap: 4px; flex: 1 1 0; max-height: 56px; }
+.krow button { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0; border-radius: var(--r-sm); font-size: var(--fs-md); }
+.krow button:is(.mod, [data-layer], [data-mods], [data-key="esc"], [data-key="tab"], [data-key="delete"], [data-key="enter"], [data-key="space"]) { font-size: var(--fs-xs); }
+.krow .mod { display: block; }
+#tab-type[data-kb="pc"] > :is(.send, .pad, .kb), #tab-type[data-kb="phone"] > #pckb { display: none; }
+body.kb-open #tab-type:not(:has(#send-text:focus)) .send { display: none; }
+
+/* D-pad mode has room below the pad: typing and closing a window, without leaving the tab. */
+.remote { grid-template-rows: 1fr auto; }
+.remote-more { justify-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.remote-more button { height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
+.remote-more svg { width: 18px; height: 18px; }
+@media (max-height: 600px) { .remote-more { display: none; } }

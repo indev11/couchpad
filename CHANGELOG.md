@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2 (9 December 2026)
+
+- Windows: the phone can now control Task Manager and other administrator windows. On by default in the installer,
+  one permission prompt; untick it on shared or public Wi-Fi (see SECURITY.md). UAC prompts and the lock screen are
+  still out of reach. Updating by itself does not turn it on.
+- The installer is one page with two choices.
+- Pointer speed now starts at 1.5, in the middle of the slider.
+- Media is one screen: now playing, controls, volume; video keys, per-app volume and Spotify open below it.
+- Type opens the phone keyboard at once, and has a built-in PC keyboard (modifiers, F-keys, arrows, shortcuts).
+- New installs start with eight macros that work on any Windows 11 PC; "Mute Mic" is gone. Your own macros are kept.
+- Remote, D-pad view: "Type" and "Close window" buttons.
+
 ## 0.4.1 (8 December 2026)
 
 - Windows: when Task Manager or another administrator window is in front, the phone shows "Switch back", which

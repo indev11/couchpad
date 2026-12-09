@@ -64,6 +64,7 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.01"/></symbol>
     <symbol id="i-present" viewBox="0 0 24 24"><path d="M3 4h18M4.5 4v11h15V4M12 15v3M8.5 21l3.5-3 3.5 3"/></symbol>
     <symbol id="i-dpad" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 
@@ -98,6 +99,10 @@
         <button class="arr left" data-key="left" data-repeat aria-label="Left"><svg><use href="#i-chev"/></svg></button>
         <button class="ok" data-key="enter" aria-label="OK (Enter)">OK</button>
       </div>
+      <div class="remote-more">
+        <button data-tab="type"><svg><use href="#i-keys"/></svg>Type</button>
+        <button data-key="f4" data-mods="alt"><svg><use href="#i-x"/></svg>Close window</button>
+      </div>
     </div>
     <div class="present">
       <button id="clock" aria-label="Timer: tap to start or reset"><b id="clock-time">0:00</b><small id="clock-hint">Tap to start timer</small></button>
@@ -108,7 +113,7 @@
     </div>
     <div id="tune" class="group panel" hidden>
       <label class="slider"><span>Pointer speed</span> <output data-out="gain"></output>
-        <input id="tune-gain" type="range" min="0.5" max="3" step="0.1">
+        <input id="tune-gain" type="range" min="0.1" max="2.9" step="0.1">
       </label>
       <p class="muted">Drag on the pad and adjust until it feels right. Change it later in Settings.</p>
       <button id="tune-done" class="primary">Done</button>
@@ -136,7 +141,14 @@
     </div>
   </section>
 
-  <section id="tab-type" class="tab" hidden>
+  <section id="tab-type" class="tab" data-kb="phone" hidden>
+    <div class="typehead">
+      <div class="seg" id="kb-seg" role="tablist" aria-label="Which keyboard">
+        <button role="tab" data-kb="phone" aria-selected="true">Phone keyboard</button>
+        <button role="tab" data-kb="pc" aria-selected="false">PC keyboard</button>
+      </div>
+      <button id="kb-hide">Done</button>
+    </div>
     <form id="send" class="send panel" data-feature="clip" aria-label="Send to PC" hidden>
       <textarea id="send-text" rows="1" maxlength="10000" placeholder="Link or text" autocapitalize="off" spellcheck="false" aria-label="Link or text to send to the PC"></textarea>
       <button type="submit" value="open_url" data-feature="open">Open</button>
@@ -161,100 +173,71 @@
         <button data-key="backspace" data-repeat aria-label="Backspace"><svg><use href="#i-bksp"/></svg></button>
         <button data-key="enter" aria-label="Enter"><svg><use href="#i-enter"/></svg></button>
       </div>
-      <input id="txt" type="text" placeholder="Type to the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Text to send">
+      <label class="typebox">
+        <svg aria-hidden="true"><use href="#i-keys"/></svg>
+        <input id="txt" type="text" placeholder="Type here for the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Type here for the PC">
+      </label>
     </div>
+    <div id="pckb" class="armable" aria-label="PC keyboard"></div>
   </section>
 
-  <section id="tab-media" class="tab" hidden>
-    <div id="media-player" class="player mpane">
-      <div class="chipgrid">
-        <button data-media="seek_back" aria-label="Seek back"><svg class="fill"><use href="#i-back"/></svg><small>Back</small></button>
-        <button data-media="stop" aria-label="Stop"><svg class="fill"><use href="#i-stop"/></svg><small>Stop</small></button>
-        <button data-media="seek_fwd" aria-label="Seek forward"><svg class="fill"><use href="#i-fwd"/></svg><small>Forward</small></button>
+  <section id="tab-media" class="tab scroll" hidden>
+    <div class="np panel" aria-label="Now playing" role="group">
+      <div class="np-head">
+        <span class="np-art" aria-hidden="true"><svg><use href="#i-note"/></svg></span>
+        <div class="np-text" aria-live="polite">
+          <p id="np-title" class="np-title">Nothing playing</p>
+          <p id="np-artist" class="np-artist muted"></p>
+        </div>
       </div>
-      <button data-media="fullscreen" class="wide" aria-label="Fullscreen"><svg><use href="#i-full"/></svg><span>Fullscreen</span></button>
-      <div class="spctl">
-        <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
-        <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
-        <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
-      </div>
-      <div class="spvol">
-        <button data-media="vol_down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
-        <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
-        <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
-      </div>
+      <div class="np-bar" aria-hidden="true"><span id="np-fill"></span></div>
+      <p class="np-times muted"><span id="np-pos">-:--</span><span id="np-state"></span><span id="np-dur">-:--</span></p>
     </div>
-    <div id="media-mixer" class="mixer mpane" hidden>
+    <div class="spctl">
+      <button data-media="seek_back" data-repeat aria-label="Seek back"><svg class="fill"><use href="#i-back"/></svg></button>
+      <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+      <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+      <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
+      <button data-media="seek_fwd" data-repeat aria-label="Seek forward"><svg class="fill"><use href="#i-fwd"/></svg></button>
+    </div>
+    <div class="spvol">
+      <button data-media="vol_down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
+      <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
+      <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
+    </div>
+    <div class="mrow">
+      <button data-media="fullscreen"><svg><use href="#i-full"/></svg><span>Fullscreen</span></button>
+      <button data-media="stop"><svg class="fill"><use href="#i-stop"/></svg><span>Stop</span></button>
+    </div>
+    <details class="fold" id="m-video">
+      <summary><b>Video controls</b><small>Speed, captions, jump</small></summary>
+      <p class="hint">Click the video on the PC once, so it gets the keys.</p>
+      <div class="animegrid">
+          <button data-key="comma" data-mods="shift" aria-label="Slower"><b>&lt;</b><small>Slower</small></button>
+          <button data-key="comma" aria-label="Previous frame"><b>,</b><small>Frame back</small></button>
+          <button data-key="period" aria-label="Next frame"><b>.</b><small>Frame fwd</small></button>
+          <button data-key="period" data-mods="shift" aria-label="Faster"><b>&gt;</b><small>Faster</small></button>
+          <button data-key="j" aria-label="Back 10 seconds"><b>&minus;10</b><small>sec</small></button>
+          <button data-key="c" aria-label="Captions"><svg><use href="#i-cc"/></svg><small>Captions</small></button>
+          <button data-key="t" aria-label="Theater mode"><svg><use href="#i-theater"/></svg><small>Theater</small></button>
+          <button data-key="l" aria-label="Forward 10 seconds"><b>+10</b><small>sec</small></button>
+      </div>
+      <div class="digits"><button data-key="0">0%</button><button data-key="1">10%</button><button data-key="2">20%</button><button data-key="3">30%</button><button data-key="4">40%</button><button data-key="5">50%</button><button data-key="6">60%</button><button data-key="7">70%</button><button data-key="8">80%</button><button data-key="9">90%</button><button data-key="end" class="whole">Jump to the end</button></div>
+    </details>
+    <details class="fold" id="m-mixer" data-feature="mixer" hidden>
+      <summary><b>Volume per app</b><small>Turn one program down</small></summary>
       <p class="hint" id="mix-empty">Reading the volume mixer…</p>
       <ul id="mix-list"></ul>
-    </div>
-    <div id="media-spotify" class="sp mpane" hidden>
+    </details>
+    <details class="fold" id="m-spotify">
+      <summary><b>Spotify</b><small>Open it or search</small></summary>
       <button id="sp-open">Open Spotify</button>
       <form id="sp-search" class="sp-search">
         <input id="sp-q" type="search" maxlength="100" placeholder="Search Spotify on the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Spotify">
         <button class="primary" aria-label="Search"><svg><use href="#i-search"/></svg></button>
       </form>
       <p id="sp-msg" class="hint" aria-live="polite"></p>
-      <div class="np" aria-label="Now playing" role="group">
-        <div class="np-head">
-          <span class="np-art" aria-hidden="true"><svg><use href="#i-note"/></svg></span>
-          <div class="np-text" aria-live="polite">
-            <p id="np-title" class="np-title">Nothing playing</p>
-            <p id="np-artist" class="np-artist muted"></p>
-          </div>
-        </div>
-        <div class="np-bar" aria-hidden="true"><span id="np-fill"></span></div>
-        <p class="np-times muted"><span id="np-pos">-:--</span><span id="np-state"></span><span id="np-dur">-:--</span></p>
-        <div class="spctl">
-          <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
-          <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
-          <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
-        </div>
-      </div>
-      <div class="spvol">
-        <button data-media="vol_down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
-        <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
-        <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
-      </div>
-    </div>
-    <div id="media-anime" class="anime mpane" hidden>
-      <p class="hint">Click the video on the PC once, so it gets the keys.</p>
-      <div class="digits">
-        <button data-key="0">0%</button><button data-key="1">10%</button><button data-key="2">20%</button><button data-key="3">30%</button><button data-key="4">40%</button>
-        <button data-key="5">50%</button><button data-key="6">60%</button><button data-key="7">70%</button><button data-key="8">80%</button><button data-key="9">90%</button>
-      </div>
-      <div class="animegrid">
-        <button data-key="comma" data-mods="shift" aria-label="Slower"><b>&lt;</b><small>Slower</small></button>
-        <button data-key="comma" aria-label="Previous frame"><b>,</b><small>Frame back</small></button>
-        <button data-key="period" aria-label="Next frame"><b>.</b><small>Frame fwd</small></button>
-        <button data-key="period" data-mods="shift" aria-label="Faster"><b>&gt;</b><small>Faster</small></button>
-        <button data-key="p" data-mods="shift" aria-label="Previous video"><svg class="fill"><use href="#i-prev"/></svg><small>Prev video</small></button>
-        <button data-key="c" aria-label="Captions"><svg><use href="#i-cc"/></svg><small>Captions</small></button>
-        <button data-key="t" aria-label="Theater mode"><svg><use href="#i-theater"/></svg><small>Theater</small></button>
-        <button data-key="n" data-mods="shift" aria-label="Next video"><svg class="fill"><use href="#i-next"/></svg><small>Next video</small></button>
-        <button data-key="home" aria-label="Jump to start"><svg><use href="#i-start"/></svg><small>Start</small></button>
-        <button data-key="m" aria-label="Mute"><svg><use href="#i-mute"/></svg><small>Mute</small></button>
-        <button data-key="f" aria-label="Fullscreen"><svg><use href="#i-full"/></svg><small>Fullscreen</small></button>
-        <button data-key="end" aria-label="Jump to end"><svg><use href="#i-end"/></svg><small>End</small></button>
-      </div>
-      <div class="animevol">
-        <button data-key="down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg><small>Quieter</small></button>
-        <button data-key="up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg><small>Louder</small></button>
-      </div>
-      <div class="animemain">
-        <button data-key="j" aria-label="Back 10 seconds"><b>&minus;10</b><small>sec</small></button>
-        <button data-key="left" aria-label="Back 5 seconds"><b>&minus;5</b><small>sec</small></button>
-        <button class="play" data-key="space" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg><small>Play / pause</small></button>
-        <button data-key="right" aria-label="Forward 5 seconds"><b>+5</b><small>sec</small></button>
-        <button data-key="l" aria-label="Forward 10 seconds"><b>+10</b><small>sec</small></button>
-      </div>
-    </div>
-    <div class="seg" id="media-seg" role="tablist" aria-label="Media mode">
-      <button role="tab" data-mode="player" aria-selected="true">Player</button>
-      <button role="tab" data-mode="mixer" data-feature="mixer" aria-selected="false" hidden>Mixer</button>
-      <button role="tab" data-mode="spotify" aria-selected="false">Spotify</button>
-      <button role="tab" data-mode="anime" aria-selected="false">Anime</button>
-    </div>
+    </details>
   </section>
 
   <section id="tab-macros" class="tab scroll" hidden>
@@ -300,7 +283,7 @@
     <h2>Pointer</h2>
     <div class="group panel">
       <label class="slider"><span>Speed</span> <output data-out="gain"></output>
-        <input id="gain" type="range" min="0.5" max="3" step="0.1">
+        <input id="gain" type="range" min="0.1" max="2.9" step="0.1">
       </label>
       <label class="slider"><span>Acceleration</span> <output data-out="accel"></output>
         <input id="accel" type="range" min="0" max="0.2" step="0.01">

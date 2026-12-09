@@ -9,7 +9,7 @@ def test_partial_file(tmp_path):
     p = tmp_path / "c.json"
     p.write_text('{"port": 9000}')
     c = config.load(p)
-    assert c.port == 9000 and c.gain == 1.0
+    assert c.port == 9000 and c.gain == 1.5
 
 
 def test_corrupt_defaults(tmp_path):

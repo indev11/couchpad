@@ -34,6 +34,18 @@ So:
   you wrote on the PC, after a confirmation.
 - The desktop window answers only the computer itself and needs a per-start key.
 
+## Admin mode (on by default in the installer)
+
+With the installer's "Control Task Manager and other administrator windows" box ticked, Couchpad runs with administrator rights, so the
+warning above is worse: whoever steals a paired phone's token on your network controls the PC **as administrator**.
+**Untick it** if you use any network you share with people you do not trust. Updating an older install by
+itself never turns it on.
+
+It tries not to hand those rights to other programs on the PC (they cannot connect as a phone, its files are in
+Program Files, what it starts runs without the rights, macros cannot type sequences into administrator windows). It
+is not a security boundary against software already running as you: such software plus a second device on your
+network could still pair, and Couchpad's settings and phone list stay in your user folder.
+
 Programs already running as you on the PC are not defended against: they can read Couchpad's data folder and
 control your input without it.
 

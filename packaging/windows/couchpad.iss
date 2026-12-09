@@ -1,20 +1,28 @@
 ; Inno Setup 6 script. Build from the repo root after PyInstaller:
-;   iscc /DAppVersion=0.4.1 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
-; Per-user install by default (no admin). The firewall task asks for elevation only when ticked.
+;   iscc /DAppVersion=0.4.2 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
+; Per-user install. One permission prompt: for administrator windows (on by default), or for the firewall rule if
+; that box is unticked.
 ; Test status: see packaging/README.md.
 #ifndef AppVersion
-  #define AppVersion "0.4.1"
+  #define AppVersion "0.4.2"
 #endif
 
 [Setup]
+; admin mode runs this installer a second time (/ALLUSERS /ADMINCOPY=1) to put a copy in Program Files
 AppId={{07A98BC8-AF38-4DC7-81FD-416A930BB9B6}
 AppName=Couchpad
+; the admin copy shares the AppId, so it must not appear (or replace anything) in the list of installed programs
+CreateUninstallRegKey=not AdminCopy
 AppVersion={#AppVersion}
 AppPublisher=Couchpad
 DefaultDirName={autopf}\Couchpad
 DefaultGroupName=Couchpad
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+PrivilegesRequiredOverridesAllowed=commandline
+; one page of two choices, then Install
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+DisableReadyPage=yes
 OutputDir=..\..\dist
 OutputBaseFilename=Couchpad-Setup
 SetupIconFile=..\couchpad.ico
@@ -25,24 +33,64 @@ WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Tasks]
-Name: "firewall"; Description: "Let phones on Private networks connect (Windows firewall; asks for administrator permission)"
+Name: "adminmode"; Description: "Control Task Manager and other administrator windows (untick on shared or public Wi-Fi)"
 Name: "autostart"; Description: "Start Couchpad when I sign in"; Flags: unchecked
 
 [Files]
 Source: "..\..\dist\Couchpad\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion createallsubdirs
 
 [Icons]
-Name: "{group}\Couchpad"; Filename: "{app}\Couchpad.exe"
+Name: "{group}\Couchpad"; Filename: "{app}\Couchpad.exe"; Check: not AdminCopy
 Name: "{userstartup}\PC Remote"; Filename: "{app}\Couchpad.exe"; Parameters: "--background"; Tasks: autostart
 
 [Run]
 ; shellexec + runas = a UAC prompt for this one command, even in a per-user install
-Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Couchpad.exe"" & netsh advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Tasks: firewall; StatusMsg: "Adding firewall rule..."
+Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Couchpad.exe"" & netsh advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Check: WantFirewall; StatusMsg: "Adding firewall rule..."
+; admin mode: the second run installs the copy, then that copy registers its scheduled task
+Filename: "{srcexe}"; Parameters: "/ALLUSERS /ADMINCOPY=1 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /TASKS= /DIR=""{commonpf}\Couchpad Admin"""; Verb: "runas"; Flags: shellexec waituntilterminated; Tasks: adminmode; Check: WantAdminCopy; StatusMsg: "Setting up control of administrator windows..."
+Filename: "{app}\Couchpad.exe"; Parameters: "admin on"; Flags: waituntilterminated runhidden; Check: AdminCopy
 Filename: "{app}\Couchpad.exe"; Description: "Start Couchpad now"; Flags: nowait postinstall skipifsilent
 ; the in-app update installs silently and passes /relaunch=window (asked in the window) or /relaunch=1 (by itself)
-Filename: "{app}\Couchpad.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch
+Filename: "{app}\Couchpad.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch and not ElevatedUpdate
+; an update started by the admin copy runs elevated: never start the ordinary copy with those rights
+Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn Couchpad"; Flags: nowait runhidden; Check: Relaunch and ElevatedUpdate
 
 [Code]
+function AdminCopy: Boolean;
+begin
+  Result := ExpandConstant('{param:ADMINCOPY|0}') = '1';
+end;
+
+function AdminDir: String;
+begin
+  Result := ExpandConstant('{commonpf}\Couchpad Admin');
+end;
+
+// A silent run is an update: it keeps admin mode where it already is, but never turns it on by itself.
+function WantAdminCopy: Boolean;
+begin
+  Result := not AdminCopy and (not WizardSilent or FileExists(AdminDir + '\.admin'));
+end;
+
+// With admin mode the admin copy adds its own rule; one permission prompt is enough.
+function WantFirewall: Boolean;
+begin
+  Result := not AdminCopy and not WizardSilent and not WizardIsTaskSelected('adminmode');
+end;
+
+function ElevatedUpdate: Boolean;
+begin
+  Result := IsAdmin and not IsAdminInstallMode and FileExists(AdminDir + '\.admin');
+end;
+
+procedure RemoveAdminCopy;
+var
+  Code: Integer;
+begin
+  if FileExists(AdminDir + '\unins000.exe') then
+    ShellExec('runas', AdminDir + '\unins000.exe', '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 function Relaunch: Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|0}') <> '0';
@@ -58,16 +106,26 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if (CurStep = ssPostInstall) and WizardIsTaskSelected('firewall') then
+  if AdminCopy or (CurStep <> ssPostInstall) then
+    Exit;
+  if WantFirewall then
     SaveStringToFile(ExpandConstant('{app}\.firewall-rule'), '1', False);
+  if not WizardIsTaskSelected('adminmode') and not WizardSilent then  // unticked: take it away again
+    RemoveAdminCopy;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Code: Integer;
 begin
+  if (CurUninstallStep = usUninstall) and IsAdminInstallMode and FileExists(ExpandConstant('{app}\.admin')) then
+  begin
+    Exec(ExpandConstant('{app}\Couchpad.exe'), 'admin off', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exit;
+  end;
   if CurUninstallStep = usUninstall then
   begin
+    RemoveAdminCopy;
     if FileExists(ExpandConstant('{app}\.firewall-rule')) then
       ShellExec('runas', ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="Couchpad"', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Couchpad.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);

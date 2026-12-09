@@ -2,8 +2,9 @@ import { GestureEngine } from "./gestures.js";
 import { resolveSettings } from "./settings.js";
 import { initMacros } from "./macros-ui.js";
 import { initSpotify } from "./spotify.js";
+import { drawKeyboard } from "./keyboard.js";
 import { initExtras } from "./extras.js";
-import { charKey, holdRepeat, mediaMode, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
+import { charKey, holdRepeat, openSections, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
 import { DemoSocket } from "./demo.js";
 import { buzz } from "./haptics.js";
 import { applyTheme } from "./theme.js";
@@ -140,8 +141,6 @@ function onMessage(m, host) {
     const features = m.features || []; // an older PC program lists none
     extras.features(features);
     canLeaveAdmin = features.includes("leave_admin");
-    const mode = mediaMode(store.get("pcr.mediaMode"));
-    showMediaPane(mode === "mixer" && !features.includes("mixer") ? "player" : mode);
     syncSpotify();
     let stored = null; // live read: a slider moved earlier this session must survive reconnects
     try { stored = JSON.parse(store.get("pcr.settings") || "null"); } catch {}
@@ -309,6 +308,7 @@ for (const pad of document.querySelectorAll(".pad")) {
 // What a media or key button sends. Type tab and More keys honour (and use up) the modifier chips.
 function action(b) {
   if (b.dataset.media) return { t: "media", action: b.dataset.media };
+  if (b.dataset.text) { setArmed([]); return { t: "text", s: b.dataset.text }; }
   const fixed = b.dataset.mods ? b.dataset.mods.split(" ") : [];
   if (!b.closest(".armable")) return { t: "key", key: b.dataset.key, mods: fixed };
   const msg = { t: "key", key: b.dataset.key, mods: mergeMods(armed, fixed) };
@@ -321,14 +321,15 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.matches(HOLD) && e.detail) return; // pointer presses are sent by the hold handler below
-  const sends = b.dataset.media || b.dataset.key || b.dataset.btn;
+  const sends = b.dataset.media || b.dataset.key || b.dataset.text || b.dataset.btn;
   if (sends && !live()) return notConnected(); // no buzz: nothing happened
   buzz();
   if (b.dataset.btn) send({ t: "click", button: b.dataset.btn }); // keyboard or screen reader activation
   else if (sends) send(action(b));
   else if (b.dataset.mod) setArmed(toggleMod(armed, b.dataset.mod));
-  else if (b.dataset.tab) showTab(b.dataset.tab);
-  else if (b.dataset.mode) setMediaMode(b.dataset.mode);
+  else if (b.dataset.tab) { showTab(b.dataset.tab); if (b.dataset.tab === "type") typeNow(); } // same tap, so iOS allows it
+  else if (b.dataset.kb) setKeyboard(b.dataset.kb);
+  else if (b.dataset.layer) drawKeyboard($("#pckb"), b.dataset.layer, armed);
   else if (b.dataset.padmode) setPadMode(b.dataset.padmode);
   else if (b.dataset.help) openHelp(b.dataset.help);
   else if (b.dataset.theme) store.set("pcr.theme", applyTheme(b.dataset.theme));
@@ -380,35 +381,41 @@ function showTab(name) {
   syncSpotify();
 }
 const macros = initMacros({ send, root: $("#macros") });
-const spotify = initSpotify({ send, root: $("#media-spotify") });
+const spotify = initSpotify({ send, root: $("#tab-media") });
 const extras = initExtras({ send, announce });
 function syncSpotify() {
-  const visible = !$("#tab-media").hidden && !$("#media-spotify").hidden && document.visibilityState === "visible";
+  const visible = !$("#tab-media").hidden && document.visibilityState === "visible";
   spotify.sync(visible, authed && !!ws && ws.readyState === 1);
   extras.sync(authed && !!ws && ws.readyState === 1);
 }
 
-// Tapping Type again opens the keyboard (same tap, so iOS allows it).
-$("#tabs [data-tab=type]").addEventListener("click", () => { if (!$("#tab-type").hidden) txt.focus(); }, true);
+// Type: opening the tab brings up the keyboard that was used last.
+function typeNow() {
+  if ($("#tab-type").dataset.kb === "phone") txt.focus();
+}
+function setKeyboard(kind) {
+  store.set("pcr.keyboard", kind);
+  $("#tab-type").dataset.kb = kind;
+  for (const b of document.querySelectorAll("#kb-seg button")) b.setAttribute("aria-selected", String(b.dataset.kb === kind));
+  if (kind === "pc") txt.blur();
+  else typeNow();
+}
 // The status line is a shortcut: retry at once when the link is down, otherwise show the PC.
 $("#conn").addEventListener("click", () => {
   if (live() || needsPin) showTab("more");
   else { drop(); connect(); }
 });
 
-function setMediaMode(mode) {
-  store.set("pcr.mediaMode", mode);
-  showMediaPane(mode);
+// The extra Media sections stay the way they were left.
+const folds = [...document.querySelectorAll("#tab-media details")];
+const opened = openSections(store.get("pcr.mediaOpen"), store.get("pcr.mediaMode"));
+for (const d of folds) {
+  d.open = opened.includes(d.id.slice(2));
+  d.addEventListener("toggle", () => {
+    store.set("pcr.mediaOpen", folds.filter((f) => f.open).map((f) => f.id.slice(2)).join(" "));
+    syncSpotify(); // the mixer is only read while its section is open
+  });
 }
-function showMediaPane(mode) {
-  for (const b of document.querySelectorAll("#media-seg button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
-  $("#media-player").hidden = mode !== "player";
-  $("#media-spotify").hidden = mode !== "spotify";
-  $("#media-anime").hidden = mode !== "anime";
-  $("#media-mixer").hidden = mode !== "mixer";
-  syncSpotify();
-}
-setMediaMode(mediaMode(store.get("pcr.mediaMode")));
 
 function setPadMode(mode) {
   for (const b of document.querySelectorAll("[data-padmode]")) b.setAttribute("aria-selected", String(b.dataset.padmode === mode));
@@ -438,6 +445,9 @@ function pressKey(key, fixed = []) {
 // The field is only a keyboard buffer: whatever is typed is sent and cleared, so an
 // empty field means Backspace can always be forwarded as a key press.
 const txt = $("#txt");
+drawKeyboard($("#pckb"), "abc", armed);
+setKeyboard(store.get("pcr.keyboard") === "pc" ? "pc" : "phone");
+$("#kb-hide").addEventListener("click", () => txt.blur());
 function drain() {
   const v = txt.value;
   txt.value = "";
@@ -493,7 +503,7 @@ $("#install-x").addEventListener("click", () => { store.set("pcr.installDismisse
 updateInstall();
 
 // ---------- settings ----------
-const defaults = { gain: 1.0, accel: 0.04 };
+const defaults = { gain: 1.5, accel: 0.04 };
 let settings = { ...defaults };
 const sliders = {};
 function syncSliders() { for (const k in sliders) sliders[k](); }
