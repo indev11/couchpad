@@ -150,7 +150,7 @@ async def test_macro_save_roundtrip(client, mx):
     r = await rpc(ws, {"t": "macro_save", "pages": cur["pages"], "rev": cur["rev"]})
     assert r["t"] == "macros" and r["rev"] != cur["rev"] and r["pages"][0]["name"] == "Renamed"
     assert "Renamed" in mx["macros"].path.read_text()
-    assert [b["protected"] for b in r["pages"][0]["buttons"]].count(True) == 2
+    assert [b["protected"] for pg in r["pages"] for b in pg["buttons"]].count(True) == 2
 
 
 async def test_macro_save_stale_returns_stale_with_current_and_file_unchanged(client, mx):

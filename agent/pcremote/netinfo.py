@@ -101,6 +101,10 @@ def _kind(row: dict) -> str:
 # What a phone on the same Wi-Fi can most likely reach comes first.
 _RANK = {"lan": 0, "bridged": 1, "unknown": 2, "virtual": 3, "tailscale": 4, "vpn": 5}
 
+# An iPhone's hotspot, usually plugged in to sideload the app: Windows marks it Public, where the firewall
+# rule does not apply, and the same phone is also on the home network. So any other network goes first.
+_PHONE_TETHER = "172.20.10."
+
 
 def networks() -> list[dict]:
     """[{ip, name, kind}] best first. Without adapter facts: the default-route address first."""
@@ -109,7 +113,7 @@ def networks() -> list[dict]:
         rows = [{"ip": ip, "name": "", "kind": "unknown"} for ip in [lan_ip(), *_adapter_ips()]]
     out, seen = [], set()
     for r in sorted((dict(r, kind=r.get("kind") or _kind(r)) for r in rows),
-                    key=lambda r: (_RANK[r["kind"]], not r.get("gw", False))):
+                    key=lambda r: (_RANK[r["kind"]], r["ip"].startswith(_PHONE_TETHER), not r.get("gw", False))):
         if _usable(r["ip"]) and r["ip"] not in seen:
             seen.add(r["ip"])
             out.append({"ip": r["ip"], "name": r.get("name", ""), "kind": r["kind"]})

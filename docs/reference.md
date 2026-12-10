@@ -158,3 +158,10 @@ offer it. To turn it off, run the installer again with the box unticked. See [SE
 ## Administrator windows (Windows, on by default)
 
 The installer box "Control Task Manager and other administrator windows" is ticked unless you untick it. It asks for permission once, puts a second copy in `Program Files\Couchpad Admin` and registers a scheduled task named `Couchpad` that runs it with administrator rights; starting Couchpad as usual starts that task. In this mode links, apps and macro commands still start without administrator rights, only other devices can connect as phones, and a macro may press one key combination in an administrator window but not type text or a sequence there. UAC prompts stay out of reach, and so does the lock screen unless you turn on unlocking (below). Your account must be an administrator. To turn it off, run the installer again with the box unticked.
+
+## Siri and Shortcuts (iPhone)
+
+Open the app once while it says Connected. The actions then appear under Couchpad in the Shortcuts app, and answer to
+"Couchpad play pause", "Couchpad next track", "Couchpad volume up", "Couchpad mute", "Couchpad lock PC",
+"Couchpad sleep PC" and "Couchpad run" followed by a macro's name. Prefer another phrase? Make your own shortcut with
+the action and name it what you want to say. "Lock PC" and "Sleep PC" use the macros of the same name on the PC.

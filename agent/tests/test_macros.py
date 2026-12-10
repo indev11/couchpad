@@ -36,10 +36,10 @@ def find(loaded, label):
 def test_missing_file_creates_seeds(store, path):
     loaded = store.load()
     assert path.exists()
-    assert [p["name"] for p in loaded.pages] == ["Main"]
+    assert [p["name"] for p in loaded.pages] == ["Windows", "Power"]
     view = public_view(loaded)
-    assert len(view["pages"][0]["buttons"]) == 8
-    assert sum(b["protected"] for b in view["pages"][0]["buttons"]) == 2
+    assert [len(p["buttons"]) for p in view["pages"]] == [6, 2]
+    assert [sum(b["protected"] for b in p["buttons"]) for p in view["pages"]] == [0, 2]
     assert not loaded.readonly and loaded.warning is None
     assert store.load().rev == loaded.rev
 
@@ -148,7 +148,7 @@ def test_save_keeps_protected_steps_from_file(store):
     loaded = store.load()
     stored = copy.deepcopy(find(loaded, "Lock PC"))
     phone = public_view(loaded)["pages"]
-    lock = next(b for b in phone[0]["buttons"] if b["label"] == "Lock PC")
+    lock = next(b for b in phone[1]["buttons"] if b["label"] == "Lock PC")  # the Power page
     assert "steps" not in lock
     lock["label"] = "Lock It"
     lock["steps"] = [{"text": "evil"}]  # ignored
@@ -188,7 +188,7 @@ def test_save_invalid_writes_nothing(store, path):
 
 def test_phone_can_delete_and_move_protected_button(store):
     loaded = store.load()
-    pages = public_view(loaded)["pages"]
+    pages = public_view(loaded)["pages"][1:]  # the Power page
     btns = pages[0]["buttons"]
     lock = next(b for b in btns if b["label"] == "Lock PC")
     sleep = next(b for b in btns if b["label"] == "Sleep")
@@ -390,7 +390,7 @@ def test_url_with_control_or_space_is_invalid(u):
 
 def test_trusted_save_can_create_and_change_command_steps(store, path):
     cur = store.load()
-    pages = json.loads(json.dumps(cur.pages))
+    pages = json.loads(json.dumps(cur.pages[1:]))
     pages[0]["buttons"].append({"label": "Notes", "steps": [{"run": ["notepad.exe", "a b.txt"], "cwd": "C:\\x", "timeout": 20}]})
     lock = next(b for b in pages[0]["buttons"] if b["id"] == "b-lock")
     lock["steps"] = [{"script": "C:\\s\\lock.ps1"}]
@@ -401,7 +401,7 @@ def test_trusted_save_can_create_and_change_command_steps(store, path):
 
 def test_untrusted_save_still_keeps_stored_command_steps(store):
     cur = store.load()
-    pages = json.loads(json.dumps(cur.pages))
+    pages = json.loads(json.dumps(cur.pages[1:]))
     next(b for b in pages[0]["buttons"] if b["id"] == "b-lock")["steps"] = [{"run": ["calc.exe"]}]
     store.save(pages, cur.rev)
     assert "calc.exe" not in store.path.read_text()

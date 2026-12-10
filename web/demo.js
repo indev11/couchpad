@@ -2,13 +2,14 @@
 // Same message shapes as agent/pcremote/server.py. Nothing is sent anywhere.
 const key = (label, k, mods, icon, id) => ({ id, label, icon, color: "accent", protected: false, steps: [{ key: k, mods }] });
 const locked = (label, icon, id) => ({ id, label, icon, color: "accent", protected: true });
-const seed = () => [{ id: "p-main", name: "Main", buttons: [
+const seed = () => [{ id: "p-main", name: "Windows", buttons: [
   key("Switch App", "tab", ["alt"], "app", "b-switch"),
   key("Close Window", "f4", ["alt"], "close", "b-close"),
   key("Show Desktop", "d", ["win"], "monitor", "b-desktop"),
   key("File Explorer", "e", ["win"], "folder", "b-explorer"),
   key("Snip Screen", "s", ["win", "shift"], "camera", "b-shot"),
   key("Task Manager", "esc", ["ctrl", "shift"], "chart", "b-taskmgr"),
+] }, { id: "p-power", name: "Power", buttons: [
   locked("Lock PC", "lock", "b-lock"),
   locked("Sleep", "moon", "b-sleep"),
 ] }];

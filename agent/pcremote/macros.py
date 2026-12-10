@@ -44,13 +44,14 @@ def _run(label, argv, icon, bid):
 
 
 # What a new install starts with: only things every Windows 11 PC has.
-SEED_PAGES = [{"id": "p-main", "name": "Main", "buttons": [
+SEED_PAGES = [{"id": "p-main", "name": "Windows", "buttons": [
     _key("Switch App", "tab", ["alt"], "app", "b-switch"),
     _key("Close Window", "f4", ["alt"], "close", "b-close"),
     _key("Show Desktop", "d", ["win"], "monitor", "b-desktop"),
     _key("File Explorer", "e", ["win"], "folder", "b-explorer"),
     _key("Snip Screen", "s", ["win", "shift"], "camera", "b-shot"),
     _key("Task Manager", "esc", ["ctrl", "shift"], "chart", "b-taskmgr"),
+]}, {"id": "p-power", "name": "Power", "buttons": [
     _run("Lock PC", ["rundll32.exe", "user32.dll,LockWorkStation"], "lock", "b-lock"),
     _run("Sleep", ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"], "moon", "b-sleep"),
 ]}]

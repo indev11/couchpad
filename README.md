@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/icon-192.png?v=0.4.2" alt="" width="96">
+<img src="web/icon-192.png?v=0.4.3" alt="" width="96">
 
 # Couchpad
 
@@ -17,10 +17,10 @@ No account, no cloud, no telemetry. Free and open source.
 
 [Website](https://indev11.github.io/couchpad/) · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
 
-<img src="site/img/pad.png?v=0.4.2" alt="Trackpad screen" width="200">
-<img src="site/img/dpad.png?v=0.4.2" alt="D-pad screen" width="200">
-<img src="site/img/media.png?v=0.4.2" alt="Now playing screen" width="200">
-<img src="site/img/macros.png?v=0.4.2" alt="Macro grid screen" width="200">
+<img src="site/img/pad.png?v=0.4.3" alt="Trackpad screen" width="200">
+<img src="site/img/dpad.png?v=0.4.3" alt="D-pad screen" width="200">
+<img src="site/img/media.png?v=0.4.3" alt="Now playing screen" width="200">
+<img src="site/img/macros.png?v=0.4.3" alt="Macro grid screen" width="200">
 
 </div>
 

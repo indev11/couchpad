@@ -35,7 +35,7 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath build/device \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build -quiet
           # Siri sees the actions only if Xcode extracted them into the app
-          grep -q LockPCIntent build/device/Build/Products/Release-iphoneos/App.app/Metadata.appintents/extract.actionsdata
+          grep -q RunMacroIntent build/device/Build/Products/Release-iphoneos/App.app/Metadata.appintents/extract.actionsdata
           mkdir Payload
           cp -R build/device/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry Couchpad-unsigned.ipa Payload

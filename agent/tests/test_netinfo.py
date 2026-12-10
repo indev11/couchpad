@@ -124,3 +124,12 @@ def test_windows_is_asked_again_only_when_the_addresses_change_or_after_a_while(
     ip[0] = "10.0.0.7"
     assert REAL_ADAPTERS(lambda *a, **k: broken.append(1) or SimpleNamespace(stdout="nope")) is None
     assert REAL_ADAPTERS(run) is None and broken == [1]  # a failure is not retried on every call
+
+
+def test_a_tethered_iphone_comes_after_the_home_network(monkeypatch):
+    rows = [{"ip": "172.20.10.3", "name": "Ethernet 2", "hw": True, "gw": True},
+            {"ip": "192.168.1.5", "name": "Ethernet", "hw": True, "gw": True}]
+    monkeypatch.setattr(netinfo, "_windows_adapters", lambda: rows)
+    assert netinfo.lan_addresses() == ["192.168.1.5", "172.20.10.3"]
+    monkeypatch.setattr(netinfo, "_windows_adapters", lambda: rows[:1])
+    assert netinfo.lan_addresses() == ["172.20.10.3"]  # still offered when it is the only way

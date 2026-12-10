@@ -35,6 +35,7 @@ if (step === "web") {
   edit(at("ios", "App", "App.xcodeproj", "project.pbxproj"), /MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${version};`);
   const delegate = join(app, "AppDelegate.swift"); // Siri actions live in the app target: no project file edits
   writeFileSync(delegate, readFileSync(delegate, "utf8") + readFileSync(at("siri.swift"), "utf8"));
+  edit(delegate, "return true", "if #available(iOS 16.4, *) { CouchpadShortcuts.watch() }\n        return true");
   const assets = join(app, "Assets.xcassets");
   cpSync(at("res", "icon-1024.png"), join(assets, "AppIcon.appiconset", "AppIcon-512@2x.png"));
   const splash = join(assets, "Splash.imageset");

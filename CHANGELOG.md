@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 (10 December 2026)
 
+- iPhone: Siri and Shortcuts actions for play or pause, next, previous, volume, mute, lock, sleep and any of your
+  macros ("Couchpad lock PC"). Media and volume work from a locked phone; the rest ask you to unlock it first.
+- Macros are grouped in pages: new installs start with "Windows" and "Power". Your own macros are kept as they are.
+- The pairing code now offers your home network before an iPhone hotspot plugged into the PC.
 - Windows: the iPhone and Android apps can unlock the PC with your Windows password or PIN. Off unless you tick
   "Let the phone app unlock this PC" in the installer (needs admin mode). Run the installer once and scan the QR
   code once to set it up. The password is encrypted to a key only Windows administrators and SYSTEM can use.

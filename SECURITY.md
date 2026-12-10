@@ -61,6 +61,12 @@ With "Let the phone app unlock this PC" ticked, the app sends your Windows passw
 Programs already running as you on the PC are not defended against: they can read Couchpad's data folder and
 control your input without it.
 
+## Siri and Shortcuts (iPhone app)
+
+The app keeps the PC's address and its pairing token in its own settings so Siri can connect without opening it.
+Play, pause, skip and volume work while the phone is locked, so anyone holding your phone can use those. Lock, sleep
+and macros ask you to unlock the phone first. Siri never sends a Windows password or command text.
+
 ## Reporting a vulnerability
 
 Please do not open a public issue. Use **Security, Report a vulnerability** on the GitHub repository
