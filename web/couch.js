@@ -75,6 +75,7 @@ export function watchdog(ping, dead, every = 5000, wait = 4000) {
 
 // A PC address as typed or scanned: "192.168.1.5", "mypc.local:8765", or the pairing link
 // "http://192.168.1.5:8765/#pin=123456". Returns {host: "name:port", pin: "123456" | null}, or null.
+// A QR code from a PC that can be unlocked also carries `&k=`, the fingerprint of its key.
 export function parseTarget(text) {
   const raw = String(text).trim();
   if (!raw || /\s/.test(raw)) return null;
@@ -82,5 +83,7 @@ export function parseTarget(text) {
   try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `http://${raw}`); } catch { return null; }
   if (u.protocol !== "http:" || u.username || u.password) return null;
   if (!/^[a-z0-9.-]+$/i.test(u.hostname) && !u.hostname.startsWith("[")) return null;
-  return { host: `${u.hostname}:${u.port || (raw.includes(`${u.hostname}:80`) ? 80 : 8765)}`, pin: pinFromHash(u.hash) || null };
+  const key = new URLSearchParams(u.hash.replace(/^#/, "")).get("k");
+  return { host: `${u.hostname}:${u.port || (raw.includes(`${u.hostname}:80`) ? 80 : 8765)}`, pin: pinFromHash(u.hash) || null,
+    ...(/^[\w-]{43}$/.test(key || "") && { key }) };
 }

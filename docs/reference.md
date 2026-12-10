@@ -148,6 +148,13 @@ Couchpad window, Settings; tray menu, Start with computer; or `python -m pcremot
 
 Set `PCREMOTE_HOME` to use another folder for config and paired devices.
 
+## Unlocking from the phone app (Windows, off by default)
+
+Tick "Let the phone app unlock this PC with my Windows password" under the administrator box in the installer, then
+in the iPhone or Android app, when the PC is locked, tap **Unlock PC**. The first time, scan the QR code shown in the
+Couchpad window. It cannot sign you in after a restart (Couchpad is not running yet), and the browser version does not
+offer it. To turn it off, run the installer again with the box unticked. See [SECURITY.md](../SECURITY.md).
+
 ## Administrator windows (Windows, on by default)
 
-The installer box "Control Task Manager and other administrator windows" is ticked unless you untick it. It asks for permission once, puts a second copy in `Program Files\Couchpad Admin` and registers a scheduled task named `Couchpad` that runs it with administrator rights; starting Couchpad as usual starts that task. In this mode links, apps and macro commands still start without administrator rights, only other devices can connect as phones, and a macro may press one key combination in an administrator window but not type text or a sequence there. UAC prompts and the lock screen stay out of reach. Your account must be an administrator. To turn it off, run the installer again with the box unticked.
+The installer box "Control Task Manager and other administrator windows" is ticked unless you untick it. It asks for permission once, puts a second copy in `Program Files\Couchpad Admin` and registers a scheduled task named `Couchpad` that runs it with administrator rights; starting Couchpad as usual starts that task. In this mode links, apps and macro commands still start without administrator rights, only other devices can connect as phones, and a macro may press one key combination in an administrator window but not type text or a sequence there. UAC prompts stay out of reach, and so does the lock screen unless you turn on unlocking (below). Your account must be an administrator. To turn it off, run the installer again with the box unticked.

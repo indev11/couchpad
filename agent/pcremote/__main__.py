@@ -11,7 +11,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import admin, autostart, netinfo, qr, tray, update, window
+from . import admin, autostart, netinfo, qr, tray, unlock, update, window
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
 from .desktop import BUSY_KEY, PUBLISH_KEY, THEME_HOOKS, UPDATE_KEY, read_key
@@ -97,6 +97,12 @@ def extras(cfg) -> dict:
     return found
 
 
+def unlocker():
+    """Unlocking from the phone app: only in admin mode, and only when it was ticked in the installer."""
+    public = unlock.public_key() if admin.active() else None
+    return unlock.Unlocker(admin.here(), public) if public else None
+
+
 async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     first_launch = not store.path.exists()
     try:
@@ -124,7 +130,7 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
 
     store.prune(cfg.expire_days)
     app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher, admin_front=power.foreground_elevated if admin.active() else None), launcher, NowPlaying(),
-                   window_gate=use_tray, on_paired=paired, refuse_local=admin.active(), **extras(cfg))
+                   window_gate=use_tray, on_paired=paired, refuse_local=admin.active(), unlocker=unlocker(), **extras(cfg))
     runner = web.AppRunner(app)
     await runner.setup()
     try:
@@ -237,7 +243,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("desktop", help="open the Couchpad window of the running instance")
     sub.add_parser("window").add_argument("path")  # internal: the window process that open_page starts
     sub.add_parser("shell-open").add_argument("target")  # internal: admin mode opens things with this
-    sub.add_parser("admin").add_argument("state", choices=["on", "off"])  # run by the installer, elevated
+    adm = sub.add_parser("admin")  # run by the installer, elevated
+    adm.add_argument("state", choices=["on", "off"])
+    adm.add_argument("--unlock", action="store_true", help="let the phone app unlock this PC")
+    sub.add_parser("unlock").add_argument("--here", action="store_true")  # internal: the SYSTEM task
     a = ap.parse_args(argv)
 
     if admin.active():
@@ -247,7 +256,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "admin":
         admin.setup(a.state == "on")
+        unlock.setup(a.state == "on" and a.unlock)
         return 0
+    if a.cmd == "unlock":
+        return unlock.main(a.here)
     if a.cmd == "window":
         port = a.port or load().port
         url = tray.local_url(port, tray.login_path(a.path, read_key()))

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import admin, desktop, netinfo, power, protocol
+from . import admin, desktop, netinfo, power, protocol, unlock
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -126,7 +126,7 @@ def _dispatch(backend, cmd, curve):
 def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None,
              desktop_opts: dict | None = None, keep_awake=power.keep_awake,
              is_locked=power.is_locked, admin_in_front=power.admin_in_front, window_gate: bool = False, on_paired=None,
-             desk=None, mixer=None, obs=None, refuse_local: bool = False) -> web.Application:
+             desk=None, mixer=None, obs=None, refuse_local: bool = False, unlocker=None) -> web.Application:
     # refuse_local: admin mode. A program on this PC must not connect as a phone and borrow our rights.
     # desk, mixer, obs: optional extras; a phone only shows controls for what is listed in "features".
     # window_gate: the PIN is only shown in the Couchpad window (not a console), so pairing can require it open.
@@ -134,9 +134,10 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     connected: dict = {}  # device id -> open authenticated sockets (live count in the desktop window)
     launcher = launcher or getattr(runner, "launcher", None)
     sockets: set = set()
+    challenges: dict = {}  # socket -> the one-time bytes its next unlock must contain
 
     def features():
-        have = [("open", launcher), ("clip", desk), ("windows", desk), ("leave_admin", desk), ("mixer", mixer), ("obs", obs and cfg.obs)]
+        have = [("open", launcher), ("clip", desk), ("windows", desk), ("leave_admin", desk), ("mixer", mixer), ("obs", obs and cfg.obs), ("unlock", unlocker)]
         return [name for name, ok in have if ok]
 
     def blocking(f, *a):
@@ -184,6 +185,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
                     log.debug("bad message", exc_info=True)
         finally:
             sockets.discard(ws)
+            challenges.pop(ws, None)
             if dev_id is not None:
                 connected[dev_id] -= 1
                 awake()
@@ -210,6 +212,13 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         elif kind == "leave_admin" and desk is not None:
             await blocking(desk.leave_admin)
             await _pong(ws)  # says at once whether input gets through again
+        elif kind == "unlock_challenge" and unlocker is not None:
+            challenges[ws] = unlocker.challenge()
+            await ws.send_json({"t": "unlock_challenge", "c": unlock.b64(challenges[ws]), **unlocker.public})
+        elif kind == "unlock" and unlocker is not None:
+            task = asyncio.create_task(_unlock(ws, challenges.pop(ws, None), m.get("data")))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
         elif kind == "devices":
             await ws.send_json({"t": "devices", "list": [
                 {"name": d.name, "added": d.added, "seen": d.seen} for d in store.list()]})
@@ -235,6 +244,29 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     async def _pong(ws):
         blocked = "locked" if is_locked() else "admin" if admin_in_front() else None  # input would be dropped
         await ws.send_json({"t": "pong", **({blocked: True} if blocked else {})})
+
+    async def _unlock(ws, challenge, data):
+        try:
+            if challenge is None or not isinstance(data, str):
+                why = "invalid"
+            elif not is_locked():
+                why = "not_locked"
+            else:
+                why = unlocker.start(challenge, data)
+            if why is None:  # did Windows take the password?
+                why = "wrong"
+                for _ in range(20):
+                    await asyncio.sleep(0.5)
+                    if not is_locked():
+                        why = None
+                        break
+        except Exception:
+            log.debug("unlock failed", exc_info=True)
+            why = "failed"
+        try:
+            await ws.send_json({"t": "unlock_done", "ok": why is None, **({"why": why} if why else {})})
+        except Exception:  # phone went away
+            pass
 
     async def _nowplaying(ws):
         info = await asyncio.get_running_loop().run_in_executor(None, nowplaying.get) if nowplaying else None
@@ -383,6 +415,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)
     desktop.add_routes(app, cfg, store, pairing, macros=macros, launcher=launcher, backend=backend,
-                       connected=connected, on_settings=awake, **(desktop_opts or {}))
+                       connected=connected, on_settings=awake,
+                       unlock_key=unlock.fingerprint(unlocker.public) if unlocker else None, **(desktop_opts or {}))
     app.router.add_static("/", web_dir, follow_symlinks=False)
     return app

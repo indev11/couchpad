@@ -7,6 +7,7 @@ import { initExtras } from "./extras.js";
 import { charKey, holdRepeat, openSections, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
 import { DemoSocket } from "./demo.js";
 import { buzz } from "./haptics.js";
+import { initUnlock } from "./unlock.js";
 import { applyTheme } from "./theme.js";
 
 const $ = (s) => document.querySelector(s);
@@ -39,9 +40,11 @@ if (hashPin !== null) history.replaceState(null, "", location.pathname + locatio
 
 // ---------- status ----------
 let canLeaveAdmin = false; // the PC program can take the front back from Task Manager and the like
+let canUnlock = false; // only the installed apps, and only where it was turned on at the PC
 function setStatus(kind) {
   const [cls, text] = { ok: ["green", demo ? "Demo" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"], admin: ["amber", "Admin window on PC"] }[kind];
   $("#admin-out").hidden = !(kind === "admin" && canLeaveAdmin);
+  $("#unlock-open").hidden = !(kind === "locked" && canUnlock);
   if (kind === "admin" && !canLeaveAdmin && $("#pc-card").dataset.state !== "admin") announce("Windows blocks input to administrator windows. Close it with the PC's mouse.", 6000);
   $("#dot").className = "dot " + cls;
   $("#status").textContent = $("#conn-stat").textContent = text;
@@ -141,6 +144,7 @@ function onMessage(m, host) {
     const features = m.features || []; // an older PC program lists none
     extras.features(features);
     canLeaveAdmin = features.includes("leave_admin");
+    canUnlock = native && !!globalThis.crypto?.subtle && features.includes("unlock");
     syncSpotify();
     let stored = null; // live read: a slider moved earlier this session must survive reconnects
     try { stored = JSON.parse(store.get("pcr.settings") || "null"); } catch {}
@@ -152,6 +156,8 @@ function onMessage(m, host) {
     if (!$("#tab-macros").hidden) macros.onShow();
   } else if (["macros", "macro_done", "macro_err", "apps"].includes(m.t)) {
     macros.handle(m);
+  } else if (m.t === "unlock_challenge" || m.t === "unlock_done") {
+    unlocking.handle(m);
   } else if (["sent", "windows", "mixer", "obs"].includes(m.t)) {
     extras.handle(m);
   } else if (m.t === "nowplaying" || m.t === "spotify_done") {
@@ -206,16 +212,20 @@ function setAddress(text) {
   return t;
 }
 $("#host").value = store.get("pcr.host") || "";
-$("#scan").addEventListener("click", async () => {
+async function scanQr() {
   const scanner = globalThis.Capacitor?.Plugins?.CapacitorBarcodeScanner;
+  return (await scanner.scanBarcode({ hint: 0, scanInstructions: "Point at the QR code on your PC", scanButton: false, scanText: " ", cameraDirection: 1, scanOrientation: 3 })).ScanResult;
+}
+$("#scan").addEventListener("click", async () => {
   let text = "";
   try {
-    text = (await scanner.scanBarcode({ hint: 0, scanInstructions: "Point at the QR code on your PC", scanButton: false, scanText: " ", cameraDirection: 1, scanOrientation: 3 })).ScanResult;
+    text = await scanQr();
   } catch {
     $("#pair-err").textContent = "Could not scan. Type the address and PIN instead.";
     return;
   }
   const t = setAddress(text);
+  if (t?.key) store.set("pcr.key", t.key);
   if (t && t.pin) pairWith(t.pin);
 });
 $("#demo-go").addEventListener("click", () => {
@@ -429,6 +439,17 @@ setPadMode(padMode(store.get("pcr.padMode")));
 applyTheme(store.get("pcr.theme"));
 
 $("#admin-out").addEventListener("click", () => { buzz(); send({ t: "leave_admin" }); });
+
+const unlocking = initUnlock({
+  send, announce, sheet: $("#unlocker"),
+  pinned: () => store.get("pcr.key"),
+  rescan: async () => { // already paired: only the key is taken from the code
+    const t = parseTarget(await scanQr().catch(() => ""));
+    if (t?.key) store.set("pcr.key", t.key);
+    return !!t?.key;
+  },
+});
+$("#unlock-open").addEventListener("click", () => { buzz(); unlocking.open(); });
 
 // ---------- keys ----------
 // Modifier chips arm ctrl/shift/alt/win for the next key only.

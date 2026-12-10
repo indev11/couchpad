@@ -34,6 +34,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 
 [Tasks]
 Name: "adminmode"; Description: "Control Task Manager and other administrator windows (untick on shared or public Wi-Fi)"
+Name: "adminmode\unlock"; Description: "Let the phone app unlock this PC with my Windows password"; Flags: unchecked dontinheritcheck
 Name: "autostart"; Description: "Start Couchpad when I sign in"; Flags: unchecked
 
 [Files]
@@ -47,8 +48,8 @@ Name: "{userstartup}\PC Remote"; Filename: "{app}\Couchpad.exe"; Parameters: "--
 ; shellexec + runas = a UAC prompt for this one command, even in a per-user install
 Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Couchpad.exe"" & netsh advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Check: WantFirewall; StatusMsg: "Adding firewall rule..."
 ; admin mode: the second run installs the copy, then that copy registers its scheduled task
-Filename: "{srcexe}"; Parameters: "/ALLUSERS /ADMINCOPY=1 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /TASKS= /DIR=""{commonpf}\Couchpad Admin"""; Verb: "runas"; Flags: shellexec waituntilterminated; Tasks: adminmode; Check: WantAdminCopy; StatusMsg: "Setting up control of administrator windows..."
-Filename: "{app}\Couchpad.exe"; Parameters: "admin on"; Flags: waituntilterminated runhidden; Check: AdminCopy
+Filename: "{srcexe}"; Parameters: "/ALLUSERS /ADMINCOPY=1 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /UNLOCK={code:UnlockParam} /TASKS= /DIR=""{commonpf}\Couchpad Admin"""; Verb: "runas"; Flags: shellexec waituntilterminated; Tasks: adminmode; Check: WantAdminCopy; StatusMsg: "Setting up control of administrator windows..."
+Filename: "{app}\Couchpad.exe"; Parameters: "admin on{code:UnlockFlag}"; Flags: waituntilterminated runhidden; Check: AdminCopy
 Filename: "{app}\Couchpad.exe"; Description: "Start Couchpad now"; Flags: nowait postinstall skipifsilent
 ; the in-app update installs silently and passes /relaunch=window (asked in the window) or /relaunch=1 (by itself)
 Filename: "{app}\Couchpad.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch and not ElevatedUpdate
@@ -70,6 +71,24 @@ end;
 function WantAdminCopy: Boolean;
 begin
   Result := not AdminCopy and (not WizardSilent or FileExists(AdminDir + '\.admin'));
+end;
+
+// Like admin mode: an update keeps unlocking where it is on, and never turns it on.
+function UnlockParam(Param: String): String;
+begin
+  if (WizardSilent and FileExists(AdminDir + '\.unlock')) or (not WizardSilent and WizardIsTaskSelected('adminmode\unlock')) then
+    Result := '1'
+  else
+    Result := '0';
+end;
+
+// In the admin copy's own run.
+function UnlockFlag(Param: String): String;
+begin
+  if ExpandConstant('{param:UNLOCK|0}') = '1' then
+    Result := ' --unlock'
+  else
+    Result := '';
 end;
 
 // With admin mode the admin copy adds its own rule; one permission prompt is enough.

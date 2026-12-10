@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Windows: the iPhone and Android apps can unlock the PC with your Windows password or PIN. Off unless you tick
+  "Let the phone app unlock this PC" in the installer (needs admin mode). Run the installer once and scan the QR
+  code once to set it up. The password is encrypted to a key only Windows administrators and SYSTEM can use.
+
 ## 0.4.2 (9 December 2026)
 
 - Windows: the phone can now control Task Manager and other administrator windows. On by default in the installer,

@@ -481,7 +481,7 @@ code { font: var(--fs-sm) / 1.4 var(--mono); }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--edge); overscroll-behavior: contain; padding: 4px; margin: -4px; }
 .field { min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
 .field h3 { margin: 0; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
-.sheet input[type="text"], .sheet input[type="url"], .sheet select {
+.sheet input[type="text"], .sheet input[type="url"], .sheet input[type="password"], .sheet select {
   width: 100%; min-height: 48px; padding: 0 12px; font-size: var(--fs-md); color: var(--text);
   background: var(--well); border: 1px solid var(--line-strong); border-radius: var(--r-sm); outline: none; -webkit-user-select: text; user-select: text;
 }
@@ -602,6 +602,9 @@ body.offline #windows .sheet-body { opacity: 0.4; }
 #admin-out { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 var(--edge) 8px; padding: 10px 14px; }
 #admin-out small { font-size: var(--fs-xs); font-weight: 500; text-wrap: balance; }
 #admin-out[hidden] { display: none; }
+#unlock-open { flex: none; margin: 0 var(--edge) 8px; min-height: var(--tap-lg); }
+#unlock-scan { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap-lg); }
+#unlock-open[hidden], #unlock-scan[hidden] { display: none; }
 
 /* Media is one screen: what plays, the controls, then sections that open when wanted. */
 #tab-media > * { flex: none; }

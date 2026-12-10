@@ -80,6 +80,7 @@
 </header>
 
 <button id="admin-out" class="primary" hidden><b>Switch back</b><small>An administrator window on the PC is blocking the phone</small></button>
+<button id="unlock-open" class="primary" hidden><b>Unlock PC</b></button>
 
 <main>
   <section id="tab-pad" class="tab" data-mode="trackpad">
@@ -359,6 +360,21 @@
       <button data-key="c" data-mods="ctrl">Copy</button><button data-key="v" data-mods="ctrl">Paste</button><button data-key="x" data-mods="ctrl">Cut</button>
       <button data-key="a" data-mods="ctrl">Select all</button><button data-key="z" data-mods="ctrl">Undo</button><button data-key="tab" data-mods="alt">Alt+Tab</button>
     </div>
+  </div>
+</div>
+
+<div id="unlocker" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
+    <div class="sheet-head">
+      <h2 id="unlock-title">Unlock PC</h2>
+      <button id="unlock-x" class="ghost" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <form class="sheet-body">
+      <input id="unlock-pass" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Windows password or PIN" aria-label="Windows password or PIN">
+      <p id="unlock-err" class="sheet-hint" role="alert"></p>
+      <button id="unlock-scan" type="button" class="outline" hidden><svg><use href="#i-qr"/></svg>Scan the QR code</button>
+      <button id="unlock-go" class="primary" type="submit">Unlock</button>
+    </form>
   </div>
 </div>
 

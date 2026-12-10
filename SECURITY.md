@@ -46,6 +46,18 @@ Program Files, what it starts runs without the rights, macros cannot type sequen
 is not a security boundary against software already running as you: such software plus a second device on your
 network could still pair, and Couchpad's settings and phone list stay in your user folder.
 
+## Unlocking from the phone app (off unless you tick it)
+
+With "Let the phone app unlock this PC" ticked, the app sends your Windows password or PIN to the PC:
+
+- It is encrypted to a key held by Windows for administrators and SYSTEM, with a one-time challenge, so listening
+  on the network does not reveal it and a recording cannot be replayed. The app only encrypts to the key whose
+  fingerprint it read from the QR code on your PC's screen. Typing the address by hand never sets that up.
+- A task running as SYSTEM decrypts and types it, only while Windows reports the session locked. It does not
+  listen to the network. The password is not stored.
+- Anyone holding a paired phone's token can try passwords, 5 per 5 minutes, on top of Windows' own limits.
+- Only the installed apps offer it. A page served over plain HTTP could be altered on the way.
+
 Programs already running as you on the PC are not defended against: they can read Couchpad's data folder and
 control your input without it.
 

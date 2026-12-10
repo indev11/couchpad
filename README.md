@@ -121,8 +121,8 @@ Building the Windows installer: [packaging/](packaging/README.md).
    Third-party antivirus firewalls need their own exception.
 4. **iPhone:** allow Local Network for Couchpad or Safari; turn off iCloud Private Relay's "Limit IP Address
    Tracking" for this Wi-Fi if the page will not load.
-5. **Computer asleep or locked.** Couchpad keeps it awake while a phone is connected, but cannot wake it or type
-   on the lock screen.
+5. **Computer asleep or locked.** Couchpad keeps it awake while a phone is connected, but cannot wake it. The phone
+   app can unlock it only if you ticked that in the installer.
 6. **Address changed.** Reserve an IP address for the computer in your router.
 7. **Away from home:** put both devices on a private VPN such as [Tailscale](https://tailscale.com) and use the
    computer's Tailscale address. Never forward the port on your router.
@@ -133,7 +133,7 @@ Building the Windows installer: [packaging/](packaging/README.md).
 
 - Local network only: no relay and no remote access of its own.
 - No screen viewing. It is a remote control, not a remote desktop.
-- It cannot control the lock screen or UAC prompts. Administrator windows (Task Manager and the like) work with
+- It cannot control UAC prompts, and the lock screen only to type your password, if you turn that on. Administrator windows (Task Manager and the like) work with
   the installer's box ticked (the default); without it the phone says why nothing moves.
 
 ## 📚 More

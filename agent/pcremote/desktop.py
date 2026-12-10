@@ -131,7 +131,7 @@ def read_key(data_dir: Path | None = None) -> str | None:
     except OSError:
         return None
 
-def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None,
+def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None, unlock_key: str | None = None,
                connected=None, addresses=netinfo.lan_addresses, autostart=autostart_mod, open_path=None,
                data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR, reach=None, on_settings=None, networks=None,
                updater=update) -> None:
@@ -208,7 +208,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         labels = {n["ip"]: {"name": n["name"], "kind": n["kind"]} for n in nets}
         live = sum(n > 0 for n in connected.values())
         return {"pin": pairing.pin, "pairing": pairing.state, "port": cfg.port, "addresses": addrs, "url": f"http://{addrs[0]}:{cfg.port}",
-                "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin)), "firewall": netinfo.firewall_hint(cfg.port, program),
+                "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin, unlock_key)), "firewall": netinfo.firewall_hint(cfg.port, program),
                 "connected": live, "reach": None if live else await problem(addrs[0]), "labels": labels,
                 "vpn": next((n["name"] for n in nets if n["kind"] == "vpn"), None)}
 
