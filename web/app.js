@@ -132,6 +132,9 @@ function onMessage(m, host) {
         }
       }
     }
+    if (native && !demo) { // for Siri, which talks to the PC without opening this page
+      globalThis.Capacitor?.Plugins?.Preferences?.set({ key: "siri", value: JSON.stringify({ hosts: hosts(), token: m.token }) });
+    }
     const justPaired = needsPin && !demo;
     needsPin = false;
     authed = true;
@@ -159,6 +162,7 @@ function onMessage(m, host) {
   } else if (m.t === "err") {
     if (m.reason === "bad_token" || m.reason === "revoked") {
       store.del("pcr.token");
+      globalThis.Capacitor?.Plugins?.Preferences?.remove({ key: "siri" });
       showPin(m.reason === "revoked" ? "This phone was removed. Pair again." : "");
     } else if (m.reason === "window_closed") {
       showPin("Open Couchpad on the PC, then try again.");

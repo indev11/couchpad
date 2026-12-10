@@ -32,7 +32,7 @@ from source with your own copy installed. The LGPL-3.0 text is at https://www.gn
 
 | Component | Licence |
 |---|---|
-| [Capacitor](https://github.com/ionic-team/capacitor) and its Haptics plugin | MIT |
+| [Capacitor](https://github.com/ionic-team/capacitor) and its Haptics and Preferences plugins | MIT |
 | [Capacitor Barcode Scanner](https://github.com/ionic-team/capacitor-barcode-scanner) | MIT |
 | [ZXing](https://github.com/zxing/zxing) (Android) | Apache-2.0 |
 | [Google ML Kit barcode scanning](https://developers.google.com/ml-kit/terms) (Android) | Google APIs Terms of Service |
