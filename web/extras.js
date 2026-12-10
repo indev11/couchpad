@@ -147,7 +147,7 @@ export function initExtras({ send, announce }) {
   });
 
   // Ask the PC only for what is on screen.
-  const polls = [["mixer", () => !$("#tab-media").hidden && $("#m-mixer").open && !$("#m-mixer").hidden], ["obs", () => !$("#tab-macros").hidden && !$("#obs").hidden]];
+  const polls = [["mixer", () => !$("#tab-media").hidden && !$("#m-mixer").hidden], ["obs", () => !$("#tab-macros").hidden && !$("#obs").hidden]];
   const running = new Map();
   function sync(connected) {
     for (const [what, visible] of polls) {
@@ -163,6 +163,7 @@ export function initExtras({ send, announce }) {
     features(list) {
       for (const e of document.querySelectorAll("[data-feature]")) e.hidden = !list.includes(e.dataset.feature);
       if (!list.includes("obs")) showSide("macros");
+      if (!list.includes("mixer") && !$("#m-mixer").hidden) $('#media-seg [data-panel="now"]').click();
       if (!list.includes("windows")) closeSheet();
     },
     handle(m) {

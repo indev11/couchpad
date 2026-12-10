@@ -259,9 +259,9 @@ body.kb-open .tab { padding-bottom: 8px; }
 .seg button:active:not(:disabled) { background: var(--fill-press); }
 
 /* Spotify: a big now-playing panel; the art is our colours (the PC sends no cover) */
-.np-head { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.np-head { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .np-art {
-  flex: 1; min-height: 96px; border-radius: var(--r-lg); display: grid; place-items: center; color: var(--on-accent);
+  flex: 1; min-height: 0; overflow: hidden; border-radius: var(--r-lg); display: grid; place-items: center; color: var(--on-accent);
   background: radial-gradient(70% 70% at 30% 20%, var(--a1), transparent 70%), linear-gradient(150deg, var(--accent), var(--k2)); box-shadow: var(--shadow);
 }
 .np-art svg { width: 64px; height: 64px; opacity: 0.75; }
@@ -287,7 +287,7 @@ body.kb-open .tab { padding-bottom: 8px; }
 .animegrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
 .animegrid button { min-height: 62px; }
 .animegrid b { font-size: var(--fs-lg); font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
-.digits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.digits { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .digits button { min-width: 0; padding: 0; border-radius: var(--r-sm); margin-bottom: 2px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
 /* More */
@@ -318,7 +318,7 @@ button.item:active:not(:disabled) { transform: none; background: var(--fill-pres
 .group { padding: 4px var(--edge); }
 /* colour picker: each swatch carries its own data-theme, so it shows that theme's colours */
 .themes { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
-.themes button { min-width: 0; min-height: 72px; padding: 8px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--bg); color: var(--text); font-size: var(--fs-xs); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.themes button { min-width: 0; min-height: 60px; padding: 6px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--bg); color: var(--text); font-size: var(--fs-xs); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .themes button::before { content: ""; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(180deg, var(--a1), var(--accent)); }
 .themes button[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .slider { display: block; padding-top: 12px; }
@@ -516,7 +516,7 @@ code { font: var(--fs-sm) / 1.4 var(--mono); }
 /* short phones: the controls you press while watching stay on screen; the rest scrolls behind them */
 @media (max-height: 700px) {
   .animegrid button { min-height: 48px; }
-  #tab-media .np-art { display: none; }
+  #tab-media { gap: 8px; }
   .np-bar { margin: 8px 0 4px; }
 }
 
@@ -606,30 +606,18 @@ body.offline #windows .sheet-body { opacity: 0.4; }
 #unlock-scan { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap-lg); }
 #unlock-open[hidden], #unlock-scan[hidden] { display: none; }
 
-/* Media is one screen: what plays, the controls, then sections that open when wanted. */
-#tab-media > * { flex: none; }
-#tab-media .np { padding: 12px; }
-#tab-media .np-head { display: flex; flex-direction: row; align-items: center; gap: 12px; }
-#tab-media .np-art { flex: none; width: 56px; height: 56px; min-height: 0; aspect-ratio: auto; }
-#tab-media .np-art svg { width: 28px; height: 28px; }
-#tab-media .np-title { font-size: var(--fs-lg); }
-#tab-media .np-bar { margin: 10px 0 4px; }
-#tab-media .spctl { gap: 6px; }
+/* Media: one panel (chosen on the switch under it) above controls that never move. */
+.mpanel { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap); }
+.mpanel[hidden] { display: none; }
+.mpanel.np { padding: 12px; gap: 0; }
+.mpanel > .hint { margin: 0 4px; }
+.mpanel > #sp-open { flex: none; }
+#m-video, #m-mixer, #m-spotify { justify-content: safe flex-end; } /* nearest the thumb */
+#tab-media .spctl { gap: 6px; flex: none; }
 #tab-media .spctl button { flex: 1; width: auto; min-width: 0; }
 #tab-media .spctl .primary { flex: none; width: 76px; height: 76px; }
-.mrow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
-.mrow button { height: var(--tap-lg); display: flex; align-items: center; justify-content: center; gap: 10px; }
-.mrow svg { width: 22px; height: 22px; }
-.fold { border-radius: var(--r-md); background: var(--slab); box-shadow: var(--edge-hi); }
-.fold[hidden] { display: none; }
-.fold summary { display: flex; align-items: center; gap: 10px; min-height: var(--tap-lg); padding: 0 14px; list-style: none; cursor: pointer; }
-.fold summary::-webkit-details-marker { display: none; }
-.fold summary small { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.fold summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.fold[open] summary::after { transform: rotate(-135deg); }
-.fold > :not(summary) { margin: 0 10px 10px; }
-.fold > #sp-open { width: calc(100% - 20px); min-height: var(--tap); }
-.digits .whole { grid-column: 1 / -1; }
+#tab-media .spvol { grid-template-columns: repeat(5, 1fr); }
+.digits .whole { grid-column: span 2; }
 
 /* Type: which keyboard, then either the phone's (with the PC keys above it) or the built-in one. */
 .typehead { display: flex; flex: none; gap: var(--gap); }
@@ -644,7 +632,7 @@ body.kb-open #kb-hide { display: block; }
 .krow button { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0; border-radius: var(--r-sm); font-size: var(--fs-md); }
 .krow button:is(.mod, [data-layer], [data-mods], [data-key="esc"], [data-key="tab"], [data-key="delete"], [data-key="enter"], [data-key="space"]) { font-size: var(--fs-xs); }
 .krow .mod { display: block; }
-#tab-type[data-kb="pc"] > :is(.send, .pad, .kb), #tab-type[data-kb="phone"] > #pckb { display: none; }
+#tab-type[data-kb="pc"] > :is(.send, .kb), #tab-type[data-kb="phone"] > #pckb { display: none; }
 body.kb-open #tab-type:not(:has(#send-text:focus)) .send { display: none; }
 
 /* D-pad mode has room below the pad: typing and closing a window, without leaving the tab. */
@@ -653,3 +641,44 @@ body.kb-open #tab-type:not(:has(#send-text:focus)) .send { display: none; }
 .remote-more button { height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
 .remote-more svg { width: 18px; height: 18px; }
 @media (max-height: 600px) { .remote-more { display: none; } }
+/* smallest phones: the video keys must fit above the controls */
+@media (max-height: 600px) { #m-video { gap: 4px; } #m-video .hint { display: none; } #m-video .animegrid button { min-height: 44px; } }
+
+/* Remote: the five keys say what they do; the D-pad sits low, by the thumb */
+#tab-pad .keys button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 56px; }
+#tab-pad .keys b { font-size: var(--fs-sm); line-height: 20px; }
+#tab-pad .keys small { font-size: var(--fs-xs); font-weight: 500; color: var(--muted); line-height: 1.2; }
+#tab-pad .remote .dpad { align-self: end; margin-bottom: 12px; }
+
+/* Type: Backspace and Enter beside the box. The PC keyboard keeps a trackpad above it. */
+.typerow { display: flex; gap: 6px; }
+.typerow .typebox { flex: 1; min-width: 0; }
+.typerow button { flex: none; width: 52px; padding: 0; display: grid; place-items: center; }
+#tab-type[data-kb="pc"] > .pad { min-height: 0; }
+#tab-type[data-kb="pc"] > #pckb { flex: 0 1 auto; }
+#tab-type[data-kb="pc"] .krow { flex: 0 1 52px; }
+@media (max-width: 370px) { .typebox svg { display: none; } .typerow { gap: 4px; } .typerow button { width: 46px; } }
+@media (max-height: 600px) { #tab-type[data-kb="pc"] > .pad { display: none; } #tab-type[data-kb="pc"] > #pckb { flex: 1; } }
+
+/* Macros: the hint reads from the top; pages are a switch like the others */
+#tab-macros .macros-hint { order: -1; }
+#tab-macros .chips { min-height: 52px; padding: 4px; gap: 4px; background: var(--well); border-radius: var(--r-md); box-shadow: var(--recess); }
+#tab-macros .chip { flex: 1 0 auto; background: none; box-shadow: none; border-radius: 13px; font-weight: 600; }
+#tab-macros .chip[aria-pressed="true"] { background: var(--fill); box-shadow: var(--depth); }
+#tab-macros .chip-add { flex: 0 0 var(--tap); }
+
+/* Settings: one screen on a normal phone */
+#tab-more { gap: 8px; padding-top: 8px; }
+#tab-more h2 { margin-top: 4px; }
+#tab-more .device-top .round { flex: none; }
+#tab-more .slider { padding-top: 6px; }
+#tab-more .slider input { height: var(--tap); }
+#tab-more .themes { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+#tab-more .themes button { min-height: 62px; padding: 6px 0; gap: 6px; border-radius: var(--r-sm); }
+#tab-more .helpgrid { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+#tab-more .helpgrid .item { min-height: 52px; gap: 10px; background: var(--panel); border-radius: var(--r-md); box-shadow: var(--edge-hi); font-size: var(--fs-sm); }
+#tab-more .helpgrid .item + .item { border-top: 0; }
+#tab-more .helpgrid .item > svg { width: 20px; height: 20px; }
+.native #tab-more .helpgrid .item:nth-child(3) { grid-column: span 2; }
+@media (max-height: 700px) { #tab-more .slider { padding-top: 2px; } #tab-more .helpgrid .item { min-height: var(--tap); } }
+@media (max-height: 600px) { #tab-macros .macros-hint { display: none; } }

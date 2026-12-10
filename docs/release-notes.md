@@ -1,5 +1,4 @@
-Unlock the PC from the phone app, use Siri on iPhone, macros in pages, and a fix for pairing codes that pointed at
-an iPhone hotspot.
+New phone layouts: every screen was gone through. The themes and colours are unchanged.
 
 | File | What it is |
 |---|---|

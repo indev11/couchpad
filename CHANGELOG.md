@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4 (10 December 2026)
+
+- New phone layouts. Media: Playing, Video, Apps and Spotify tabs with transport and volume always in place.
+  Remote: the five keys are labelled and the D-pad sits lower. Type: Backspace and Enter sit beside the text box,
+  and the PC keyboard now has a trackpad above it. Macros: pages switch like the other tabs. Settings: fewer
+  rows to scroll.
+
 ## 0.4.3 (10 December 2026)
 
 - iPhone: Siri and Shortcuts actions for play or pause, next, previous, volume, mute, lock, sleep and any of your

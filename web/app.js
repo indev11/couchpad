@@ -4,7 +4,7 @@ import { initMacros } from "./macros-ui.js";
 import { initSpotify } from "./spotify.js";
 import { drawKeyboard } from "./keyboard.js";
 import { initExtras } from "./extras.js";
-import { charKey, holdRepeat, openSections, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
+import { charKey, holdRepeat, installMode, keyboardOpen, mergeMods, padMode, pinFromHash, shouldOnboard, toggleMod, watchdog, parseTarget } from "./couch.js";
 import { DemoSocket } from "./demo.js";
 import { buzz } from "./haptics.js";
 import { initUnlock } from "./unlock.js";
@@ -420,16 +420,16 @@ $("#conn").addEventListener("click", () => {
   else { drop(); connect(); }
 });
 
-// The extra Media sections stay the way they were left.
-const folds = [...document.querySelectorAll("#tab-media details")];
-const opened = openSections(store.get("pcr.mediaOpen"), store.get("pcr.mediaMode"));
-for (const d of folds) {
-  d.open = opened.includes(d.id.slice(2));
-  d.addEventListener("toggle", () => {
-    store.set("pcr.mediaOpen", folds.filter((f) => f.open).map((f) => f.id.slice(2)).join(" "));
-    syncSpotify(); // the mixer is only read while its section is open
-  });
+// Media: the controls stay put, one panel above them changes. It stays the way it was left.
+function showPanel(name) {
+  for (const b of document.querySelectorAll("#media-seg button")) b.setAttribute("aria-selected", String(b.dataset.panel === name));
+  for (const p of document.querySelectorAll(".mpanel")) p.hidden = p.id !== "m-" + name;
+  store.set("pcr.mediaPanel", name);
 }
+for (const b of document.querySelectorAll("#media-seg button")) {
+  b.addEventListener("click", () => { showPanel(b.dataset.panel); syncSpotify(); }); // the mixer is only read while shown
+}
+showPanel(["video", "mixer", "spotify"].includes(store.get("pcr.mediaPanel")) ? store.get("pcr.mediaPanel") : "now");
 
 function setPadMode(mode) {
   for (const b of document.querySelectorAll("[data-padmode]")) b.setAttribute("aria-selected", String(b.dataset.padmode === mode));

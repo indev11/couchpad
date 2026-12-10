@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { charKey, fmtTime, openSections, progressAt, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
+import { charKey, fmtTime, progressAt, installMode, keyboardOpen, mergeMods, pinFromHash, toggleMod } from "./couch.js";
 import { KEY_NAMES, MODS } from "./macros.js";
 
 test("modifier chips: toggle keeps canonical order, merge unions", () => {
@@ -62,14 +62,6 @@ test("every key button in index.html uses a key and mods the PC accepts", () => 
   for (const k of ["j", "l", "c", "comma", "period", "t", "end", "0", "9"]) {
     assert.ok(new RegExp(`id="m-video"[\\s\\S]*data-key="${k}"`).test(html), `video ${k} missing`);
   }
-});
-
-test("openSections: saved choice wins, else the old Media mode is carried over", () => {
-  assert.deepEqual(openSections(null, "youtube"), ["video"]);
-  assert.deepEqual(openSections(null, "spotify"), ["spotify"]);
-  assert.deepEqual(openSections(null, "player"), []);
-  assert.deepEqual(openSections("", "anime"), []);
-  assert.deepEqual(openSections("video mixer", null), ["video", "mixer"]);
 });
 
 test("progress: only a playing track advances, clamped to duration, unknown stays null", () => {

@@ -127,11 +127,11 @@
           <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
         </div>
         <div class="keys">
-          <button data-key="left" data-mods="alt" aria-label="Back (Alt+Left)"><svg><use href="#i-undo"/></svg></button>
-          <button data-key="esc" aria-label="Escape">Esc</button>
-          <button data-key="win" aria-label="Start menu (Win)"><svg><use href="#i-win"/></svg></button>
-          <button data-key="tab" data-mods="win" aria-label="Task view (Win+Tab)"><svg><use href="#i-tasks"/></svg></button>
-          <button data-media="fullscreen" aria-label="Fullscreen"><svg><use href="#i-full"/></svg></button>
+          <button data-key="left" data-mods="alt" aria-label="Back (Alt+Left)"><svg><use href="#i-undo"/></svg><small>Back</small></button>
+          <button data-key="esc" aria-label="Escape"><b>Esc</b><small>Cancel</small></button>
+          <button data-key="win" aria-label="Start menu (Win)"><svg><use href="#i-win"/></svg><small>Start</small></button>
+          <button data-key="tab" data-mods="win" aria-label="Task view (Win+Tab)"><svg><use href="#i-tasks"/></svg><small>Tasks</small></button>
+          <button data-media="fullscreen" aria-label="Fullscreen"><svg><use href="#i-full"/></svg><small>Full</small></button>
         </div>
       </div>
       <div class="rocker" role="group" aria-label="Volume">
@@ -158,32 +158,34 @@
     <div class="pad slim" aria-label="Trackpad"></div>
     <div class="kb armable">
       <div class="keyline">
+        <button data-key="esc">Esc</button>
+        <button data-key="tab">Tab</button>
         <button class="mod" data-mod="ctrl" aria-pressed="false"><svg><use href="#i-ctrl"/></svg><small>Ctrl</small></button>
         <button class="mod" data-mod="shift" aria-pressed="false"><svg><use href="#i-shift"/></svg><small>Shift</small></button>
         <button class="mod" data-mod="alt" aria-pressed="false"><svg><use href="#i-alt"/></svg><small>Alt</small></button>
         <button class="mod" data-mod="win" aria-pressed="false"><svg><use href="#i-win"/></svg><small>Win</small></button>
-        <button data-key="esc">Esc</button>
-        <button data-key="tab">Tab</button>
-        <button id="morekeys-open" aria-label="More keys">More</button>
       </div>
       <div class="keyline">
         <button data-key="left" aria-label="Left"><svg><use href="#i-left"/></svg></button>
         <button data-key="up" aria-label="Up"><svg><use href="#i-up"/></svg></button>
         <button data-key="down" aria-label="Down"><svg><use href="#i-down"/></svg></button>
         <button data-key="right" aria-label="Right"><svg><use href="#i-right"/></svg></button>
+        <button id="morekeys-open" aria-label="More keys">More</button>
+      </div>
+      <div class="typerow">
+      <label class="typebox">
+        <svg aria-hidden="true"><use href="#i-keys"/></svg>
+        <input id="txt" type="text" placeholder="Type for the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Type here for the PC">
+      </label>
         <button data-key="backspace" data-repeat aria-label="Backspace"><svg><use href="#i-bksp"/></svg></button>
         <button data-key="enter" aria-label="Enter"><svg><use href="#i-enter"/></svg></button>
       </div>
-      <label class="typebox">
-        <svg aria-hidden="true"><use href="#i-keys"/></svg>
-        <input id="txt" type="text" placeholder="Type here for the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Type here for the PC">
-      </label>
     </div>
     <div id="pckb" class="armable" aria-label="PC keyboard"></div>
   </section>
 
-  <section id="tab-media" class="tab scroll" hidden>
-    <div class="np panel" aria-label="Now playing" role="group">
+  <section id="tab-media" class="tab" hidden>
+    <div id="m-now" class="mpanel np panel" aria-label="Now playing" role="group">
       <div class="np-head">
         <span class="np-art" aria-hidden="true"><svg><use href="#i-note"/></svg></span>
         <div class="np-text" aria-live="polite">
@@ -194,24 +196,7 @@
       <div class="np-bar" aria-hidden="true"><span id="np-fill"></span></div>
       <p class="np-times muted"><span id="np-pos">-:--</span><span id="np-state"></span><span id="np-dur">-:--</span></p>
     </div>
-    <div class="spctl">
-      <button data-media="seek_back" data-repeat aria-label="Seek back"><svg class="fill"><use href="#i-back"/></svg></button>
-      <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
-      <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
-      <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
-      <button data-media="seek_fwd" data-repeat aria-label="Seek forward"><svg class="fill"><use href="#i-fwd"/></svg></button>
-    </div>
-    <div class="spvol">
-      <button data-media="vol_down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
-      <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
-      <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
-    </div>
-    <div class="mrow">
-      <button data-media="fullscreen"><svg><use href="#i-full"/></svg><span>Fullscreen</span></button>
-      <button data-media="stop"><svg class="fill"><use href="#i-stop"/></svg><span>Stop</span></button>
-    </div>
-    <details class="fold" id="m-video">
-      <summary><b>Video controls</b><small>Speed, captions, jump</small></summary>
+    <div id="m-video" class="mpanel" hidden>
       <p class="hint">Click the video on the PC once, so it gets the keys.</p>
       <div class="animegrid">
           <button data-key="comma" data-mods="shift" aria-label="Slower"><b>&lt;</b><small>Slower</small></button>
@@ -224,21 +209,39 @@
           <button data-key="l" aria-label="Forward 10 seconds"><b>+10</b><small>sec</small></button>
       </div>
       <div class="digits"><button data-key="0">0%</button><button data-key="1">10%</button><button data-key="2">20%</button><button data-key="3">30%</button><button data-key="4">40%</button><button data-key="5">50%</button><button data-key="6">60%</button><button data-key="7">70%</button><button data-key="8">80%</button><button data-key="9">90%</button><button data-key="end" class="whole">Jump to the end</button></div>
-    </details>
-    <details class="fold" id="m-mixer" data-feature="mixer" hidden>
-      <summary><b>Volume per app</b><small>Turn one program down</small></summary>
+    </div>
+    <div id="m-mixer" class="mpanel" hidden>
       <p class="hint" id="mix-empty">Reading the volume mixer…</p>
       <ul id="mix-list"></ul>
-    </details>
-    <details class="fold" id="m-spotify">
-      <summary><b>Spotify</b><small>Open it or search</small></summary>
+    </div>
+    <div id="m-spotify" class="mpanel" hidden>
       <button id="sp-open">Open Spotify</button>
       <form id="sp-search" class="sp-search">
         <input id="sp-q" type="search" maxlength="100" placeholder="Search Spotify on the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Spotify">
         <button class="primary" aria-label="Search"><svg><use href="#i-search"/></svg></button>
       </form>
       <p id="sp-msg" class="hint" aria-live="polite"></p>
-    </details>
+    </div>
+    <div class="seg" id="media-seg" role="tablist" aria-label="Media section">
+      <button role="tab" data-panel="now" aria-selected="true">Playing</button>
+      <button role="tab" data-panel="video" aria-selected="false">Video</button>
+      <button role="tab" data-panel="mixer" aria-selected="false" data-feature="mixer" hidden>Apps</button>
+      <button role="tab" data-panel="spotify" aria-selected="false">Spotify</button>
+    </div>
+    <div class="spctl">
+      <button data-media="seek_back" data-repeat aria-label="Seek back"><svg class="fill"><use href="#i-back"/></svg></button>
+      <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+      <button data-media="play_pause" class="primary" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+      <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
+      <button data-media="seek_fwd" data-repeat aria-label="Seek forward"><svg class="fill"><use href="#i-fwd"/></svg></button>
+    </div>
+    <div class="spvol">
+      <button data-media="fullscreen" aria-label="Fullscreen"><svg><use href="#i-full"/></svg></button>
+      <button data-media="vol_down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
+      <button data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
+      <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
+      <button data-media="stop" aria-label="Stop"><svg class="fill"><use href="#i-stop"/></svg></button>
+    </div>
   </section>
 
   <section id="tab-macros" class="tab scroll" hidden>
@@ -261,25 +264,13 @@
   </section>
 
   <section id="tab-more" class="tab scroll" hidden>
-    <div class="head">
-      <h1>Settings</h1>
-      <button id="refresh" class="round" aria-label="Reconnect or refresh"><svg><use href="#i-refresh"/></svg></button>
-    </div>
     <div id="pc-card" class="device panel" data-state="retry">
       <div class="device-top">
         <span class="device-ic"><svg><use href="#i-pc"/></svg></span>
         <div class="device-name"><p class="figure">This PC</p><p class="label" id="pc-addr"></p></div>
         <p class="device-state"><svg><use href="#i-check"/></svg><span id="conn-stat">Reconnecting</span></p>
+        <button id="refresh" class="round" aria-label="Reconnect or refresh"><svg><use href="#i-refresh"/></svg></button>
       </div>
-    </div>
-    <h2>Colour</h2>
-    <div class="themes" id="themes" role="radiogroup" aria-label="Colour">
-      <button role="radio" data-theme="amber">Amber</button>
-      <button role="radio" data-theme="ember">Ember</button>
-      <button role="radio" data-theme="rose">Rose</button>
-      <button role="radio" data-theme="sage">Sage</button>
-      <button role="radio" data-theme="lagoon">Lagoon</button>
-      <button role="radio" data-theme="linen">Linen (day)</button>
     </div>
     <h2>Pointer</h2>
     <div class="group panel">
@@ -291,12 +282,21 @@
       </label>
       <label class="toggle"><span>Vibration</span><input id="haptics" type="checkbox" role="switch"></label>
     </div>
+    <h2>Colour</h2>
+    <div class="themes" id="themes" role="radiogroup" aria-label="Colour">
+      <button role="radio" data-theme="amber">Amber</button>
+      <button role="radio" data-theme="ember">Ember</button>
+      <button role="radio" data-theme="rose">Rose</button>
+      <button role="radio" data-theme="sage">Sage</button>
+      <button role="radio" data-theme="lagoon">Lagoon</button>
+      <button role="radio" data-theme="linen" aria-label="Linen (day)">Linen</button>
+    </div>
     <h2>Help</h2>
-    <div class="group panel list">
-      <button class="item" data-help="gestures"><svg><use href="#i-pad"/></svg><span>Trackpad gestures</span><svg class="chev"><use href="#i-chev"/></svg></button>
-      <button class="item" data-help="connect"><svg><use href="#i-info"/></svg><span>I can't connect</span><svg class="chev"><use href="#i-chev"/></svg></button>
-      <button class="item" data-help="pair"><svg><use href="#i-qr"/></svg><span>Pairing help</span><svg class="chev"><use href="#i-chev"/></svg></button>
-      <button class="item web-only" data-help="install"><svg><use href="#i-install"/></svg><span>Install the app</span><svg class="chev"><use href="#i-chev"/></svg></button>
+    <div class="helpgrid">
+      <button class="item" data-help="gestures"><svg><use href="#i-pad"/></svg><span>Gestures</span></button>
+      <button class="item" data-help="connect"><svg><use href="#i-info"/></svg><span>Can't connect</span></button>
+      <button class="item" data-help="pair"><svg><use href="#i-qr"/></svg><span>Pairing</span></button>
+      <button class="item web-only" data-help="install"><svg><use href="#i-install"/></svg><span>Install app</span></button>
     </div>
     <h2 class="count-head"><span>Paired phones</span><span id="dev-count"></span></h2>
     <ul id="devices" class="group panel"><li class="muted">None</li></ul>
