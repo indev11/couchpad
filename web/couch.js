@@ -40,7 +40,7 @@ export function fmtTime(sec) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
-// Hold-to-repeat for the D-pad arrows: one press now, then every `every` ms once held for `delay` ms. Returns stop().
+// Hold-to-repeat for volume, Backspace and seek: one press now, then every `every` ms once held for `delay` ms. Returns stop().
 export function holdRepeat(fire, delay = 400, every = 150) {
   let iv = 0;
   fire();
@@ -52,7 +52,7 @@ export function holdRepeat(fire, delay = 400, every = 150) {
 export const shouldOnboard = ({ seen, paired, hashPin }) => !seen && !paired && hashPin === null;
 
 // Saved Pad segment.
-export const padMode = (stored) => (["dpad", "present"].includes(stored) ? stored : "trackpad");
+export const padMode = (stored) => (stored === "present" ? stored : "trackpad");
 
 // Link liveness: after `every` ms without a message, ping; if nothing arrives within `wait`, the socket is dead.
 // A phone gets no close event when the PC sleeps or leaves the network.

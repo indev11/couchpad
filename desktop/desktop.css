@@ -28,7 +28,7 @@ code { font: var(--fs-sm) / 1.4 var(--mono); }
 .side a[aria-current] { background: var(--fill); color: var(--text); box-shadow: var(--depth); }
 .side a[aria-current]::before { /* the lamp */
   content: ""; position: absolute; left: -9px; top: 12px; bottom: 12px; width: 4px; border-radius: var(--r-pill);
-  background: var(--accent); box-shadow: 0 0 12px 2px rgb(var(--glow) / 0.55);
+  background: var(--accent);
 }
 .side a[aria-current] svg { color: var(--accent); }
 .side svg { width: 20px; height: 20px; }
@@ -53,7 +53,7 @@ main > section:not([hidden]) { animation: rise 220ms var(--ease); }
 .head { display: flex; align-items: baseline; gap: var(--edge); flex-wrap: wrap; min-height: var(--tap); }
 .head-actions { margin-left: auto; display: flex; gap: var(--gap); }
 .card { padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-main .panel { box-shadow: var(--edge-hi), 0 10px 30px var(--sh); }
+main .panel { box-shadow: var(--edge-hi); }
 
 /* connect: a room, not a form. The lamp lights the code; it turns fully on once a phone is in. */
 #connect { --qr: clamp(248px, 38vh, 360px); width: 100%; max-width: 980px; min-height: 100%; margin-inline: auto; }
@@ -70,10 +70,10 @@ main .panel { box-shadow: var(--edge-hi), 0 10px 30px var(--sh); }
 .lamp { position: relative; z-index: 1; width: 120px; height: 92px; margin-top: -28px; overflow: visible; } /* the cord comes down from above the page */
 .lamp .cord { stroke: var(--line-strong); stroke-width: 2; }
 .lamp .shade { fill: var(--k1); stroke: var(--rim); }
-.lamp .bulb { fill: var(--a1); stroke: none; filter: drop-shadow(0 0 10px rgb(var(--glow) / 0.9)); }
+.lamp .bulb { fill: var(--a1); stroke: none; }
 .cone {
   width: 100%; height: calc(var(--qr) + 82px); margin: -8px 0 calc(-60px - var(--qr)); clip-path: polygon(41% 0, 59% 0, 100% 100%, 0 100%);
-  background: linear-gradient(rgb(var(--glow) / 0.34), rgb(var(--glow) / 0.02)); opacity: 0.6; transition: opacity 600ms var(--ease);
+  background: rgb(var(--glow) / 0.08); opacity: 0.6; transition: opacity 600ms var(--ease);
 }
 .stage:not(.on) .cone { animation: breathe 4s ease-in-out infinite; }
 .stage.on .cone { opacity: 1; }
@@ -201,3 +201,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   .lamp, .cone { display: none; }
   .room-words h1 { font-size: var(--fs-hero); max-width: none; }
 }
+
+.fold { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.fold summary { min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 4px; cursor: pointer; color: var(--muted); font-weight: 600; }
+.fold summary::before { content: "▸"; }
+.fold[open] summary::before { content: "▾"; }

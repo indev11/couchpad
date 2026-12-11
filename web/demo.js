@@ -14,6 +14,9 @@ const seed = () => [{ id: "p-main", name: "Windows", buttons: [
   locked("Sleep", "moon", "b-sleep"),
 ] }];
 const APPS = [{ id: "0123456789ab", name: "Browser" }, { id: "ba9876543210", name: "Media Player" }];
+// Stand-ins for the icons a real PC sends.
+const art = (letter, colour) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="${colour}"/><text x="48" y="66" font-family="sans-serif" font-size="52" font-weight="700" text-anchor="middle" fill="white">${letter}</text></svg>`)}`;
+const APP_ART = { "0123456789ab": art("B", "#2f6fb0"), "ba9876543210": art("M", "#7a4fa8") };
 
 // What a command would have done on the PC, in words. Null: not worth announcing (pointer movement, polling).
 export function describe(m) {
@@ -55,7 +58,10 @@ export class DemoSocket {
     this.later(() => { if (this.readyState === 1) this.onmessage?.({ data: JSON.stringify(msg) }); });
   }
 
-  grid() { return { t: "macros", pages: this.pages, rev: String(this.rev), readonly: false, warning: null }; }
+  grid() {
+    const pages = this.pages.map((p) => ({ ...p, buttons: p.buttons.map((b) => { const a = APP_ART[b.steps?.[0]?.app]; return a ? { ...b, art: a } : b; }) }));
+    return { t: "macros", pages, rev: String(this.rev), readonly: false, warning: null };
+  }
 
   send(data) {
     if (this.readyState !== 1) return;
@@ -71,7 +77,9 @@ export class DemoSocket {
       this.pages = m.pages.map((p) => ({ id: p.id || `p-${++this.next}`, name: p.name, buttons: p.buttons.map((b) => ({ protected: false, ...b, id: b.id || `b-demo${++this.next}` })) }));
       this.rev += 1;
       this.reply(this.grid());
-    } else if (m.t === "macro_run") this.reply({ t: "macro_done", id: m.id, ok: true, step: null, error: null });
+    } else if (m.t === "deck_state") this.reply({ t: "deck_state", muted: false, playing: true, running: [], obs: this.obs });
+    else if (m.t === "icon_put") this.reply({ t: "icon", img: "0123456789abcdef", art: `data:image/png;base64,${m.data}` });
+    else if (m.t === "macro_run") this.reply({ t: "macro_done", id: m.id, ok: true, step: null, error: null });
     else if (m.t === "nowplaying") this.reply({ t: "nowplaying", title: "Demo Track", artist: "Couchpad", app: "demo", playing: true, pos: ((Date.now() - this.started) / 1000) % 200, dur: 200 });
     else if (m.t === "spotify") this.reply({ t: "spotify_done", ok: true });
     else if (m.t === "clip" || m.t === "open_url") this.reply({ t: "sent", what: m.t, ok: true });

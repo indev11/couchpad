@@ -257,10 +257,10 @@ def test_window_falls_back_to_the_browser_when_it_cannot_run(monkeypatch):
 
 def test_title_bar_takes_the_theme_colours():
     from pcremote import window
-    assert window.colorref("#15110e") == 0x0E1115
+    assert window.colorref("#1a1918") == 0x18191A
     got = {}
     window.paint_title_bar(1, "amber", lambda hwnd, attr, value, size: got.__setitem__(attr, value._obj.value))
-    assert got[35] == got[34] == 0x0E1115 and got[20] == 1
+    assert got[35] == got[34] == 0x18191A and got[20] == 1
     window.paint_title_bar(1, "linen", lambda hwnd, attr, value, size: got.__setitem__(attr, value._obj.value))
     assert got[20] == 0  # light theme: dark buttons on a light bar
     painted = []

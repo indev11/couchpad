@@ -11,12 +11,13 @@ from pathlib import Path
 from .launcher import url_ok
 from .protocol import KEY_NAMES, MEDIA, MODS
 
-MAX_PAGES, MAX_BUTTONS, MAX_STEPS, MAX_LABEL, MAX_TEXT = 8, 60, 12, 24, 300
+MAX_PAGES, MAX_BUTTONS, MAX_STEPS, MAX_LABEL, MAX_TEXT = 8, 256, 12, 24, 300
 MAX_WAIT, MAX_WAIT_TOTAL, MAX_ARGV = 2000, 5000, 32
 COLORS = frozenset("accent red green blue amber violet".split())
-KINDS = ("key", "text", "media", "wait", "url", "app", "run", "script")
+KINDS = ("key", "text", "media", "wait", "url", "app", "page", "obs", "run", "script")
 _EXTRA = {"key": {"mods"}, "run": {"cwd", "timeout"}, "script": {"cwd", "timeout"}}
 _APP_ID = re.compile(r"[0-9a-f]{12}")
+_IMG_ID = re.compile(r"[0-9a-f]{16}")
 
 
 class MacroError(Exception):
@@ -98,6 +99,12 @@ def _step_errors(s, allow_protected: bool) -> tuple[list[str], int]:
     elif k == "app":
         if not isinstance(v, str) or not _APP_ID.fullmatch(v):
             return ["bad app id"], 0
+    elif k == "page":  # a folder key: the phone opens that page
+        if not isinstance(v, str) or not 1 <= len(v) <= 64:
+            return ["bad page"], 0
+    elif k == "obs":
+        if not (isinstance(v, str) and (v in ("record", "stream") or (v.startswith("scene:") and 7 <= len(v) <= 200))):
+            return ["bad OBS action"], 0
     else:  # run / script
         if not allow_protected:
             return [f"{k} steps cannot be authored here"], 0
@@ -126,6 +133,9 @@ def _button_errors(b, allow_protected: bool) -> list[str]:
     icon = b.get("icon", "bolt")
     if not isinstance(icon, str) or not 1 <= len(icon) <= 24:
         errs.append("bad icon")
+    img = b.get("img")
+    if img is not None and not (isinstance(img, str) and _IMG_ID.fullmatch(img)):
+        errs.append("bad picture")
     steps = b.get("steps")
     if not isinstance(steps, list) or not 1 <= len(steps) <= MAX_STEPS:
         return errs + ["bad steps list"]
@@ -187,7 +197,7 @@ def _rev(raw: bytes) -> str:
 
 def _normalize(b: dict) -> dict:
     return {"id": b["id"], "label": b["label"], "icon": b.get("icon", "bolt"),
-            "color": b.get("color", "accent"), "steps": b["steps"]}
+            "color": b.get("color", "accent"), **({"img": b["img"]} if b.get("img") else {}), "steps": b["steps"]}
 
 
 class MacroStore:
@@ -328,7 +338,7 @@ def public_view(loaded: Loaded) -> dict:
         buttons = []
         for b in p["buttons"]:
             prot = is_protected(b)
-            out = {k: b[k] for k in ("id", "label", "icon", "color") if k in b}
+            out = {k: b[k] for k in ("id", "label", "icon", "color", "img") if k in b}
             out["protected"] = prot
             if not prot:
                 out["steps"] = copy.deepcopy(b["steps"])

@@ -157,7 +157,8 @@ function onMessage(m, host) {
     if (justPaired && !stored && !store.get("pcr.tuned")) startTune();
     send({ t: "devices" });
     if (!$("#tab-macros").hidden) macros.onShow();
-  } else if (["macros", "macro_done", "macro_err", "apps"].includes(m.t)) {
+    syncDeck();
+  } else if (["macros", "macro_done", "macro_err", "apps", "deck_state", "icon"].includes(m.t)) {
     macros.handle(m);
   } else if (m.t === "unlock_challenge" || m.t === "unlock_done") {
     unlocking.handle(m);
@@ -197,6 +198,7 @@ document.addEventListener("visibilitychange", () => {
   releaseAll();
   emit(engine.cancel()); // release a held drag button before the page sleeps or wakes
   syncSpotify();
+  syncDeck();
   if (document.visibilityState !== "visible") { dog.stop(); return; }
   frame = 0; // a rAF scheduled before backgrounding may never fire
   if (needsPin) return; // PIN overlay or pairing in flight: not ours to reconnect
@@ -344,7 +346,6 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.tab) { showTab(b.dataset.tab); if (b.dataset.tab === "type") typeNow(); } // same tap, so iOS allows it
   else if (b.dataset.kb) setKeyboard(b.dataset.kb);
   else if (b.dataset.layer) drawKeyboard($("#pckb"), b.dataset.layer, armed);
-  else if (b.dataset.padmode) setPadMode(b.dataset.padmode);
   else if (b.dataset.help) openHelp(b.dataset.help);
   else if (b.dataset.theme) store.set("pcr.theme", applyTheme(b.dataset.theme));
 });
@@ -393,6 +394,7 @@ function showTab(name) {
   if (name === "more") send({ t: "devices" });
   if (name === "macros") macros.onShow();
   syncSpotify();
+  syncDeck();
 }
 const macros = initMacros({ send, root: $("#macros") });
 const spotify = initSpotify({ send, root: $("#tab-media") });
@@ -403,6 +405,34 @@ function syncSpotify() {
   extras.sync(authed && !!ws && ws.readyState === 1);
 }
 
+// Deck mode: the Macros tab becomes a full screen of keys that stay lit with what the PC is doing.
+let deckPoll = 0, wake = null;
+function keepAwake(on) {
+  const plugin = globalThis.Capacitor?.Plugins?.KeepAwake;
+  if (plugin) { (on ? plugin.keepAwake() : plugin.allowSleep()).catch(() => {}); return; }
+  if (!on) { wake?.release().catch(() => {}); wake = null; return; }
+  navigator.wakeLock?.request("screen").then((w) => { wake = w; }).catch(() => {}); // not offered over plain http
+}
+function syncDeck() {
+  const shown = deckOn.checked && !$("#tab-macros").hidden && document.visibilityState === "visible";
+  keepAwake(shown);
+  clearInterval(deckPoll);
+  if (!shown) return;
+  send({ t: "deck_state" });
+  deckPoll = setInterval(() => send({ t: "deck_state" }), 2000);
+}
+const deckOn = $("#deck-on");
+deckOn.checked = store.get("pcr.deck") === "1";
+function applyDeck() {
+  document.body.classList.toggle("deckmode", deckOn.checked);
+  $('#tabs [data-tab="macros"] span').textContent = deckOn.checked ? "Deck" : "Macros";
+  if (deckOn.checked) $('#macro-seg [data-side="macros"]').click();
+  macros.setDeck(deckOn.checked);
+  syncDeck();
+}
+deckOn.addEventListener("change", () => { if (deckOn.checked) announce("In Deck, hold a key to edit and swipe for pages.", 4000); store.set("pcr.deck", deckOn.checked ? "1" : "0"); applyDeck(); });
+applyDeck();
+
 // Type: opening the tab brings up the keyboard that was used last.
 function typeNow() {
   if ($("#tab-type").dataset.kb === "phone") txt.focus();
@@ -410,7 +440,9 @@ function typeNow() {
 function setKeyboard(kind) {
   store.set("pcr.keyboard", kind);
   $("#tab-type").dataset.kb = kind;
-  for (const b of document.querySelectorAll("#kb-seg button")) b.setAttribute("aria-selected", String(b.dataset.kb === kind));
+  const swap = $("#kb-swap");
+  swap.dataset.kb = kind === "pc" ? "phone" : "pc";
+  swap.textContent = kind === "pc" ? "Phone keyboard" : "PC keyboard";
   if (kind === "pc") txt.blur();
   else typeNow();
 }
@@ -431,8 +463,12 @@ for (const b of document.querySelectorAll("#media-seg button")) {
 }
 showPanel(["video", "mixer", "spotify"].includes(store.get("pcr.mediaPanel")) ? store.get("pcr.mediaPanel") : "now");
 
+const MODES = ["trackpad", "present"], MODE_NAMES = ["trackpad", "presentation"];
 function setPadMode(mode) {
-  for (const b of document.querySelectorAll("[data-padmode]")) b.setAttribute("aria-selected", String(b.dataset.padmode === mode));
+  const at = MODES.indexOf(mode), next = MODES[(at + 1) % MODES.length];
+  $("#mode use").setAttribute("href", ["#i-pad", "#i-present"][at]);
+  $("#mode").setAttribute("aria-label", `Pad mode: ${MODE_NAMES[at]}. Tap for ${MODE_NAMES[(at + 1) % 2]}`);
+  $("#mode").dataset.next = next;
   $("#tab-pad").dataset.mode = mode;
   if (mode !== "trackpad") endTune();
   emit(engine.cancel()); // a drag held on the hidden trackpad must not stay pressed
@@ -441,6 +477,12 @@ function setPadMode(mode) {
 }
 setPadMode(padMode(store.get("pcr.padMode")));
 applyTheme(store.get("pcr.theme"));
+$("#mode").addEventListener("click", () => setPadMode($("#mode").dataset.next));
+$("#win-open").addEventListener("click", () => { $("#help").hidden = true; });
+$("#jump").addEventListener("change", (e) => {
+  const n = Number(e.target.value);
+  if (!send({ t: "key", key: n > 9 ? "end" : String(n), mods: [] })) notConnected();
+});
 
 $("#admin-out").addEventListener("click", () => { buzz(); send({ t: "leave_admin" }); });
 

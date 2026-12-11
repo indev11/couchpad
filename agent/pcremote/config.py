@@ -7,12 +7,12 @@ from pathlib import Path
 from .protocol import KEY_NAMES
 
 # The PC window's colours: name -> (--bg, --text) of the same block in web/style.css, for the native title bar.
-THEMES = {"amber": ("#15110e", "#f6ede3"), "ember": ("#17100e", "#f8ebe6"), "rose": ("#170f13", "#f8eaf0"),
-          "sage": ("#11130e", "#eff2e4"), "lagoon": ("#0c1314", "#e6f3f2"), "linen": ("#efe7dc", "#2a2019")}
+THEMES = {"amber": ("#1a1918", "#bcb8b2"), "ember": ("#141110", "#bab0ac"), "rose": ("#141012", "#baafb3"),
+          "sage": ("#121210", "#b1b3a8"), "lagoon": ("#0e1212", "#aab4b3"), "linen": ("#e9e2d8", "#423831")}
 # The logo in each colour: (tile, trackpad, touch dot), the --mark-* values in web/style.css.
-MARKS = {"amber": ("#1c1713", "#342c25", "#f59c34"), "ember": ("#1f1613", "#382925", "#f4694a"),
-         "rose": ("#1f151a", "#382830", "#ee7aa0"), "sage": ("#181b13", "#2c3125", "#a9c566"),
-         "lagoon": ("#12191b", "#243134", "#3fc4b0"), "linen": ("#fffaf3", "#e6ddd0", "#98420a")}
+MARKS = {"amber": ("#242321", "#2d2c29", "#d3a066"), "ember": ("#201c1b", "#2a2624", "#e8765a"),
+         "rose": ("#201b1d", "#2a2527", "#e68aab"), "sage": ("#1d1d1a", "#262723", "#a9c566"),
+         "lagoon": ("#191e1d", "#222827", "#4fbfae"), "linen": ("#d3cbc2", "#ded7cd", "#8f3f0a")}
 
 
 @dataclass

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Deck mode (Settings, off by default): the Macros tab becomes a full screen of keys with each program's own icon,
+  folders, swipe between pages, drag to reorder, your own pictures, and mute, play, running and OBS state on the
+  keys. Add a program with two taps; Microsoft Store apps are listed too.
+- Macros can open another page or control OBS. A page set holds up to 256 keys.
+- The D-pad is gone. The pad button switches trackpad and presentation; arrows are under More keys.
+- Turned sideways, the tabs move to a rail on the left and every screen is two columns.
+- Less on every screen. Mouse buttons, Esc, Start, Task view and Close window moved under More; arrows and
+  sending a link under More keys; seek, stop and fullscreen under Media, Video; one slider replaces the number keys.
+- Settings: Colour, Help and Paired phones are one row each. The PC window folds its rarely changed settings.
+
 ## 0.4.4 (10 December 2026)
 
 - New phone layouts. Media: Playing, Video, Apps and Spotify tabs with transport and volume always in place.

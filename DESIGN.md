@@ -31,15 +31,16 @@ Motion: a key shrinks to `scale(.95)` in 60 ms and springs back; the lamp over t
 
 ## Layout rules (thumb first)
 
-- What you press most sits lowest. The control deck sits directly above the tab bar and is the same in Trackpad and D-pad mode, so keys never move.
-- The one control at the top is the Trackpad / D-pad switch: changed rarely, and it frees a full row.
+- What you press most sits lowest. The control deck sits directly above the tab bar and never moves.
+- The one control at the top is the Trackpad / Presenter switch: changed rarely, and it frees a full row.
 - One way to each thing: no second keyboard button; tapping Type again opens the keyboard.
+- Landscape: tabs become a rail on the left; every screen is two columns with shared top and bottom edges. Sheets fill the screen.
 
 ## Patterns
 
 - **Icons:** one set, inline SVG `<symbol>`s in `index.html` (24 px grid, 1.8 stroke, round caps) plus `web/icons.js` for macro icons. Filled glyphs add `class="fill"`. Icon-only buttons always carry `aria-label`.
 - **Keys:** every `button` is a raised key by default; flat chrome (tabs, switches, list rows, rocker parts) turns the shadow off.
-- **Remote:** a dotted trackpad slab with Left / Middle / Right built into its lower edge; below it the deck: previous, play (lit), next; Back, Esc, Start, Tasks, Full, each named under its icon; a vertical volume rocker (+, mute, -) by the right thumb. D-pad mode swaps the slab for an arrow ring around a lit OK, set low. Arrows, volume and Backspace repeat while held.
+- **Remote:** a dotted trackpad slab with Left / Middle / Right built into its lower edge; below it the deck: previous, play (lit), next; Back, Esc, Start, Tasks, Full, each named under its icon; a vertical volume rocker (+, mute, -) by the right thumb. Arrows (More keys), volume and Backspace repeat while held.
 - **Type:** phone keyboard: trackpad, then Esc, Tab and the modifiers, then the arrows and More, then the text box with Backspace and Enter beside it. PC keyboard: trackpad above the keys (hidden under 600 px high).
 - **Media:** Playing, Video, Apps (volume mixer) and Spotify behind a switch; transport and volume stay fixed under it.
 - **Macro tiles:** raised keys, icon top-left in the button's colour, caption from its real steps over the bold name, lock badge when it asks first.

@@ -252,7 +252,7 @@ function renderMacros() {
   if (!ro) {
     const add = btn("", "macro macro-add", () => openEditor(null), "Add a button");
     add.append(glyph("plus"));
-    add.disabled = M.pages.reduce((n, p) => n + p.buttons.length, 0) >= 60;
+    add.disabled = M.pages.reduce((n, p) => n + p.buttons.length, 0) >= 256;
     grid.append(add);
   }
   renderEditor();
@@ -373,6 +373,10 @@ function stepEditor(s, i, n) {
     if (!M.apps) opts.push(["", "Loading apps…"]);
     else if (!M.apps.some((a) => a.id === s.app)) opts.unshift([s.app, s.app ? "Unknown app" : "Choose an app"]);
     card.append(select(opts, s.app, "App", (v) => { s.app = v; }));
+  } else if (k === "page") {
+    card.append(select([["", "Choose a page"], ...M.pages.filter((p) => p.id).map((p) => [p.id, p.name])], s.page, "Page", (v) => { s.page = v; }));
+  } else if (k === "obs") {
+    card.append(input("text", s.obs, "record, stream or scene:Name", (v) => { s.obs = v; }, { placeholder: "record, stream or scene:Name" }));
   } else {
     if (k === "run") {
       card.append(field("Program and arguments, one per line",

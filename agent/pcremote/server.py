@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import admin, desktop, netinfo, power, protocol, unlock
+from . import admin, deck, desktop, netinfo, power, protocol, unlock
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -20,7 +20,7 @@ MAX_MSG = 64 * 1024
 MAX_SOCKETS = 16
 # The installed iOS and Android apps. They still need the PIN or a paired token.
 APP_ORIGINS = frozenset({"capacitor://localhost", "http://localhost"})
-MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps"})
+MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps", "deck_state", "icon_put"})
 EXTRA_KINDS = frozenset({"open_url", "clip", "windows", "window", "mixer", "mix_set", "obs", "obs_do"})
 MAX_CLIP = 10000
 # Phone PWA: same CSP as /desktop except inline style attributes (index.html's sprite <svg style=...>);
@@ -133,6 +133,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     tasks: set = set()  # strong refs to running macro tasks
     connected: dict = {}  # device id -> open authenticated sockets (live count in the desktop window)
     launcher = launcher or getattr(runner, "launcher", None)
+    images = deck.Images(macros.path.parent / "deck-images") if macros is not None else None
     sockets: set = set()
     challenges: dict = {}  # socket -> the one-time bytes its next unlock must contain
 
@@ -334,24 +335,55 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
 
     async def _macro_inner(ws, kind, m):
         if kind == "macros":
-            await ws.send_json({"t": "macros", **public_view(macros.load())})
+            await ws.send_json(await _grid(macros.load()))
+        elif kind == "deck_state":
+            await ws.send_json({"t": "deck_state", **await _deck_state()})
+        elif kind == "icon_put":
+            name = await blocking(images.put, m.get("data"))
+            await ws.send_json({"t": "icon", "img": name, "art": images.get(name)})
         elif kind == "apps":
             apps = await asyncio.get_running_loop().run_in_executor(None, launcher.list_apps)
             await ws.send_json({"t": "apps", "list": [{"id": a["id"], "name": a["name"]} for a in apps]})
         elif kind == "macro_save":
-            await ws.send_json(_save(m.get("pages"), m.get("rev")))
+            await ws.send_json(await _save(m.get("pages"), m.get("rev")))
         else:
             await _run(ws, m)
 
-    def _save(pages, rev):
+    async def _grid(loaded):
+        view = {"t": "macros", **public_view(loaded)}
+        return await blocking(deck.add_art, view, loaded.pages, launcher, images)
+
+    async def _deck_state():
+        """Only what Windows and OBS really report; a key with no entry shows no state."""
+        async def ask(f):
+            try:
+                return await blocking(f)
+            except Exception:
+                log.debug("deck state unavailable", exc_info=True)
+        out = {}
+        if mixer is not None and (rows := await ask(mixer.rows)):
+            out["muted"] = rows[0]["muted"]
+        if nowplaying and (info := await ask(nowplaying.get)):
+            out["playing"] = info["playing"]
+        if desk is not None and (wins := await ask(desk.windows)):
+            names = {w["app"].lower() for w in wins}
+            out["running"] = await ask(lambda: deck.running(macros.load().pages, launcher, names)) or []
+        if obs is not None and cfg.obs:
+            try:
+                out["obs"] = await obs.status()
+            except ObsError:
+                pass
+        return out
+
+    async def _save(pages, rev):
         if not isinstance(pages, list) or not isinstance(rev, str):
             return {"t": "macro_err", "reason": "invalid"}
         try:
-            return {"t": "macros", **public_view(macros.save(pages, rev))}
+            return await _grid(macros.save(pages, rev))
         except MacroError as e:  # reason only: details may sit near command text
             err = {"t": "macro_err", "reason": e.reason}
             if e.reason == "stale":
-                err["current"] = {"t": "macros", **public_view(macros.load())}
+                err["current"] = await _grid(macros.load())
             return err
         except Exception:
             log.debug("macro_save failed", exc_info=True)

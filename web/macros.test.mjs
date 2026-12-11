@@ -133,8 +133,8 @@ test("canSave blocks over-size and over-count payloads", () => {
   const many = [{ id: "p", name: "P", buttons: Array.from({ length: 20 }, (_, i) => B("b" + i, { steps: Array.from({ length: 12 }, () => ({ text: "x".repeat(300) })) })) }];
   assert.equal(M.canSave(big).ok, true);
   assert.deepEqual(M.canSave(many), { ok: false, reason: "Too many or too large buttons" });
-  const sixtyOne = [{ id: "p", name: "P", buttons: Array.from({ length: 61 }, (_, i) => B("b" + i)) }];
-  assert.equal(M.canSave(sixtyOne).ok, false);
+  const tooMany = [{ id: "p", name: "P", buttons: Array.from({ length: 257 }, (_, i) => B("b" + i)) }];
+  assert.equal(M.canSave(tooMany).ok, false);
 });
 
 test("KEY_NAMES matches protocol.KEY_NAMES", () => {
@@ -191,4 +191,22 @@ test("ICONS lookup ignores prototype names", async () => {
   assert.equal(iconMarkup("__proto__"), ICONS.fallback);
   assert.equal(iconMarkup("constructor"), ICONS.fallback);
   assert.equal(iconMarkup("bolt"), ICONS.bolt);
+});
+
+test("deck: keys move to where they are dropped", () => {
+  const pages = [{ id: "p", name: "P", buttons: [B("a"), B("b"), B("c")] }];
+  assert.deepEqual(M.moveTo(pages, "p", "a", "c")[0].buttons.map((b) => b.id), ["b", "c", "a"]);
+  assert.equal(M.moveTo(pages, "p", "a", "zz")[0].buttons, pages[0].buttons);
+});
+
+test("deck: up to 32 keys fit without scrolling, and state only shows what the PC reported", () => {
+  for (let n = 1; n <= 32; n++) {
+    assert.ok(Math.ceil(n / M.deckColumns(n, false)) <= 8);
+    assert.ok(Math.ceil(n / M.deckColumns(n, true)) <= 4);
+  }
+  const mute = B("m", { steps: [{ media: "mute" }] }), scene = B("s", { steps: [{ obs: "scene:Cam" }] });
+  assert.equal(M.keyState(mute, {}), "");
+  assert.equal(M.keyState(mute, { muted: true }), "live");
+  assert.equal(M.keyState(scene, { obs: { scene: "Cam" } }), "on");
+  assert.equal(M.keyState(B("app"), { running: ["app"] }), "on");
 });

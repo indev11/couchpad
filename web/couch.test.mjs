@@ -59,9 +59,11 @@ test("every key button in index.html uses a key and mods the PC accepts", () => 
   for (const k of keys) assert.ok(KEY_NAMES.includes(k), `unknown key ${k}`);
   for (const m of mods) assert.ok(MODS.includes(m), `unknown mod ${m}`);
   // video-site keys with no media-key equivalent; play, volume, fullscreen and next are the buttons above
-  for (const k of ["j", "l", "c", "comma", "period", "t", "end", "0", "9"]) {
+  for (const k of ["j", "l", "c", "comma", "period", "t"]) {
     assert.ok(new RegExp(`id="m-video"[\\s\\S]*data-key="${k}"`).test(html), `video ${k} missing`);
   }
+  // 0% to the end: one slider instead of eleven number keys
+  assert.match(html, /id="m-video"[\s\S]*id="jump" type="range" min="0" max="10"/);
 });
 
 test("progress: only a playing track advances, clamped to duration, unknown stays null", () => {

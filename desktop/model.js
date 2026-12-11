@@ -1,12 +1,12 @@
 // Pure helpers for the desktop macro editor (no DOM). Shared phone helpers come from /macros.js;
 // these add what only the PC may author: run and script steps. The server validates everything again.
-export const STEP_KINDS = { key: "Keys", text: "Text", media: "Media", wait: "Wait", url: "Link", app: "App", run: "Command", script: "Script" };
+export const STEP_KINDS = { key: "Keys", text: "Text", media: "Media", wait: "Wait", url: "Link", app: "App", page: "Folder", obs: "OBS", run: "Command", script: "Script" };
 export const COMMAND_KINDS = ["run", "script"];
 export const kindOf = (s) => Object.keys(STEP_KINDS).find((k) => k in s);
 
 const NEW = {
   key: () => ({ key: "a", mods: [] }), text: () => ({ text: "" }), media: () => ({ media: "play_pause" }), wait: () => ({ wait: 300 }),
-  url: () => ({ url: "https://" }), app: () => ({ app: "" }), run: () => ({ run: [] }), script: () => ({ script: "" }),
+  url: () => ({ url: "https://" }), app: () => ({ app: "" }), page: () => ({ page: "" }), obs: () => ({ obs: "record" }), run: () => ({ run: [] }), script: () => ({ script: "" }),
 };
 export const addStepAny = (b, kind) => (kind in NEW ? { ...b, steps: [...b.steps, NEW[kind]()] } : b);
 
@@ -31,7 +31,7 @@ export function buildPayload(pages, rev) {
     rev,
     pages: pages.map((p) => ({
       ...(p.id ? { id: p.id } : {}), name: p.name,
-      buttons: p.buttons.map((b) => ({ ...(b.id ? { id: b.id } : {}), label: b.label, icon: b.icon || "bolt", color: b.color || "accent", steps: b.steps.map(cleanStep).filter(Boolean) })),
+      buttons: p.buttons.map((b) => ({ ...(b.id ? { id: b.id } : {}), label: b.label, icon: b.icon || "bolt", color: b.color || "accent", ...(b.img ? { img: b.img } : {}), steps: b.steps.map(cleanStep).filter(Boolean) })),
     })),
   };
 }

@@ -39,7 +39,7 @@ Scan the QR in the Couchpad window (Connect), or open the printed `http://<ip>:<
 | Three-finger tap | middle click |
 | Three-finger swipe up / down / sideways | Task view / show desktop / switch to the last app |
 
-The Left, Middle and Right buttons under the trackpad stay pressed while held, so you can hold one and move with another finger. Volume, Backspace, Delete and the D-pad arrows repeat while held. Some phones claim three-finger gestures for themselves.
+The Left, Middle and Right buttons under the trackpad stay pressed while held, so you can hold one and move with another finger. Volume, Backspace, Delete and the arrow keys repeat while held. Some phones claim three-finger gestures for themselves.
 
 ## Network guard
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).parent / "res"
-BG, BODY, DOT = "#1c1713", "#342c25", "#f59c34"  # amber, the default theme
+BG, BODY, DOT = "#242321", "#2d2c29", "#d3a066"  # amber, the default theme
 
 
 def mark(size: int, scale: float, background: str | None) -> Image.Image:

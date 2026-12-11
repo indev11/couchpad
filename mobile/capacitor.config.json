@@ -2,6 +2,6 @@
   "appId": "io.github.indev11.couchpad",
   "appName": "Couchpad",
   "webDir": "www",
-  "backgroundColor": "#15110e",
+  "backgroundColor": "#1a1918",
   "server": { "androidScheme": "http" }
 }

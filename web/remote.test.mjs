@@ -38,8 +38,8 @@ test("shouldOnboard: first run only, never once paired or opened from a QR link"
   assert.equal(shouldOnboard({ seen: false, paired: false, hashPin: "" }), false);
 });
 
-test("padMode: trackpad unless D-pad was saved", () => {
-  assert.equal(padMode("dpad"), "dpad");
+test("padMode: trackpad unless presentation was saved; an old D-pad choice opens the trackpad", () => {
+  assert.equal(padMode("dpad"), "trackpad");
   assert.equal(padMode("present"), "present");
   assert.equal(padMode(null), "trackpad");
   assert.equal(padMode("junk"), "trackpad");
@@ -56,9 +56,9 @@ test("key map: every data-key / data-mods in index.html is a protocol key", () =
   assert.ok(used.length > 40);
   for (const k of used) assert.ok(keys.has(k), `unknown key ${k}`);
   for (const [, m] of html.matchAll(/data-mods="([^"]*)"/g)) for (const x of m.split(" ")) assert.ok(mods.has(x), `unknown mod ${x}`);
-  // the D-pad: arrows repeat, OK is Enter, Back is Alt+Left, Task view is Win+Tab
+  // arrows repeat (More keys), Back is Alt+Left, Task view is Win+Tab
   for (const k of ["up", "down", "left", "right"]) assert.match(html, new RegExp(`data-key="${k}" data-repeat`));
-  assert.match(html, /class="ok"[^>]*data-key="enter"/);
+  assert.match(html, /data-key="enter"/);
   assert.match(html, /data-key="left" data-mods="alt"/);
   assert.match(html, /data-key="tab" data-mods="win"/);
 });

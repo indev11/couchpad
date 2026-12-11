@@ -130,3 +130,8 @@ def test_taskkill_has_no_window(monkeypatch):
         def wait(self): pass
     L._kill_tree(P())
     assert seen.get("creationflags") == getattr(L.subprocess, "CREATE_NO_WINDOW", 0) != 0
+
+
+def test_store_apps_are_listed_next_to_shortcuts(tmp_path):
+    ln = Launcher([make_root(tmp_path)], store_apps=lambda: [("Zz Store App", "shell:AppsFolder\\x_1!App")])
+    assert ln.list_apps()[-1]["name"] == "Zz Store App"

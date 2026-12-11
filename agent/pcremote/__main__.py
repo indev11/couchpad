@@ -129,8 +129,10 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
             icon.notify(f"{name} can now control this PC. Not you? Open Couchpad, Phones, Revoke.", "New phone paired")
 
     store.prune(cfg.expire_days)
-    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, MacroRunner(backend, launcher, admin_front=power.foreground_elevated if admin.active() else None), launcher, NowPlaying(),
-                   window_gate=use_tray, on_paired=paired, refuse_local=admin.active(), unlocker=unlocker(), **extras(cfg))
+    found = extras(cfg)
+    runs = MacroRunner(backend, launcher, admin_front=power.foreground_elevated if admin.active() else None, obs=found.get("obs"))
+    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, runs, launcher, NowPlaying(),
+                   window_gate=use_tray, on_paired=paired, refuse_local=admin.active(), unlocker=unlocker(), **found)
     runner = web.AppRunner(app)
     await runner.setup()
     try:

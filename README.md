@@ -18,7 +18,6 @@ No account, no cloud, no telemetry. Free and open source.
 [Website](https://indev11.github.io/couchpad/) · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
 
 <img src="site/img/pad.png?v=0.4.4" alt="Trackpad screen" width="200">
-<img src="site/img/dpad.png?v=0.4.4" alt="D-pad screen" width="200">
 <img src="site/img/media.png?v=0.4.4" alt="Now playing screen" width="200">
 <img src="site/img/macros.png?v=0.4.4" alt="Macro grid screen" width="200">
 

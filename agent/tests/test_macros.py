@@ -84,7 +84,7 @@ def test_validate_limits():
     pages = lambda *b: [page(*b)]
     cases = [
         [page(btn()) for _ in range(9)],
-        [{"id": f"p{i}", "name": "n", "buttons": [btn(id=f"b{i}_{j}") for j in range(8)]} for i in range(8)],
+        [{"id": f"p{i}", "name": "n", "buttons": [btn(id=f"b{i}_{j}") for j in range(33)]} for i in range(8)],
         pages(btn(steps=[{"wait": 1}] * 13)),
         pages(btn(label="x" * 25)),
         pages(btn(steps=[{"text": "x" * 301}])),

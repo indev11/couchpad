@@ -16,7 +16,7 @@ const btn = (text, cls, onClick, label) => {
   return b;
 };
 const MEDIA_LABELS = { play_pause: "Play / Pause", next: "Next track", prev: "Previous track", stop: "Stop", vol_up: "Volume up", vol_down: "Volume down", mute: "Mute", seek_fwd: "Seek forward", seek_back: "Seek back", fullscreen: "Fullscreen" };
-const KIND_NAMES = { key: "Keys", text: "Text", media: "Media", wait: "Wait", url: "Link", app: "App" };
+const KIND_NAMES = { key: "Keys", text: "Text", media: "Media", wait: "Wait", url: "Link", app: "App", page: "Folder", obs: "OBS" };
 const kindOf = (s) => Object.keys(KIND_NAMES).find((k) => k in s);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -78,7 +78,7 @@ export function openDialog(host, { title, hint, input, actions }) {
 }
 
 // Full button editor. Edits `draft` in place of the parent's state: callbacks receive the draft.
-export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCancel, onMove, onDelete, canMoveEarlier, canMoveLater, needApps }) {
+export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCancel, onMove, onDelete, canMoveEarlier, canMoveLater, needApps, pages = [], scenes = [], pickPicture }) {
   const opener = document.activeElement;
   let draft = { ...button, steps: button.steps ? button.steps.map((s) => ({ ...s, ...(s.mods ? { mods: [...s.mods] } : {}) })) : [] };
   let curApps = apps, loaded = appsLoaded, saving = false;
@@ -150,6 +150,12 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
       r.setAttribute("aria-label", "Wait in milliseconds");
       r.addEventListener("input", () => { s.wait = Number(r.value); out.textContent = `${s.wait} ms`; });
       card.append(out, r);
+    } else if (k === "page") {
+      card.append(select([["", "Choose a page"], ...pages.map((p) => [p.id, p.name])], s.page, (v) => { s.page = v; }, "Page"));
+    } else if (k === "obs") {
+      const options = [["record", "Start or stop recording"], ["stream", "Start or stop stream"], ...scenes.map((n) => [`scene:${n}`, `Scene: ${n}`])];
+      if (!options.some(([v]) => v === s.obs)) options.push([s.obs, s.obs.replace("scene:", "Scene: ")]);
+      card.append(select(options, s.obs, (v) => { s.obs = v; }, "OBS action"));
     } else {
       const sel = el("select", "step-app");
       sel.setAttribute("aria-label", "App");
@@ -185,6 +191,18 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
       swatches.append(b);
     }
     const kids = [field("Name", label), field("Icon", icons), field("Colour", swatches)];
+    if (pickPicture) { // deck only
+      const file = el("input");
+      file.type = "file";
+      file.accept = "image/png,image/jpeg";
+      file.setAttribute("aria-label", "Choose a picture");
+      file.addEventListener("change", () => file.files[0] && pickPicture(file.files[0], (img, art) => { draft.img = img; draft.art = art; render(); }));
+      const row = el("div", "picture-row");
+      if (draft.art) { const shown = el("img", "picture"); shown.src = draft.art; shown.alt = ""; row.append(shown); }
+      row.append(file);
+      if (draft.img) row.append(btn("Remove", "", () => { delete draft.img; delete draft.art; render(); }));
+      kids.push(field("Picture", row));
+    }
 
     if (locked) {
       kids.push(field("Steps", el("p", "sheet-hint", "Command (edit in macros.json on the PC)")));

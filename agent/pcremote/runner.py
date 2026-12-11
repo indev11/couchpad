@@ -18,8 +18,8 @@ class Busy(Exception):
 
 
 class MacroRunner:
-    def __init__(self, backend, launcher, sleep=asyncio.sleep, admin_front=None):
-        self.backend, self.launcher, self.sleep = backend, launcher, sleep
+    def __init__(self, backend, launcher, sleep=asyncio.sleep, admin_front=None, obs=None):
+        self.backend, self.launcher, self.sleep, self.obs = backend, launcher, sleep, obs
         # admin mode only: macros.json can be changed by any program, so a macro may press one key combination in
         # an administrator window, but never type text or a sequence there.
         self.admin_front = admin_front
@@ -54,6 +54,13 @@ class MacroRunner:
                 await self.sleep(s["wait"] / 1000)
             elif "url" in s:
                 await loop.run_in_executor(None, ln.open_url, s["url"])
+            elif "page" in s:
+                pass  # a folder key: nothing happens on the PC
+            elif "obs" in s:
+                if self.obs is None or not self.obs.cfg.obs:
+                    return "OBS is off"
+                act, _, scene = s["obs"].partition(":")
+                await self.obs.act(act, scene or None)
             elif "app" in s:
                 await loop.run_in_executor(None, ln.open_app, s["app"])
             elif "run" in s or "script" in s:

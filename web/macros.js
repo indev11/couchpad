@@ -10,6 +10,8 @@ export function stepSummary(s) {
   if ("url" in s) return `Open ${s.url}`;
   if ("media" in s) return `Media: ${s.media}`;
   if ("app" in s) return "App";
+  if ("page" in s) return "Folder";
+  if ("obs" in s) return s.obs.startsWith("scene:") ? `Scene: ${s.obs.slice(6)}` : `OBS ${s.obs}`;
   return "Command";
 }
 
@@ -32,7 +34,7 @@ export function applyMacros(prev, m) {
 }
 
 // ---- Editing (all pure: every helper returns new objects) ----
-export const MAX_PAGES = 8, MAX_BUTTONS = 60, MAX_STEPS = 12, MAX_LABEL = 24, MAX_TEXT = 300, MAX_WAIT = 2000, MAX_WAIT_TOTAL = 5000;
+export const MAX_PAGES = 8, MAX_BUTTONS = 256, MAX_STEPS = 12, MAX_LABEL = 24, MAX_TEXT = 300, MAX_WAIT = 2000, MAX_WAIT_TOTAL = 5000;
 export const KEY_NAMES = [
   "esc", "tab", "enter", "backspace", "delete", "space", "up", "down", "left", "right", "home", "end", "pgup", "pgdn", "win", "comma", "period", "minus", "equals",
   ...Array.from({ length: 12 }, (_, i) => `f${i + 1}`),
@@ -41,8 +43,8 @@ export const KEY_NAMES = [
 export const MODS = ["ctrl", "alt", "shift", "win"];
 export const MEDIA_ACTIONS = ["play_pause", "next", "prev", "stop", "vol_up", "vol_down", "mute", "seek_fwd", "seek_back", "fullscreen"];
 export const COLORS = ["accent", "red", "green", "blue", "amber", "violet"];
-const KINDS = ["key", "text", "media", "wait", "url", "app"]; // the only kinds the phone may author
-const DEFAULT_STEP = { key: () => ({ key: "a", mods: [] }), text: () => ({ text: "" }), media: () => ({ media: "play_pause" }), wait: () => ({ wait: 300 }), url: () => ({ url: "https://" }), app: () => ({ app: "" }) };
+const KINDS = ["key", "text", "media", "wait", "url", "app", "page", "obs"]; // the only kinds the phone may author
+const DEFAULT_STEP = { key: () => ({ key: "a", mods: [] }), text: () => ({ text: "" }), media: () => ({ media: "play_pause" }), wait: () => ({ wait: 300 }), url: () => ({ url: "https://" }), app: () => ({ app: "" }), page: () => ({ page: "" }), obs: () => ({ obs: "record" }) };
 
 export const newButton = () => ({ label: "New", icon: "bolt", color: "accent", steps: [] });
 export const addStep = (b, kind) => (kind in DEFAULT_STEP ? { ...b, steps: [...b.steps, DEFAULT_STEP[kind]()] } : b);
@@ -94,6 +96,8 @@ export function draftErrors(b) {
       else waited += v;
     } else if (kinds[0] === "url" && !(typeof v === "string" && /^https?:\/\/[^\s/]/i.test(v))) errs.push(`Step ${n}: link must start with http:// or https://`);
     else if (kinds[0] === "app" && !(typeof v === "string" && /^[0-9a-f]{12}$/.test(v))) errs.push(`Step ${n}: pick an app`);
+    else if (kinds[0] === "page" && !(typeof v === "string" && v)) errs.push(`Step ${n}: pick a page`);
+    else if (kinds[0] === "obs" && !/^(record|stream|scene:.+)$/.test(v)) errs.push(`Step ${n}: pick a scene`);
   });
   if (waited > MAX_WAIT_TOTAL) errs.push(`Total wait must be at most ${MAX_WAIT_TOTAL} ms`);
   return errs;
@@ -109,6 +113,7 @@ function cleanButton(b) {
   const out = {};
   if (b.id) out.id = b.id;
   Object.assign(out, { label: b.label, icon: b.icon, color: b.color });
+  if (b.img) out.img = b.img;
   if (b.protected !== true) out.steps = (b.steps || []).map(cleanStep).filter(Boolean); // protected: the server keeps its stored steps by id
   return out;
 }
@@ -121,4 +126,33 @@ export function canSave(pages) {
   if (count > MAX_BUTTONS || pages.length > MAX_PAGES || serializedSize(buildSavePayload(pages, "")) > SAVE_LIMIT)
     return { ok: false, reason: "Too many or too large buttons" };
   return { ok: true };
+}
+
+// ---- Deck ----
+export function moveTo(pages, pageId, buttonId, targetId) {
+  return mapPage(pages, pageId, (bs) => {
+    const from = bs.findIndex((b) => b.id === buttonId), to = bs.findIndex((b) => b.id === targetId);
+    if (from < 0 || to < 0 || from === to) return bs;
+    const out = [...bs];
+    out.splice(to, 0, ...out.splice(from, 1));
+    return out;
+  });
+}
+
+// Columns for a page of n keys, so that up to 32 fit one screen without scrolling.
+export function deckColumns(n, landscape) {
+  if (landscape) return n <= 8 ? 4 : n <= 18 ? 6 : 8;
+  return n <= 6 ? 2 : n <= 15 ? 3 : 4;
+}
+
+// "on", "live" or "" for a key, from what the PC reported. No report, no state.
+export function keyState(b, live) {
+  const s = b.steps && b.steps.length === 1 ? b.steps[0] : {};
+  if (s.media === "mute") return live.muted ? "live" : "";
+  if (s.media === "play_pause") return live.playing ? "on" : "";
+  if (s.obs && live.obs) {
+    if (s.obs.startsWith("scene:")) return live.obs.scene === s.obs.slice(6) ? "on" : "";
+    return live.obs[s.obs] ? "live" : "";
+  }
+  return (live.running || []).includes(b.id) ? "on" : "";
 }

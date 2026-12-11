@@ -1,7 +1,9 @@
 import hashlib
+import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -51,8 +53,26 @@ def _open(target) -> None:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(target)])
 
 
+STORE = "shell:AppsFolder\\"
+
+
+def _store_apps() -> list[tuple[str, str]]:
+    """(name, target) of Microsoft Store apps: they have no Start Menu shortcut."""
+    script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | Where-Object AppID -like '*!*' | ConvertTo-Json -Compress"
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                             timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True).stdout
+        found = json.loads(out.decode("utf-8-sig") or "[]")
+        return [(a["Name"], STORE + a["AppID"]) for a in (found if isinstance(found, list) else [found])]
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return []
+
+
 class Launcher:
-    def __init__(self, start_menu_roots: list[Path] | None = None):
+    def __init__(self, start_menu_roots: list[Path] | None = None, store_apps=None):
+        # a launcher given its own folders (tests) lists only those
+        self.store_apps = store_apps or (_store_apps if start_menu_roots is None and sys.platform == "win32" else list)
+        self._store: tuple[float, list] | None = None
         self.roots = _default_roots() if start_menu_roots is None else [Path(r) for r in start_menu_roots]
 
     def open_url(self, url: str) -> None:
@@ -63,8 +83,12 @@ class Launcher:
     def open_spotify(self, q=None) -> None:
         _open(spotify_uri(q))
 
-    def _scan(self) -> dict[str, tuple[str, Path]]:
-        found: dict[str, tuple[str, Path]] = {}
+    def _scan(self) -> dict[str, tuple[str, Path | str]]:
+        found: dict[str, tuple[str, Path | str]] = {}
+        if self._store is None or time.monotonic() - self._store[0] > 300:
+            self._store = (time.monotonic(), self.store_apps())
+        for name, target in self._store[1]:
+            found[hashlib.sha256(target.encode()).hexdigest()[:12]] = (name, target)
         for root in self.roots:
             for p in root.rglob("*.lnk"):
                 full = p.resolve()

@@ -131,7 +131,7 @@
       <label class="row"><span><b>Update automatically</b><small class="muted">Installs a new version by itself while no phone is connected.</small></span>
         <input type="checkbox" class="switch" id="s-autoupdate"></label>
     </div>
-    <h2 class="group-title">Colour of this window</h2>
+    <details class="fold"><summary>Colour of this window</summary>
     <div class="themes" id="themes" role="radiogroup" aria-label="Colour">
       <button type="button" role="radio" data-theme="amber">Amber</button>
       <button type="button" role="radio" data-theme="ember">Ember</button>
@@ -141,6 +141,7 @@
       <button type="button" role="radio" data-theme="linen">Linen (day)</button>
     </div>
     <p class="muted small">Each phone picks its own colour, in its Settings.</p>
+    </details>
     <h2 class="group-title">This PC</h2>
     <div class="panel card settings">
       <label class="row"><span><b>Start with Windows</b><small class="muted">Opens Couchpad in the tray when you sign in.</small></span>
@@ -148,7 +149,7 @@
       <label class="row"><span><b>Keep this PC awake</b><small class="muted">While a phone is connected, so it does not sleep under your thumb.</small></span>
         <input type="checkbox" class="switch" id="s-awake"></label>
     </div>
-    <h2 class="group-title">Phones and security</h2>
+    <details class="fold"><summary>Phones and security</summary>
     <div class="panel card settings">
       <label class="row"><span><b>Pair only while this window is open</b><small class="muted">New phones are refused when you are not looking.</small></span>
         <input type="checkbox" class="switch" id="s-pairwin"></label>
@@ -157,7 +158,8 @@
       <div class="row"><span><b>Answer devices outside the home network</b><small class="muted" id="s-public-why"></small></span>
         <span class="value" id="s-public"></span></div>
     </div>
-    <h2 class="group-title">OBS Studio</h2>
+    </details>
+    <details class="fold"><summary>OBS Studio</summary>
     <div class="panel card settings">
       <label class="row"><span><b>Show OBS controls on phones</b><small class="muted">In OBS: Tools, WebSocket Server Settings, enable it. Then reopen Couchpad on the phone.</small></span>
         <input type="checkbox" class="switch" id="s-obs"></label>
@@ -165,7 +167,8 @@
         <input type="password" id="s-obs-password" autocomplete="off" maxlength="200"></label>
       <label class="row"><span><b>OBS port</b></span><input type="number" id="s-obs-port" min="1" max="65535"></label>
     </div>
-    <h2 class="group-title">Pointer and keys</h2>
+    </details>
+    <details class="fold"><summary>Pointer and keys</summary>
     <div class="panel card settings">
       <label class="row"><span><b>Default sensitivity</b><small class="muted">Pointer speed for phones that have not set their own.</small></span>
         <span class="range"><input type="range" id="s-gain" min="0.1" max="5" step="0.1"><output id="s-gain-out"></output></span></label>
@@ -174,11 +177,13 @@
       <label class="row"><span><b>Fullscreen key</b><small class="muted">Sent by the fullscreen button in Media (YouTube and anime use F).</small></span>
         <select id="s-fskey"></select></label>
     </div>
-    <h2 class="group-title">About</h2>
+    </details>
+    <details class="fold"><summary>About</summary>
     <div class="panel card settings">
       <div class="row"><span><b>Data folder</b><small class="muted path" id="s-dir"></small></span>
         <button type="button" id="s-open-dir">Open folder</button></div>
     </div>
+    </details>
   </section>
 </main>
 <dialog class="help" id="updating" aria-labelledby="h-updating">
