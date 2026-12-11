@@ -1,4 +1,4 @@
-New phone layouts: every screen was gone through. The themes and colours are unchanged.
+Deck mode, a calmer look, and half the buttons: every screen was gone through. Turned sideways, the tabs move to a rail. The D-pad is gone. New softer colours.
 
 | File | What it is |
 |---|---|

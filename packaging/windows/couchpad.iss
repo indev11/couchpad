@@ -1,10 +1,10 @@
 ; Inno Setup 6 script. Build from the repo root after PyInstaller:
-;   iscc /DAppVersion=0.4.4 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
+;   iscc /DAppVersion=0.5.0 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
 ; Per-user install. One permission prompt: for administrator windows (on by default), or for the firewall rule if
 ; that box is unticked.
 ; Test status: see packaging/README.md.
 #ifndef AppVersion
-  #define AppVersion "0.4.4"
+  #define AppVersion "0.5.0"
 #endif
 
 [Setup]

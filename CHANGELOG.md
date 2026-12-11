@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (11 December 2026)
 
 - Deck mode (Settings, off by default): the Macros tab becomes a full screen of keys with each program's own icon,
   folders, swipe between pages, drag to reorder, your own pictures, and mute, play, running and OBS state on the
@@ -10,6 +10,8 @@
 - Turned sideways, the tabs move to a rail on the left and every screen is two columns.
 - Less on every screen. Mouse buttons, Esc, Start, Task view and Close window moved under More; arrows and
   sending a link under More keys; seek, stop and fullscreen under Media, Video; one slider replaces the number keys.
+- New colours: three flat surfaces, softer text, and one accent that only marks what is active. Amber is now a warm
+  grey; the other themes follow the same rules. No glows or gradients.
 - Settings: Colour, Help and Paired phones are one row each. The PC window folds its rarely changed settings.
 
 ## 0.4.4 (10 December 2026)
