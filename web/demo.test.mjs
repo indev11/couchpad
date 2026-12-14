@@ -22,6 +22,8 @@ test("answers what the app asks, in the shapes the app reads", () => {
   const pages = [...grid.pages, { name: "Two", buttons: [] }];
   const saved = send(buildSavePayload(pages, grid.rev));
   assert.ok(saved.pages[1].id);
+  assert.equal(saved.pages[1 - 1].buttons[0].protected, false);
+  assert.ok(saved.pages.find((p) => p.name === "Power").buttons.every((b) => b.protected));
   assert.equal(send({ t: "nowplaying" }).playing, true);
 });
 

@@ -128,7 +128,7 @@ export function canSave(pages) {
   return { ok: true };
 }
 
-// ---- Deck ----
+// ---- Run screen ----
 export function moveTo(pages, pageId, buttonId, targetId) {
   return mapPage(pages, pageId, (bs) => {
     const from = bs.findIndex((b) => b.id === buttonId), to = bs.findIndex((b) => b.id === targetId);
@@ -137,12 +137,6 @@ export function moveTo(pages, pageId, buttonId, targetId) {
     out.splice(to, 0, ...out.splice(from, 1));
     return out;
   });
-}
-
-// Columns for a page of n keys, so that up to 32 fit one screen without scrolling.
-export function deckColumns(n, landscape) {
-  if (landscape) return n <= 8 ? 4 : n <= 18 ? 6 : 8;
-  return n <= 6 ? 2 : n <= 15 ? 3 : 4;
 }
 
 // "on", "live" or "" for a key, from what the PC reported. No report, no state.
@@ -155,4 +149,15 @@ export function keyState(b, live) {
     return live.obs[s.obs] ? "live" : "";
   }
   return (live.running || []).includes(b.id) ? "on" : "";
+}
+
+// The line under a key's name: what the PC is doing with it, or what a tap will do.
+export function stateText(b, live) {
+  const s = b.steps && b.steps.length === 1 ? b.steps[0] : {};
+  if (keyState(b, live)) {
+    if (s.media) return s.media === "mute" ? "Muted" : "Playing";
+    if (s.obs) return { record: "Recording", stream: "Live" }[s.obs] || "Current";
+    return "Open";
+  }
+  return needsConfirm(b) ? "Asks first" : s.page ? "Folder" : "";
 }

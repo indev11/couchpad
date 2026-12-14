@@ -169,14 +169,14 @@ class Unlocker:
 
 # ---- setting it up (installer, elevated) -------------------------------------------------------------------
 
-def task_script(exe: Path) -> str:
+def task_script(exe: Path, name: str = TASK, argument: str = "unlock") -> str:
     q = admin._q
     return (
-        f"$a = New-ScheduledTaskAction -Execute {q(exe)} -Argument 'unlock' -WorkingDirectory {q(exe.parent)}; "
+        f"$a = New-ScheduledTaskAction -Execute {q(exe)} -Argument {q(argument)} -WorkingDirectory {q(exe.parent)}; "
         "$p = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest; "
         "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries "
         "-ExecutionTimeLimit (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew -Priority 4; "
-        f"Register-ScheduledTask -TaskName {q(TASK)} -Action $a -Principal $p -Settings $s -Force | Out-Null")
+        f"Register-ScheduledTask -TaskName {q(name)} -Action $a -Principal $p -Settings $s -Force | Out-Null")
 
 
 def setup(on: bool, run=subprocess.run, key=None) -> None:
@@ -267,7 +267,7 @@ def type_here(folder: Path) -> int:
     return 0
 
 
-def run_task() -> int:
+def spawn_in_session(args: list[str]) -> int:
     """Scheduled tasks run as SYSTEM in session 0, which has no screen: start a copy on the lock screen."""
     k, a = (ctypes.WinDLL(n, use_last_error=True) for n in ("kernel32", "advapi32"))
     k.GetCurrentProcess.restype = wintypes.HANDLE
@@ -287,7 +287,7 @@ def run_task() -> int:
     admin._check(a.SetTokenInformation(copy, 12, ctypes.byref(session), 4))  # TokenSessionId
     start = admin._StartupInfo(cb=ctypes.sizeof(admin._StartupInfo), desktop="winsta0\\Winlogon")
     info = admin._ProcessInfo()
-    line = ctypes.create_unicode_buffer(subprocess.list2cmdline([sys.executable, "unlock", "--here"]))
+    line = ctypes.create_unicode_buffer(subprocess.list2cmdline([sys.executable, *args]))
     admin._check(a.CreateProcessAsUserW(copy, None, line, None, None, False, 0x08000000, None,
                                         str(admin.here()), ctypes.byref(start), ctypes.byref(info)))
     for handle in (info.thread, info.process, copy, token):
@@ -298,4 +298,4 @@ def run_task() -> int:
 def main(here: bool) -> int:
     if not admin.active():  # only the installed admin copy, run by an administrator or SYSTEM
         return 1
-    return type_here(admin.here()) if here else run_task()
+    return type_here(admin.here()) if here else spawn_in_session(["unlock", "--here"])

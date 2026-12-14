@@ -65,7 +65,7 @@ function show() {
 }
 window.addEventListener("hashchange", show);
 // "This window is open": new phones can only pair while it is (setting). Sent even when minimised.
-// The answer says whether a newer version is known, so the sidebar can say so on every screen.
+// The answer says whether a newer version is known, so the top bar can say so on every screen.
 const alive = async () => { const r = await api("alive", {}); if (r.ok && r.data.update) showUpdate(r.data.update, r.data.can_install); };
 setTimeout(alive);
 setInterval(alive, 15000);
@@ -94,6 +94,8 @@ function renderConnect(d) {
     ? "Pairing is off after too many wrong PINs. New PIN turns it back on."
     : "Pairing is locked for a minute after 5 wrong PINs. New PIN unlocks it now.";
   $("addr").textContent = d.url;
+  $("secure-how").hidden = !d.secure;
+  if (d.secure) { $("secure-setup").textContent = d.secure.setup; $("secure-print").textContent = d.secure.fingerprint; }
   const more = d.addresses.slice(1).map((a) => addressLine(a, d.port, d.labels[a]));
   $("addr-more").hidden = !more.length;
   $("addr-list").replaceChildren(...more.map((u) => el("li", "addr", u)));
@@ -242,7 +244,9 @@ function renderMacros() {
     const t = btn("", "macro", () => openEditor(b.id), `Edit ${b.label}`);
     t.dataset.color = b.color || "accent";
     t.setAttribute("aria-pressed", String(M.sel === b.id));
-    t.append(iconSvg(b.icon), el("span", "macro-cap", buttonCaption(b)), el("span", "macro-label", b.label));
+    const text = el("span", "macro-text");
+    text.append(el("span", "macro-label", b.label), el("span", "macro-cap", buttonCaption(b)));
+    t.append(iconSvg(b.icon), text);
     if (b.steps.some((s) => "run" in s || "script" in s)) {
       const lock = iconSvg("lock", "macro-lock");
       t.append(lock);
@@ -255,7 +259,19 @@ function renderMacros() {
     add.disabled = M.pages.reduce((n, p) => n + p.buttons.length, 0) >= 256;
     grid.append(add);
   }
+  renderPreview();
   renderEditor();
+}
+
+// What the phone's Run screen shows for this page: two keys a row, bottom up.
+function renderPreview() {
+  $("m-preview").replaceChildren(...page().buttons.map((b) => {
+    const k = el("div", "phone-key");
+    k.dataset.color = b.color || "accent";
+    k.append(iconSvg(b.icon), el("span", "", b.label));
+    return k;
+  }));
+  $("m-preview-pages").replaceChildren(...M.pages.map((p) => el("span", p.id === M.pageId ? "on" : "", p.name)));
 }
 
 $("m-reload").addEventListener("click", () => { banner(""); loadMacros(); });
@@ -446,6 +462,7 @@ function renderEditor() {
   actions.append(revert, saveBtn);
   const kids = [el("h2", "", isNew ? "New button" : "Edit button"), field("Name", name), field("Icon", icons), field("Colour", swatches),
     field("Steps", steps, add)];
+  kids[kids.length - 1].classList.add("field-steps");
   if (!isNew) {
     const pos = el("div", "row-actions");
     const bs = page().buttons, i = bs.findIndex((b) => b.id === M.sel);
@@ -468,6 +485,27 @@ function renderEditor() {
   renderEditorBusy();
 }
 
+// ---------- title bar (our own window only) ----------
+async function frameWindow() {
+  const win = window.pywebview.api;
+  if (!(await win.framed())) return;
+  document.documentElement.classList.add("framed");
+  $("winbar").hidden = false;
+  $("winbar").addEventListener("click", async (e) => {
+    const name = e.target.closest("button")?.dataset.win;
+    if (name) win.command(name === "maximize" && (await win.maximized()) ? "restore" : name);
+  });
+  const mark = async () => {
+    const big = await win.maximized();
+    $("win-max").classList.toggle("zoomed", big);
+    $("win-max").setAttribute("aria-label", big ? "Restore" : "Maximize");
+  };
+  addEventListener("resize", mark);
+  mark();
+}
+if (window.pywebview?.api?.framed) frameWindow();
+else addEventListener("pywebviewready", frameWindow);
+
 // ---------- settings ----------
 async function loadSettings() {
   const r = await api("settings");
@@ -486,6 +524,7 @@ function renderSettings(d) {
   $("s-obs-password").value = "";
   $("s-obs-password").placeholder = d.obs_has_password ? "Saved" : "None";
   $("s-pairwin").checked = d.pair_window_only;
+  $("s-secure").checked = d.require_secure;
   $("s-expire").value = String(d.expire_days);
   const fk = $("s-fskey");
   if (!fk.options.length) fk.append(...d.keys.map((k) => { const o = el("option", "", capital(k)); o.value = k; return o; }));
@@ -510,6 +549,7 @@ async function putSetting(body, what) {
 $("s-autostart").addEventListener("change", (e) => putSetting({ autostart: e.target.checked }, "Start with Windows"));
 $("s-awake").addEventListener("change", (e) => putSetting({ keep_awake: e.target.checked }, "Keep awake"));
 $("s-pairwin").addEventListener("change", (e) => putSetting({ pair_window_only: e.target.checked }, "Pairing rule"));
+$("s-secure").addEventListener("change", (e) => putSetting({ require_secure: e.target.checked }, "Encryption"));
 $("s-expire").addEventListener("change", (e) => putSetting({ expire_days: Number(e.target.value) }, "Phone expiry"));
 $("s-fskey").addEventListener("change", (e) => putSetting({ fullscreen_key: e.target.value }, "Fullscreen key"));
 $("s-gain").addEventListener("input", (e) => { $("s-gain-out").textContent = Number(e.target.value).toFixed(1); });

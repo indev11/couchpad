@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Encrypt Couchpad</title>
+<style>
+  :root { color-scheme: dark light; font: 17px/1.5 system-ui, -apple-system, sans-serif; }
+  body { margin: 0 auto; max-width: 34rem; padding: calc(24px + env(safe-area-inset-top)) 20px 48px; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1rem; margin-top: 28px; }
+  li { margin-bottom: 8px; }
+  a.go { display: block; text-align: center; padding: 14px; border: 1px solid; border-radius: 14px; margin: 12px 0; color: inherit; text-decoration: none; }
+  code { font-size: .8rem; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Encrypt Couchpad</h1>
+<p>Install this PC's certificate once. After that nothing between your phone and PC can be read or changed on the way.</p>
+
+<a class="go" href="/couchpad-ca.cer">1. Download the certificate</a>
+
+<h2>iPhone and iPad (use Safari)</h2>
+<ol start="2">
+  <li>Settings, then <b>Profile Downloaded</b>. Tap <b>More Details</b> and the certificate, and compare its SHA-256 with the one in the Couchpad window on your PC. Stop if they differ.</li>
+  <li>Tap <b>Install</b>.</li>
+  <li>Settings, General, About, Certificate Trust Settings: switch <b>Couchpad</b> on.</li>
+</ol>
+
+<h2>Android</h2>
+<p>Settings, search for <b>CA certificate</b>, install the downloaded file.</p>
+
+<a class="go" href="__URL__">5. Open the encrypted Couchpad</a>
+<p>Pair with the PIN in the Couchpad window, then add this page to your home screen and delete the old icon.</p>
+<p><small>This page is not encrypted, so trust only the fingerprint shown on the PC:<br><code>__FINGERPRINT__</code></small></p>
+</body>
+</html>

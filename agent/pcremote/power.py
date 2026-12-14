@@ -12,17 +12,30 @@ def keep_awake(on: bool) -> None:
         ctypes.windll.kernel32.SetThreadExecutionState(_CONTINUOUS | ((_SYSTEM | _DISPLAY) if on else 0))
 
 
-def is_locked() -> bool:
-    """True when input cannot reach the desktop: lock screen or an administrator (UAC) prompt."""
-    if sys.platform != "win32":
-        return False
-    u = ctypes.windll.user32
+def input_desktop() -> str | None:
+    """Name of the desktop that receives input ("Default" normally), or None when we may not even open it."""
+    u = ctypes.WinDLL("user32")
     u.OpenInputDesktop.restype = ctypes.c_void_p
+    u.CloseDesktop.argtypes = [ctypes.c_void_p]
+    u.GetUserObjectInformationW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+                                            ctypes.c_void_p]
     desk = u.OpenInputDesktop(0, False, 0x0001)  # DESKTOP_READOBJECTS
     if not desk:
-        return True
-    u.CloseDesktop(ctypes.c_void_p(desk))
-    return False
+        return None
+    try:
+        name = ctypes.create_unicode_buffer(64)
+        ok = u.GetUserObjectInformationW(desk, 2, name, ctypes.sizeof(name), None)  # UOI_NAME
+        return name.value if ok else "Default"
+    finally:
+        u.CloseDesktop(desk)
+
+
+def is_locked() -> bool:
+    """True when input cannot reach the desktop: lock screen or an administrator (UAC) prompt.
+
+    An administrator process can sometimes open those desktops, so the name decides, not just the opening.
+    """
+    return sys.platform == "win32" and (input_desktop() or "").lower() != "default"
 
 
 def is_elevated(pid: int) -> bool:

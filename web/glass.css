@@ -1,0 +1,38 @@
+/* Frosted glass, phone only (the PC window loads style.css alone). Blur sits on the chrome that floats over
+   content; keys are tinted and translucent without blur, so dozens of them stay cheap on a phone. */
+body {
+  --glass-key: color-mix(in srgb, var(--k1) 72%, transparent);
+  --glass-slab: color-mix(in srgb, var(--slab) 62%, transparent);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  --blur: blur(20px) saturate(1.5);
+  --backdrop:
+    radial-gradient(120% 55% at 0% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+    radial-gradient(120% 60% at 100% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    var(--bg);
+  --fill: var(--glass-key);
+  --panel: var(--glass-slab);
+  --edge-hi: var(--glass-edge);
+  --depth: var(--glass-edge);
+}
+body.tinted {
+  --glass-key: color-mix(in srgb, color-mix(in srgb, var(--accent) 7%, var(--k1)) 72%, transparent);
+  --muted: color-mix(in srgb, var(--text) 90%, var(--bg)); /* the tint eats contrast: give it back */
+  --glass-slab: color-mix(in srgb, color-mix(in srgb, var(--accent) 6%, var(--slab)) 68%, transparent);
+}
+:root[data-theme="linen"] body { --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(93 84 76 / 0.08); }
+
+/* one surface language: trackpad, cards, switches */
+.slab, .pad.slim, .seg, #tab-macros .chips { background-color: var(--panel); box-shadow: var(--glass-edge); }
+#tabs, #mini, #install, #toast, .sheet, #status {
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-edge);
+}
+.sheet { background: color-mix(in srgb, var(--slab) 84%, transparent); }
+#toast, #status { background: color-mix(in srgb, var(--k1) 82%, transparent); }
+
+@media (prefers-reduced-transparency: reduce) {
+  body { --glass-key: var(--k1); --glass-slab: var(--slab); }
+  #tabs, #mini, #install, #toast, .sheet, #status { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sheet { background: var(--slab); }
+}
+/* the day theme has the least room to spare */
+:root[data-theme="linen"] body.tinted { --glass-key: color-mix(in srgb, var(--k1) 50%, var(--bg)); --accent: #7d3608; }

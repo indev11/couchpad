@@ -23,7 +23,7 @@ const native = !!globalThis.Capacitor?.isNativePlatform?.();
 const ua = navigator.userAgent;
 const DEVICE_NAME = (/iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Phone") + (native ? " app" : "");
 // An https copy of this page (the website) cannot reach a PC, which only speaks http: it is always the demo.
-const hosted = location.protocol === "https:" && !native;
+const hosted = location.protocol === "https:" && !location.port && !native; // the project site; a PC's HTTPS has a port
 let demo = hosted || new URLSearchParams(location.search).has("demo");
 let tries = 0;
 // The address that worked, then the PC's .local name for when its IP address has changed.
@@ -41,15 +41,16 @@ if (hashPin !== null) history.replaceState(null, "", location.pathname + locatio
 // ---------- status ----------
 let canLeaveAdmin = false; // the PC program can take the front back from Task Manager and the like
 let canUnlock = false; // only the installed apps, and only where it was turned on at the PC
-function setStatus(kind) {
+function setStatus(kind, reachable) { // reachable: locked, but the PC still takes input
   const [cls, text] = { ok: ["green", demo ? "Demo" : "Connected"], retry: ["amber", "Reconnecting"], pair: ["red", "Needs pairing"], locked: ["amber", "PC is locked"], admin: ["amber", "Admin window on PC"] }[kind];
   $("#admin-out").hidden = !(kind === "admin" && canLeaveAdmin);
   $("#unlock-open").hidden = !(kind === "locked" && canUnlock);
   if (kind === "admin" && !canLeaveAdmin && $("#pc-card").dataset.state !== "admin") announce("Windows blocks input to administrator windows. Close it with the PC's mouse.", 6000);
   $("#dot").className = "dot " + cls;
-  $("#status").textContent = $("#conn-stat").textContent = text;
+  $("#status").textContent = $("#conn-stat").textContent = reachable ? "Secure screen on PC" : text;
   $("#pc-card").dataset.state = kind;
   document.body.classList.toggle("offline", kind === "retry" || kind === "pair"); // dims what would do nothing
+  $("#wake-open").hidden = !(kind === "retry" && !demo && store.get("pcr.wake"));
 }
 
 function showPin(msg = "") {
@@ -100,7 +101,7 @@ function connect() {
   if (ws && ws.readyState <= 1) return;
   if (needsPin && !pairMsg) return;
   const list = hosts(), host = list[tries++ % (list.length || 1)];
-  const sock = (ws = demo ? new DemoSocket(announce) : new WebSocket(`ws://${host}/ws`));
+  const sock = (ws = demo ? new DemoSocket(announce) : new WebSocket(`${location.protocol === "https:" && !native ? "wss" : "ws"}://${host}/ws`));
   sock.host = host;
   sock.unanswered = pairMsg ? pairMsg.pin : null;
   clearTimeout(opening);
@@ -123,10 +124,11 @@ function connect() {
 
 function onMessage(m, host) {
   if (m.t === "pong") {
-    setStatus(m.locked ? "locked" : m.admin ? "admin" : "ok");
+    setStatus(m.locked ? "locked" : m.admin ? "admin" : "ok", m.input);
   } else if (m.t === "ok") {
     if (!demo) { // demo must never overwrite a real pairing
       store.set("pcr.token", m.token);
+      if (m.wake) { store.set("pcr.wake", JSON.stringify(m.wake)); showWake(); }
       if (native) {
         tries = 0;
         if (m.name && host) {
@@ -146,6 +148,7 @@ function onMessage(m, host) {
     setStatus("ok");
     const features = m.features || []; // an older PC program lists none
     extras.features(features);
+    macros.setObs(features.includes("obs"));
     canLeaveAdmin = features.includes("leave_admin");
     canUnlock = native && !!globalThis.crypto?.subtle && features.includes("unlock");
     syncSpotify();
@@ -158,7 +161,7 @@ function onMessage(m, host) {
     send({ t: "devices" });
     if (!$("#tab-macros").hidden) macros.onShow();
     syncDeck();
-  } else if (["macros", "macro_done", "macro_err", "apps", "deck_state", "icon"].includes(m.t)) {
+  } else if (["macros", "macro_done", "macro_err", "apps", "deck_state"].includes(m.t)) {
     macros.handle(m);
   } else if (m.t === "unlock_challenge" || m.t === "unlock_done") {
     unlocking.handle(m);
@@ -282,6 +285,7 @@ let mx = 0, my = 0, sx = 0, sy = 0, frame = 0;
 
 function flush() {
   frame = 0;
+  if (ws?.bufferedAmount > 2048) { mx = my = sx = sy = 0; return; } // a stalled link: old movement must not replay
   if (mx || my) send({ t: "move", dx: mx, dy: my });
   mx = my = 0;
   const n = Math.trunc(sy / SCROLL_PX), k = Math.trunc(sx / SCROLL_PX);
@@ -376,36 +380,27 @@ document.addEventListener("contextmenu", (e) => { if (e.target.closest(`${HOLD},
 // Buttons near the text field must not take focus from it, or the phone keyboard drops.
 $("#tab-type").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 
-// The lamp over the selected tab; it slides with transform.
-function placeTabLine() {
-  const b = $("#tabs [aria-selected=true]");
-  if (!b.offsetWidth) return;
-  $("#tab-line").style.width = `${b.offsetWidth}px`;
-  $("#tab-line").style.transform = `translateX(${b.offsetLeft}px)`;
-}
-addEventListener("resize", placeTabLine);
-
 function showTab(name) {
   store.set("pcr.tab", name);
   document.body.dataset.tab = name;
-  for (const b of document.querySelectorAll("#tabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
-  placeTabLine();
+  const lit = name === "type" ? "pad" : name; // typing is part of Touch
+  for (const b of document.querySelectorAll("#bar [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === lit));
   for (const s of document.querySelectorAll(".tab")) s.hidden = s.id !== "tab-" + name;
   if (name === "more") send({ t: "devices" });
   if (name === "macros") macros.onShow();
   syncSpotify();
   syncDeck();
 }
-const macros = initMacros({ send, root: $("#macros") });
-const spotify = initSpotify({ send, root: $("#tab-media") });
+const macros = initMacros({ send, root: $("#macros"), panel: $("#obs"), onSide: () => syncSpotify() });
+const spotify = initSpotify({ send, root: $("#tab-media"), mini: $("#mini-title") });
 const extras = initExtras({ send, announce });
 function syncSpotify() {
-  const visible = !$("#tab-media").hidden && document.visibilityState === "visible";
+  const visible = (!$("#tab-media").hidden || !$("#tab-pad").hidden || !$("#tab-macros").hidden) && document.visibilityState === "visible";
   spotify.sync(visible, authed && !!ws && ws.readyState === 1);
   extras.sync(authed && !!ws && ws.readyState === 1);
 }
 
-// Deck mode: the Macros tab becomes a full screen of keys that stay lit with what the PC is doing.
+// The Run screen stays lit with what the PC is doing.
 let deckPoll = 0, wake = null;
 function keepAwake(on) {
   const plugin = globalThis.Capacitor?.Plugins?.KeepAwake;
@@ -413,25 +408,17 @@ function keepAwake(on) {
   if (!on) { wake?.release().catch(() => {}); wake = null; return; }
   navigator.wakeLock?.request("screen").then((w) => { wake = w; }).catch(() => {}); // not offered over plain http
 }
+const awake = $("#awake-on");
+awake.checked = store.get("pcr.deck") === "1"; // the key the old Deck switch used, so its users stay awake
 function syncDeck() {
-  const shown = deckOn.checked && !$("#tab-macros").hidden && document.visibilityState === "visible";
-  keepAwake(shown);
+  const shown = !$("#tab-macros").hidden && document.visibilityState === "visible";
+  keepAwake(shown && awake.checked);
   clearInterval(deckPoll);
   if (!shown) return;
   send({ t: "deck_state" });
   deckPoll = setInterval(() => send({ t: "deck_state" }), 2000);
 }
-const deckOn = $("#deck-on");
-deckOn.checked = store.get("pcr.deck") === "1";
-function applyDeck() {
-  document.body.classList.toggle("deckmode", deckOn.checked);
-  $('#tabs [data-tab="macros"] span').textContent = deckOn.checked ? "Deck" : "Macros";
-  if (deckOn.checked) $('#macro-seg [data-side="macros"]').click();
-  macros.setDeck(deckOn.checked);
-  syncDeck();
-}
-deckOn.addEventListener("change", () => { if (deckOn.checked) announce("In Deck, hold a key to edit and swipe for pages.", 4000); store.set("pcr.deck", deckOn.checked ? "1" : "0"); applyDeck(); });
-applyDeck();
+awake.addEventListener("change", () => { store.set("pcr.deck", awake.checked ? "1" : "0"); syncDeck(); });
 
 // Type: opening the tab brings up the keyboard that was used last.
 function typeNow() {
@@ -521,7 +508,10 @@ function drain() {
   if (!v) return;
   const k = armed.length ? charKey(v) : null; // ctrl armed + typed "c" is a shortcut, not text
   if (k) pressKey(k.key, k.mods);
-  else send({ t: "text", s: v });
+  else { // the PC takes 500 characters a message, so a long paste goes in pieces
+    const chars = Array.from(v);
+    for (let i = 0; i < chars.length; i += 500) send({ t: "text", s: chars.slice(i, i + 500).join("") });
+  }
 }
 txt.addEventListener("input", (e) => { if (!e.isComposing) drain(); });
 txt.addEventListener("compositionend", drain);
@@ -546,7 +536,6 @@ function fitViewport() {
   document.body.classList.toggle("kb-open", open);
   document.body.style.height = open ? `${vv.height}px` : "";
   if (open && window.scrollY) window.scrollTo(0, 0);
-  placeTabLine();
 }
 if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
 
@@ -629,6 +618,18 @@ function renderDevices(items) {
 }
 
 // ---------- devices & help ----------
+function showWake() {
+  let w = null;
+  try { w = JSON.parse(store.get("pcr.wake")); } catch {}
+  if (!w) return;
+  $("#wake-mac").textContent = w.mac;
+  $("#wake-ip").textContent = w.broadcast;
+}
+showWake();
+const tinted = $("#tinted");
+tinted.checked = store.get("pcr.tinted") === "1";
+document.body.classList.toggle("tinted", tinted.checked);
+tinted.addEventListener("change", () => { document.body.classList.toggle("tinted", tinted.checked); store.set("pcr.tinted", tinted.checked ? "1" : "0"); });
 document.body.classList.toggle("native", native);
 const shownHost = (native && store.get("pcr.host")) || location.host;
 $("#pc-addr").textContent = shownHost;
@@ -679,4 +680,3 @@ else if (hashPin !== null) store.set("pcr.onboarded", "1");
 const lastTab = store.get("pcr.tab"); // iOS reloads a backgrounded web app: come back where you were
 if (lastTab && document.getElementById("tab-" + lastTab)) showTab(lastTab);
 if (needsPin) showPin(); else { setStatus("retry"); connect(); }
-placeTabLine();

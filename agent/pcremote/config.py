@@ -18,6 +18,8 @@ MARKS = {"amber": ("#242321", "#2d2c29", "#d3a066"), "ember": ("#201c1b", "#2a26
 @dataclass
 class Config:
     port: int = 8765
+    tls_port: int = 8766  # HTTPS
+    require_secure: bool = False  # phones on the network must use HTTPS
     fullscreen_key: str = "f"
     gain: float = 1.5
     accel: float = 0.04

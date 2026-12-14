@@ -3,8 +3,8 @@ import sys
 import segno
 
 
-def pairing_url(ip: str, port: int, pin: str, key: str | None = None) -> str:
-    return f"http://{ip}:{port}/#pin={pin}" + (f"&k={key}" if key else "")  # k: see unlock.fingerprint
+def pairing_url(ip: str, port: int, pin: str, key: str | None = None, scheme: str = "http") -> str:
+    return f"{scheme}://{ip}:{port}/#pin={pin}" + (f"&k={key}" if key else "")  # k: see unlock.fingerprint
 
 
 def render(url: str) -> str:

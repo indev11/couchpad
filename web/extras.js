@@ -128,13 +128,6 @@ export function initExtras({ send, announce }) {
       return b;
     }));
   }
-  const sides = document.querySelectorAll("#macro-seg [data-side]");
-  function showSide(side) {
-    for (const b of sides) b.setAttribute("aria-selected", String(b.dataset.side === side));
-    $("#obs").hidden = side !== "obs";
-    $("#macros").hidden = side === "obs";
-  }
-
   // ---------- presentation timer ----------
   let since = 0, ticking = 0;
   $("#clock").addEventListener("click", () => {
@@ -156,13 +149,11 @@ export function initExtras({ send, announce }) {
       if (!want && running.has(what)) { clearInterval(running.get(what)); running.delete(what); }
     }
   }
-  for (const b of sides) b.addEventListener("click", () => { showSide(b.dataset.side); sync(true); });
 
   return {
     sync,
     features(list) {
       for (const e of document.querySelectorAll("[data-feature]")) e.hidden = !list.includes(e.dataset.feature);
-      if (!list.includes("obs")) showSide("macros");
       if (!list.includes("mixer") && !$("#m-mixer").hidden) $('#media-seg [data-panel="now"]').click();
       if (!list.includes("windows")) closeSheet();
     },

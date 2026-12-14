@@ -1,4 +1,6 @@
-Deck mode, a calmer look, and half the buttons: every screen was gone through. Turned sideways, the tabs move to a rail. The D-pad is gone. New softer colours.
+One Run screen replaces Macros and Deck mode, the PC window is redesigned with its own title bar, and there are two opt-in extras: HTTPS, and typing on permission prompts and the lock screen.
+
+**Gone:** Deck mode, app icons on keys and your own key pictures. "Keep screen on in Run" replaces the Deck switch.
 
 | File | What it is |
 |---|---|
@@ -13,8 +15,8 @@ update the phone app, then scan the QR code once. The update button in the app d
 
 **Siri** needs iOS 16.4 or later. Open the app once while connected, then say "Couchpad lock PC".
 
-**Home networks only.** The connection between phone and computer is not encrypted; see
+**Home networks only.** The connection is not encrypted unless you set up HTTPS (open `/setup` on the phone, then require encryption in the PC window); see
 [SECURITY.md](https://github.com/indev11/couchpad/blob/master/SECURITY.md).
 
-Not yet tried on real hardware: unlocking a real lock screen, the Siri actions, the Android app on Android 17, OBS, presentation mode, sending text to the clipboard,
+Not yet tried on real hardware: typing on permission prompts and the lock screen from a phone, iPhone certificate setup for HTTPS, Wake on LAN, unlocking a real lock screen, the Siri actions, the Android app on Android 17, OBS, presentation mode, sending text to the clipboard,
 and the macOS and Linux support. Changes: [CHANGELOG.md](https://github.com/indev11/couchpad/blob/master/CHANGELOG.md).

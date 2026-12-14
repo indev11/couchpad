@@ -9,6 +9,7 @@ own licence. Full licence texts ship with each package and are linked from its p
 |---|---|
 | [Python](https://www.python.org) (bundled in the Windows build) | PSF |
 | [aiohttp](https://github.com/aio-libs/aiohttp) and its dependencies (multidict, yarl, frozenlist, propcache, aiosignal, aiohappyeyeballs, attrs, idna) | Apache-2.0, MIT, BSD-3-Clause, PSF |
+| [cryptography](https://github.com/pyca/cryptography) (certificates), with cffi and pycparser | Apache-2.0 or BSD-3-Clause, MIT-0, BSD-3-Clause |
 | [segno](https://github.com/heuer/segno) (QR codes) | BSD-3-Clause |
 | [pystray](https://github.com/moses-palmer/pystray) (tray icon) | **LGPL-3.0** |
 | [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU |

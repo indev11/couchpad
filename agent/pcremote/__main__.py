@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import ctypes
 import errno
+import logging
 import os
 import sys
 import time
@@ -11,7 +12,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import admin, autostart, netinfo, qr, tray, unlock, update, window
+from . import admin, autostart, netinfo, qr, tls, tray, unlock, update, window
 from .auth import DeviceStore, PairingState
 from .config import appdata_dir, load
 from .desktop import BUSY_KEY, PUBLISH_KEY, THEME_HOOKS, UPDATE_KEY, read_key
@@ -131,7 +132,17 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
     store.prune(cfg.expire_days)
     found = extras(cfg)
     runs = MacroRunner(backend, launcher, admin_front=power.foreground_elevated if admin.active() else None, obs=found.get("obs"))
-    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, runs, launcher, NowPlaying(),
+    if admin.active() and (admin.here() / ".secure").exists():  # macros keep the plain backend: never on UAC
+        from .secure import SecureBackend
+        backend = SecureBackend(backend, power.is_locked)
+    certs, secure_context = appdata_dir() / "tls", None
+    try:
+        tls.ensure(certs, netinfo.hostname(), netinfo.lan_addresses() or [netinfo.lan_ip()])
+        secure_context = tls.context(certs)
+    except Exception as e:  # without HTTPS, "require encryption" keeps phones out rather than fall back
+        print(f"HTTPS is not available: {type(e).__name__}: {e}", flush=True)
+        certs = None
+    app = make_app(cfg, backend, store, pairing, WEB_DIR, macros, runs, launcher, NowPlaying(), certs=certs,
                    window_gate=use_tray, on_paired=paired, refuse_local=admin.active(), unlocker=unlocker(), **found)
     runner = web.AppRunner(app)
     await runner.setup()
@@ -156,6 +167,11 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
             alert(f"Cannot listen on port {cfg.port}: {e.strerror or e}")
         return 1
     app[PUBLISH_KEY]()
+    if secure_context is not None:
+        try:
+            await web.TCPSite(runner, "0.0.0.0", cfg.tls_port, ssl_context=secure_context).start()
+        except OSError as e:
+            alert(f"Couchpad cannot use port {cfg.tls_port} for HTTPS: {e.strerror or e}")
     addrs = netinfo.lan_addresses() or [netinfo.lan_ip()]
     ip = addrs[0]
     print(f"Open on phone: http://{ip}:{cfg.port}  (or http://{netinfo.hostname()}.local:{cfg.port})")
@@ -186,6 +202,16 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
         if icon is not None:
             icon.notify(message, "Couchpad update")
 
+    async def renew():  # a new address needs a new certificate; new connections pick it up
+        while secure_context is not None:
+            await asyncio.sleep(30)
+            try:
+                if await loop.run_in_executor(None, lambda: tls.ensure(certs, netinfo.hostname(), netinfo.lan_addresses())):
+                    secure_context.load_cert_chain(certs / tls.CERT, certs / tls.KEY)
+            except Exception:
+                logging.getLogger("pcremote").debug("certificate not renewed", exc_info=True)
+
+    renewal = asyncio.create_task(renew())
     updates = asyncio.create_task(update.watch(cfg, app[BUSY_KEY], app[UPDATE_KEY], announce))
     stop = asyncio.Event()
     icon = tray.start(cfg.port, cfg.theme, macros.path, lambda: loop.call_soon_threadsafe(stop.set)) if use_tray else None
@@ -201,6 +227,7 @@ async def _serve(cfg, store, pairing, use_tray=False, background=False) -> int:
             icon.stop()
         watcher.cancel()
         updates.cancel()
+        renewal.cancel()
         await runner.cleanup()
     return 0
 
@@ -248,7 +275,11 @@ def main(argv: list[str] | None = None) -> int:
     adm = sub.add_parser("admin")  # run by the installer, elevated
     adm.add_argument("state", choices=["on", "off"])
     adm.add_argument("--unlock", action="store_true", help="let the phone app unlock this PC")
+    adm.add_argument("--secure", action="store_true", help="control UAC prompts and the lock screen")
     sub.add_parser("unlock").add_argument("--here", action="store_true")  # internal: the SYSTEM task
+    inp = sub.add_parser("input")  # internal: the SYSTEM task, and a self-test
+    inp.add_argument("--here", action="store_true")
+    inp.add_argument("--check", action="store_true", help="from the admin copy: does input reach the helper?")
     a = ap.parse_args(argv)
 
     if admin.active():
@@ -259,7 +290,13 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "admin":
         admin.setup(a.state == "on")
         unlock.setup(a.state == "on" and a.unlock)
+        if sys.platform == "win32":
+            from . import secure
+            secure.setup(a.state == "on" and a.secure)
         return 0
+    if a.cmd == "input":
+        from . import secure
+        return secure.main(a.here, a.check)
     if a.cmd == "unlock":
         return unlock.main(a.here)
     if a.cmd == "window":

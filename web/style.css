@@ -67,7 +67,6 @@
   --tap-lg: 56px;
   --gap: 8px;
   --edge: 14px;
-  --tabbar-h: 60px;
   /* motion: transform/opacity only */
   --dur: 140ms;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -117,18 +116,22 @@ p { margin: 0; }
 .label { font-size: var(--fs-sm); color: var(--muted); }
 .figure { font-size: var(--fs-xl); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 /* the one lit key on each screen */
-.transport .play, .spctl .primary { background: var(--fill); color: var(--text); }
-.transport .play:active:not(:disabled), .spctl .primary:active:not(:disabled) {
+.spctl .primary { background: var(--fill); color: var(--text); }
+.spctl .primary:active:not(:disabled) {
   background: var(--slab);
 }
 
 /* status bar */
-#bar { display: flex; align-items: center; gap: var(--gap); min-height: 52px; padding: 0 var(--edge); color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
-#conn { display: flex; align-items: center; gap: var(--gap); padding: 0 6px; background: none; box-shadow: none; }
-/* pad mode, only on the Remote tab */
-#mode { margin-left: auto; flex: none; height: var(--tap); }
-body:not([data-tab="pad"]) #mode { display: none; }
-#demo-exit:not([hidden]) ~ #mode { margin-left: 0; }
+#bar { position: relative; display: flex; align-items: center; gap: var(--gap); min-height: 52px; padding: 0 var(--edge); color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
+#conn { display: flex; align-items: center; justify-content: center; gap: var(--gap); padding: 0; flex: none; width: var(--tap); background: none; box-shadow: none; }
+body:has(#demo-exit:not([hidden])) #conn { display: none; }
+/* all is well: the dot says so. Anything else is spelled out under the bar. */
+.dot.green + #status { display: none; }
+#status { position: absolute; z-index: 4; left: var(--edge); top: 100%; padding: 4px 10px; border-radius: var(--r-pill); background: var(--k1); white-space: nowrap; font-size: var(--fs-xs); }
+/* pad mode, only on the Touch screen */
+#mode { flex: none; }
+body:not([data-tab="pad"]) #mode { visibility: hidden; }
+#mode, #gear { height: var(--tap); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .dot.green { background: var(--ok); }
 .dot.amber { background: var(--warn); }
@@ -142,24 +145,12 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tab:not([hidden]) { animation: rise 220ms var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
-/* tab bar: flat, a small lamp over the selected tab */
-#tabs {
-  position: relative; display: flex; flex: none; border-top: 1px solid var(--rim);
-  padding: 0 max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-}
-#tabs [data-tab] {
-  flex: 1; min-width: 0; min-height: var(--tabbar-h); padding: 4px 0 0; border-radius: 0; background: none; box-shadow: none;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font-size: var(--fs-xs); color: var(--muted);
-}
-#tabs [data-tab] svg { width: 22px; height: 22px; }
-#tabs [data-tab]:active:not(:disabled) { background: none; box-shadow: none; }
-#tabs [data-tab][aria-selected="true"] { color: var(--accent); }
-#tab-line { position: absolute; left: 0; top: -2px; height: 3px; pointer-events: none; transition: transform var(--dur-slide) var(--spring); }
-#tab-line::after {
-  content: ""; position: absolute; inset: 0; width: 30px; margin: 0 auto; border-radius: 3px;
-  background: var(--accent);
-}
+/* screen switch: a segmented control in the status bar */
+#tabs { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--panel); }
+#tabs [data-tab] { flex: 1; min-width: 0; min-height: var(--tap); padding: 0; border-radius: var(--r-pill); background: none; box-shadow: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+#tabs [data-tab][aria-selected="true"] { background: var(--fill); color: var(--accent); }
+#gear { flex: none; }
+#gear[aria-selected="true"] { color: var(--accent); }
 
 /* trackpad (Remote and Type share .pad): a recessed, dotted surface */
 .pad {
@@ -172,16 +163,21 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .slab { flex: 1; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-lg); background: var(--slab); box-shadow: var(--recess); }
 [data-repeat], [data-btn] { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* link down: controls that would do nothing look it */
-body.offline :is(#tab-pad, #tab-type, #tab-media, #morekeys .keygrid) { opacity: 0.4; }
+body.offline :is(#tab-pad .slab, #tab-pad .deck button:not(#typego, [data-help]), .present, #tab-type, #tab-media, #morekeys .keygrid) { opacity: 0.4; }
 
-/* control deck, the same in both pad modes: transport, then back, volume and More */
-.deck { flex: none; display: flex; flex-direction: column; gap: 14px; }
-.transport { display: grid; grid-template-columns: 1fr 88px 1fr; gap: 14px; align-items: center; }
-.transport button { height: 60px; min-width: 0; padding: 0; display: grid; place-items: center; }
-.transport .play { height: 88px; border-radius: 50%; }
-.transport .play svg { width: 32px; height: 32px; }
-.keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.keys button { height: 56px; min-width: 0; padding: 0; display: grid; place-items: center; font-size: var(--fs-sm); }
+/* under the pad: back, type, more */
+.deck { flex: none; display: grid; grid-template-columns: 56px minmax(0, 1fr) 64px; gap: var(--gap); }
+.deck button { height: 52px; min-width: 0; padding: 0; display: grid; place-items: center; font-size: var(--fs-sm); }
+#typego { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 14px; color: var(--muted); }
+/* the player under Touch and Run */
+#mini { flex: none; margin: 0 var(--edge) max(10px, env(safe-area-inset-bottom)); padding: 8px; border-radius: var(--r-lg); background: var(--panel); }
+body:not([data-tab="pad"], [data-tab="macros"]) #mini, body.kb-open #mini, body:has(#tab-pad[data-mode="present"]:not([hidden])) #mini, body:has(.tuning:not([hidden])) #mini { display: none; }
+body.offline #mini { opacity: 0.4; }
+#mini-title { margin: 0 6px 6px; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mini-title:empty { display: none; }
+.mini-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mini-keys button { height: 52px; min-width: 0; padding: 0; display: grid; place-items: center; }
+.mini-keys .play { color: var(--accent); }
 
 /* chips: icon over a tiny label (Type modifiers, Player and Anime actions) */
 .mod, .animegrid button {
@@ -207,7 +203,7 @@ body.offline :is(#tab-pad, #tab-type, #tab-media, #morekeys .keygrid) { opacity:
 }
 #txt::placeholder { color: var(--muted); }
 #txt:focus { border-color: var(--accent); }
-body.kb-open #tabs, body.kb-open #install { display: none; }
+body.kb-open #install { display: none; }
 body.kb-open .tab { padding-bottom: 8px; }
 
 /* Media. .seg: a recessed switch, the chosen part is a key */
@@ -352,13 +348,13 @@ ul { list-style: none; margin: 0; padding: 0; }
 #scan svg { width: 20px; height: 20px; }
 #host { min-height: var(--tap-lg); width: 100%; text-align: center; font-size: 16px; color: var(--text); background: var(--well); border: 1px solid var(--line-strong); border-radius: var(--r-md); outline: none; -webkit-user-select: text; user-select: text; }
 #host:focus { border-color: var(--accent); }
-#demo-exit { margin-left: auto; min-height: 32px; white-space: nowrap; }
+#demo-exit { flex: none; white-space: nowrap; }
 #dot { flex: none; }
 
 /* toast, sheets */
 #toast {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: none; width: max-content; text-align: center;
-  bottom: calc(max(6px, env(safe-area-inset-bottom)) + var(--tabbar-h) + 12px); max-width: calc(100% - 32px);
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 96px); max-width: calc(100% - 32px);
   padding: 10px 16px; border-radius: var(--r-pill); background: var(--k1); box-shadow: var(--edge-hi), var(--shadow); font-size: var(--fs-sm);
 }
 #toast[hidden] { display: none; }
@@ -482,7 +478,7 @@ code { font: var(--fs-sm) / 1.4 var(--mono); }
 }
 
 /* ---------- send to PC, windows, mixer, presentation, OBS ---------- */
-[data-feature][hidden], #macros[hidden], #obs[hidden] { display: none !important; }
+[data-feature][hidden], #obs[hidden] { display: none !important; }
 .pair-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); flex: none; }
 .pair-row button { min-height: 52px; }
 
@@ -518,7 +514,6 @@ code { font: var(--fs-sm) / 1.4 var(--mono); }
 #win-list .win-x { width: var(--tap); font-size: var(--fs-xl); color: var(--muted); }
 body.offline #windows .sheet-body { opacity: 0.4; }
 
-#macro-seg { order: 3; margin-top: auto; position: sticky; bottom: 0; background-color: var(--bg); }
 #obs { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
 #obs-body { display: flex; flex-direction: column; gap: 12px; }
 #obs h2 { margin: 4px 4px 0; }
@@ -550,7 +545,8 @@ body.offline #windows .sheet-body { opacity: 0.4; }
 /* one tap back from an administrator window (Task Manager), which Windows will not let the phone touch */
 #admin-out { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 var(--edge) 8px; padding: 10px 14px; }
 #admin-out small { font-size: var(--fs-xs); font-weight: 500; text-wrap: balance; }
-#admin-out[hidden] { display: none; }
+#admin-out[hidden], #wake-open[hidden] { display: none; }
+#wake-open { flex: none; margin: 0 var(--edge) 8px; min-height: var(--tap-lg); }
 #unlock-open { flex: none; margin: 0 var(--edge) 8px; min-height: var(--tap-lg); }
 #unlock-scan { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap-lg); }
 #unlock-open[hidden], #unlock-scan[hidden] { display: none; }
@@ -564,7 +560,7 @@ body.offline #windows .sheet-body { opacity: 0.4; }
 #m-video, #m-mixer, #m-spotify { justify-content: safe flex-end; } /* nearest the thumb */
 #tab-media .spctl { gap: 6px; flex: none; }
 #tab-media .spctl button { flex: 1; width: auto; min-width: 0; }
-#tab-media .spctl .primary { flex: none; width: 76px; height: 76px; }
+#tab-media .spctl .primary { flex: none; width: 76px; height: 76px; border-radius: var(--r-md); }
 #tab-media .spvol { grid-template-columns: repeat(3, 1fr); }
 
 /* Type: which keyboard, then either the phone's (with the PC keys above it) or the built-in one. */
@@ -584,11 +580,6 @@ body.kb-open #kb-hide { display: block; }
 /* smallest phones: the video keys must fit above the controls */
 @media (max-height: 600px) { #m-video { gap: 4px; } #m-video .hint { display: none; } #m-video .animegrid button { min-height: 44px; } }
 
-/* Remote: the five keys say what they do; each says what it does */
-#tab-pad .keys button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 56px; }
-#tab-pad .keys b { font-size: var(--fs-sm); line-height: 20px; }
-#tab-pad .keys small { font-size: var(--fs-xs); font-weight: 500; color: var(--muted); line-height: 1.2; }
-
 /* Type: Backspace and Enter beside the box. The PC keyboard keeps a trackpad above it. */
 .typerow { display: flex; gap: 6px; }
 .typerow .typebox { flex: 1; min-width: 0; }
@@ -604,7 +595,24 @@ body.kb-open #kb-hide { display: block; }
 #tab-macros .chips { min-height: 52px; padding: 4px; gap: 4px; background: var(--well); border-radius: var(--r-md); box-shadow: var(--recess); }
 #tab-macros .chip { flex: 1 0 auto; background: none; box-shadow: none; border-radius: 13px; font-weight: 600; }
 #tab-macros .chip[aria-pressed="true"] { background: var(--fill); box-shadow: var(--depth); }
-#tab-macros .chip-add { flex: 0 0 var(--tap); }
+#tab-macros .chip-add, #tab-macros .chip-edit { flex: 0 0 auto; min-width: var(--tap); display: grid; place-items: center; }
+#tab-macros .chip svg { width: 20px; height: 20px; }
+#tab-macros .chips { position: sticky; bottom: 0; background-color: var(--panel); }
+
+/* Run: wide keys, icon in a well, the name and what the PC is doing with it */
+#tab-macros .macro-grid { grid-template-columns: 1fr 1fr; touch-action: pan-y; }
+#tab-macros .macro { aspect-ratio: auto; min-height: 76px; padding: 12px; flex-direction: row; align-items: center; gap: 10px; border-radius: 18px; }
+#tab-macros .macro > svg { flex: none; width: 40px; height: 40px; margin: 0; padding: 9px; border-radius: 12px; background: var(--panel); }
+.macro-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.macro-state { font-size: var(--fs-xs); color: var(--muted); }
+.macro-state:empty { display: none; }
+#tab-macros .macro[data-state] .macro-state { color: var(--muted); }
+#tab-macros .macro[data-state="on"] .macro-state, #tab-macros .macro[data-state="live"] .macro-state { color: var(--accent); }
+#tab-macros .macro[data-state="live"] > svg { background: var(--accent); color: var(--on-accent); }
+#tab-macros .macro-add { justify-content: center; }
+#tab-macros .macro-add > svg { background: none; }
+.macro-grid.editing .macro[data-id] { outline: 1px dashed var(--line-strong); outline-offset: -4px; touch-action: none; }
+.macro-grid .macro.dragging { z-index: 2; pointer-events: none; opacity: 0.85; transition: none; }
 
 /* Settings: one screen on a normal phone */
 #tab-more { gap: 8px; padding-top: 8px; }
@@ -618,35 +626,11 @@ body.kb-open #kb-hide { display: block; }
 #tab-more .helpgrid .item { min-height: 52px; gap: 10px; background: var(--panel); border-radius: var(--r-md); box-shadow: var(--edge-hi); font-size: var(--fs-sm); }
 #tab-more .helpgrid .item + .item { border-top: 0; }
 #tab-more .helpgrid .item > svg { width: 20px; height: 20px; }
-.native #tab-more .helpgrid .item:nth-child(3) { grid-column: span 2; }
+#tab-more .helpgrid .item:last-child:nth-child(odd) { grid-column: span 2; }
 @media (max-height: 700px) { #tab-more .slider { padding-top: 2px; } #tab-more .helpgrid .item { min-height: var(--tap); } }
 @media (max-height: 600px) { #tab-macros .macros-hint { display: none; } }
 
-/* ---------- Deck mode (Settings): the Macros tab is a screen of keys ---------- */
-body.deckmode[data-tab="macros"] #bar, body.deckmode[data-tab="macros"] #install, body.deckmode #macro-seg { display: none; }
-body.deckmode #tab-macros { padding: 8px 10px; }
-body.deckmode #tab-macros #macros { flex: 1; min-height: 0; justify-content: flex-start; gap: 8px; }
-.deck-grid {
-  flex: 1; min-height: 0; display: grid; gap: 6px; touch-action: none;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-}
-.deck-grid .macro { aspect-ratio: auto; min-height: 0; padding: 4px; align-items: center; justify-content: center; gap: 4px; text-align: center; border-radius: 16px; container-type: size; }
-.deck-grid .macro svg { width: min(40px, 44cqmin); height: min(40px, 44cqmin); margin: 0; }
-.deck-grid .macro-art { width: min(72px, 58cqmin); height: min(72px, 58cqmin); object-fit: contain; pointer-events: none; }
-.deck-grid .macro-label { flex: none; font-size: var(--fs-xs); font-weight: 500; -webkit-line-clamp: 1; }
-.deck-grid .macro-add svg { width: 28px; height: 28px; }
-.deck-grid .macro .macro-lock { position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; }
-@container (max-height: 62px) { .deck-grid .macro-label { display: none; } }
-/* state: a bar under the key, so it reads without colouring the whole screen */
-.deck-grid .macro[data-state="on"] { box-shadow: inset 0 -3px 0 var(--accent), var(--depth); }
-.deck-grid .macro[data-state="live"] { box-shadow: inset 0 0 0 2px var(--bad), var(--depth); }
-.deck-grid.editing .macro[data-id] { outline: 1px dashed var(--line-strong); outline-offset: -4px; }
-.deck-grid .macro.dragging { z-index: 2; pointer-events: none; opacity: 0.85; transition: none; }
 .app-list button { flex: none; text-align: left; padding: 0 14px; }
-.picture-row { display: flex; align-items: center; gap: var(--gap); }
-.picture-row input { flex: 1; min-width: 0; min-height: var(--tap); }
-.picture { width: 44px; height: 44px; border-radius: var(--r-sm); object-fit: cover; }
-/* the Deck switch added a row: keep Settings on one screen */
 #tab-more { gap: 6px; }
 #tab-more h2 { margin-top: 0; }
 #tab-more .toggle { min-height: var(--tap); }
@@ -661,20 +645,6 @@ body.deckmode #tab-macros #macros { flex: 1; min-height: 0; justify-content: fle
 #kb-swap { margin-right: auto; font-size: var(--fs-sm); background: none; box-shadow: none; color: var(--muted); }
 #tab-more { gap: 14px; }
 #tab-more .group.list .item output { margin-right: -4px; }
-.deck-area { flex: 1; min-height: 0; container-type: size; }
-.deck-area .deck-grid {
-  height: 100%; place-content: center;
-  --side: min(calc((100cqw - (var(--cols) - 1) * 8px) / var(--cols)), calc((100cqh - (var(--rows) - 1) * 8px) / var(--rows)));
-  grid-template-columns: repeat(var(--cols), var(--side)); grid-template-rows: none; grid-auto-rows: var(--side); gap: 8px;
-}
-.deck-nav { flex: none; display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; }
-.deck-exit { width: var(--tap); padding: 0; display: grid; place-items: center; color: var(--muted); }
-.dots { display: flex; justify-content: center; gap: 8px; }
-.dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
-.dots span.on { background: var(--accent); }
-body.deckmode[data-tab="macros"]:has(.deck-nav) #tabs { display: none; }
-body.deckmode[data-tab="macros"] #tab-macros { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-
 /* short phones: Settings and Remote fit one screen */
 @media (max-height: 600px) and (orientation: portrait) {
   #tab-more { gap: 6px; }
@@ -698,27 +668,18 @@ body.deckmode[data-tab="macros"] #tab-macros { padding-bottom: max(8px, env(safe
 
 /* ---------- landscape: a rail on the left, then two columns that share top and bottom edges ---------- */
 @media (orientation: landscape) and (max-height: 500px) {
-  :root { --rail: 60px; --side-w: clamp(244px, 36vw, 340px); --land: 10px; }
-  body { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
-  #bar { min-height: var(--tap); padding: 0 var(--land); }
-  #tabs {
-    position: fixed; z-index: 5; left: env(safe-area-inset-left); top: 0; bottom: 0; width: var(--rail); padding: 4px 0;
-    flex-direction: column; justify-content: center; border-top: 0; border-right: 1px solid var(--line); background: var(--bg);
-  }
-  #tabs [data-tab] { flex: 0 1 64px; min-height: var(--tap); padding: 0; gap: 2px; }
-  #tabs [data-tab][aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent); }
-  #tab-line { display: none; }
+  :root { --side-w: clamp(244px, 36vw, 340px); --land: 10px; }
+  #bar { min-height: var(--tap); padding: 2px var(--land) 6px; }
+  .round { height: var(--tap); }
   .tab { padding: 0 var(--land) var(--land); gap: var(--land); }
 
   /* Remote: pad | keys */
   #tab-pad[data-mode="trackpad"] { flex-direction: row; overflow: hidden; }
   #tab-pad .slab { flex: 1; min-width: 0; min-height: 0; }
   #tab-pad .deck, #tab-pad.tuning #tune, #tab-pad .tuning { width: var(--side-w); flex: none; }
-  #tab-pad .deck { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--land); }
-  #tab-pad .keys { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); }
-  #tab-pad .transport, #tab-pad .keys { gap: var(--land); align-items: stretch; min-height: 0; }
-  #tab-pad .transport button, #tab-pad .keys button, #tab-pad .transport .play { height: 100%; width: 100%; max-height: none; }
-  #tab-pad .transport .play { border-radius: var(--r-lg); }
+  #tab-pad .deck { align-self: flex-start; }
+  body[data-tab="pad"] #mini { position: fixed; right: calc(var(--land) + env(safe-area-inset-right)); bottom: max(var(--land), env(safe-area-inset-bottom)); width: var(--side-w); margin: 0; }
+  body:not([data-tab="pad"]) #mini { display: none; }
 
   /* Presenter: pad | timer, Next, the rest */
   #tab-pad[data-mode="present"] .present { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "pad clock" "pad next" "pad row"; gap: var(--land) !important; overflow: hidden; }
@@ -737,14 +698,11 @@ body.deckmode[data-tab="macros"] #tab-macros { padding-bottom: max(8px, env(safe
   #morekeys-open { grid-column: span 2; }
 
   /* PC keyboard: the whole screen; the way back sits in the rail */
-  body[data-tab="type"]:has(#tab-type[data-kb="pc"]) #bar { display: none; }
   #tab-type[data-kb="pc"] { padding-block: 6px; }
   #tab-type[data-kb="pc"] > .pad { display: none; }
   #tab-type[data-kb="pc"] > #pckb { flex: 1; gap: 4px; }
   #tab-type[data-kb="pc"] .krow { max-height: none; }
-  #tab-type[data-kb="pc"] .typehead { position: fixed; z-index: 6; left: env(safe-area-inset-left); bottom: 4px; width: var(--rail); }
-  #tab-type[data-kb="pc"] #kb-swap { width: 100%; margin: 0; padding: 0 2px; font-size: var(--fs-xs); line-height: 1.2; white-space: normal; height: 36px; }
-  body:has(#tab-type[data-kb="pc"]:not([hidden])) #tabs { justify-content: flex-start; padding-bottom: 44px; }
+  #tab-type[data-kb="pc"] .typehead { justify-content: flex-end; }
 
   /* Media: what is showing | switch, transport, volume */
   #tab-media:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); gap: var(--land); }
@@ -752,7 +710,7 @@ body.deckmode[data-tab="macros"] #tab-macros { padding-bottom: max(8px, env(safe
   #tab-media > .seg, #tab-media > .spctl, #tab-media > .spvol { grid-column: 2; min-height: 0; margin: 0; }
   #tab-media .spctl { align-items: stretch; }
   #tab-media .spctl button, #tab-media .spvol button { height: 100%; min-height: var(--tap); }
-  #tab-media .spctl .primary { width: 76px; height: 100%; border-radius: var(--r-lg); }
+  #tab-media .spctl .primary { width: 76px; height: 100%; border-radius: var(--r-md); }
   #tab-media .np-art { flex: 1; width: 100%; height: auto; min-height: 0; aspect-ratio: auto; }
   #tab-media .np-bar { margin: 8px 0 4px; }
   #tab-media > .seg button { padding-inline: 0; font-size: var(--fs-xs); }
@@ -777,11 +735,11 @@ body.deckmode[data-tab="macros"] #tab-macros { padding-bottom: max(8px, env(safe
 
   /* Macros: keys | pages */
   #tab-macros:not([hidden]) { flex-direction: row; overflow: hidden; }
-  body:not(.deckmode) #tab-macros #macros { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 104px; grid-template-rows: minmax(0, 1fr); gap: var(--land); }
-  body:not(.deckmode) #tab-macros .macro-grid { grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(72px, 1fr); gap: var(--land); }
-  body:not(.deckmode) #tab-macros .chips { grid-column: 2; grid-row: 1; flex-direction: column; min-height: 0; overflow-y: auto; margin: 0; }
-  body:not(.deckmode) #tab-macros .chip { flex: 1 0 var(--tap); width: 100%; }
-  #tab-macros #macro-seg { flex: none; flex-direction: column; align-self: stretch; width: 72px; }
+  #tab-macros #macros { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 104px; grid-template-rows: minmax(0, 1fr); gap: var(--land); }
+  #tab-macros .macro-grid { grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(72px, 1fr); gap: var(--land); }
+  #tab-macros #obs { grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; }
+  #tab-macros .chips { grid-column: 2; grid-row: 1; flex-direction: column; min-height: 0; overflow-y: auto; margin: 0; }
+  #tab-macros .chip { flex: 1 0 var(--tap); width: 100%; }
 
   /* Settings: this PC and lists | pointer, both full height */
   #tab-more:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); gap: var(--land); }
@@ -794,16 +752,6 @@ body.deckmode[data-tab="macros"] #tab-macros { padding-bottom: max(8px, env(safe
   #tab-more .slider { padding-top: 0; }
   #tab-more .slider span, #tab-more .slider output { line-height: 1.1; }
   #tab-more .toggle { min-height: var(--tap); }
-
-  /* Deck: keys, then the way out down the right edge */
-  body.deckmode[data-tab="macros"] { padding-left: env(safe-area-inset-left); }
-  body.deckmode[data-tab="macros"]:has(.deck-nav) #tabs { display: none; }
-  body.deckmode[data-tab="macros"]:not(:has(.deck-nav)) { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
-  body.deckmode #tab-macros #macros { flex-direction: row; }
-  .deck-nav { order: 2; grid-template-columns: var(--tap); grid-template-rows: var(--tap) 1fr; justify-items: center; }
-  .dots { flex-direction: column; align-self: center; }
-  body.deckmode #tab-macros .chips { order: 2; flex-direction: column; flex: none; width: 92px; overflow-y: auto; padding: 4px; }
-  body.deckmode #tab-macros .chip { flex: 0 0 var(--tap); }
 
   /* sheets use the whole screen */
   .sheet, .sheet.tall { height: 100%; max-height: 100%; border-radius: 0; padding-block: 6px max(6px, env(safe-area-inset-bottom)); gap: 8px; overflow-y: auto; }
@@ -821,3 +769,22 @@ body.deckmode[data-tab="macros"] #tab-macros { padding-bottom: max(8px, env(safe
   #morekeys .keygrid { gap: 2px; }
 }
 @media (orientation: landscape) and (max-height: 500px) { #tab-macros .macro-grid .macro { aspect-ratio: auto; min-height: 0; } }
+
+/* the narrowest phones: the screen switch keeps 44 px a part */
+@media (max-width: 340px) { #bar { padding-inline: 8px; gap: 4px; } #tabs { gap: 0; padding-inline: 2px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --side-w: clamp(256px, 36vw, 340px); }
+  body[data-tab="pad"] #mini { padding: 6px; }
+  .mini-keys { gap: 4px; }
+  body[data-tab="pad"] #install { margin-right: calc(var(--side-w) + 2 * var(--land)); }
+  body[data-tab="pad"] #install p { font-size: var(--fs-xs); }
+  body[data-tab="type"]:has(#tab-type[data-kb="pc"]) #bar { display: none; }
+  #tab-type[data-kb="pc"] .typehead { justify-content: space-between; }
+}
+#typego span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body #install { display: none; } /* a short screen has no row to spare; portrait and Help still offer it */
+  #tab-pad .deck { grid-template-columns: 48px minmax(0, 1fr) 56px; }
+  #typego { padding: 0 8px; gap: 6px; font-size: var(--fs-xs); }
+}
+@media (max-width: 340px) { .icon-grid { grid-template-columns: repeat(5, 1fr); } }

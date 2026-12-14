@@ -17,6 +17,7 @@ class Device:
     name: str
     added: str
     seen: str = ""  # last time this phone connected or disconnected
+    tls: bool = False  # paired over HTTPS, so its token never crossed the network in the clear
 
 
 def _now() -> datetime:
@@ -32,7 +33,7 @@ def _when(v) -> datetime | None:
 
 
 def _device(r: dict) -> Device:
-    return Device(r["id"], r["name"], r["added"], r.get("seen", ""))
+    return Device(r["id"], r["name"], r["added"], r.get("seen", ""), r.get("tls") is True)
 
 
 def _hash(token: str) -> str:
@@ -66,7 +67,7 @@ class DeviceStore:
         os.replace(tmp, self.path)
         self._stamp = None  # two writes can share a timestamp
 
-    def add(self, name: str) -> str:
+    def add(self, name: str, tls: bool = False) -> str:
         token = secrets.token_urlsafe(32)
         rows = self._load()
         now = _now().isoformat()
@@ -75,6 +76,7 @@ class DeviceStore:
             "name": name,
             "added": now,
             "seen": now,
+            "tls": tls,
             "hash": _hash(token),
         })
         self._save(rows)

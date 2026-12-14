@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 (14 December 2026)
+
+- PC window redesigned: sections sit in a top bar, and Macros is now Run keys, with wide keys, the editor underneath and a live preview of your phone.
+- One Run screen replaces Macros and Deck mode: wide keys within thumb reach that say what the PC is doing (Open, Muted, Recording, Asks first), OBS as a page, swipe between pages. App icons and your own key pictures are gone; "Keep screen on in Run" replaces the Deck switch.
+- The PC window has no separate title bar: minimize, maximize and close sit in the app, and it still drags, snaps and resizes like any window.
+- HTTPS: set a phone up at `/setup`, then require encryption in the window. Off by default.
+- Long pasted text is no longer dropped, and a stalled connection no longer replays old pointer movement.
+- Windows, opt-in: the phone's trackpad and keyboard also work on permission (UAC) prompts and the lock screen.
+  Off by default. Read SECURITY.md first.
+- New layout: Touch, Play and Run on a switch at the top, Settings beside it, typing from a field on Touch, and a player bar in thumb reach.
+- Frosted glass look, with a Tinted choice under Colour.
+- Wake on LAN: the PC tells paired phones its MAC and broadcast address; "Wake the PC" shows them when it cannot be reached.
+
 ## 0.5.0 (11 December 2026)
 
 - Deck mode (Settings, off by default): the Macros tab becomes a full screen of keys with each program's own icon,

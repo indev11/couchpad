@@ -78,7 +78,7 @@ export function openDialog(host, { title, hint, input, actions }) {
 }
 
 // Full button editor. Edits `draft` in place of the parent's state: callbacks receive the draft.
-export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCancel, onMove, onDelete, canMoveEarlier, canMoveLater, needApps, pages = [], scenes = [], pickPicture }) {
+export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCancel, onMove, onDelete, canMoveEarlier, canMoveLater, needApps, pages = [], scenes = [] }) {
   const opener = document.activeElement;
   let draft = { ...button, steps: button.steps ? button.steps.map((s) => ({ ...s, ...(s.mods ? { mods: [...s.mods] } : {}) })) : [] };
   let curApps = apps, loaded = appsLoaded, saving = false;
@@ -191,19 +191,6 @@ export function openEditor(host, { button, isNew, apps, appsLoaded, onSave, onCa
       swatches.append(b);
     }
     const kids = [field("Name", label), field("Icon", icons), field("Colour", swatches)];
-    if (pickPicture) { // deck only
-      const file = el("input");
-      file.type = "file";
-      file.accept = "image/png,image/jpeg";
-      file.setAttribute("aria-label", "Choose a picture");
-      file.addEventListener("change", () => file.files[0] && pickPicture(file.files[0], (img, art) => { draft.img = img; draft.art = art; render(); }));
-      const row = el("div", "picture-row");
-      if (draft.art) { const shown = el("img", "picture"); shown.src = draft.art; shown.alt = ""; row.append(shown); }
-      row.append(file);
-      if (draft.img) row.append(btn("Remove", "", () => { delete draft.img; delete draft.art; render(); }));
-      kids.push(field("Picture", row));
-    }
-
     if (locked) {
       kids.push(field("Steps", el("p", "sheet-hint", "Command (edit in macros.json on the PC)")));
     } else {

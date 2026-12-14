@@ -12,24 +12,31 @@
 <script type="module" src="/desktop/app.js"></script>
 </head>
 <body>
-<nav class="side" aria-label="Sections">
+<div class="winbar" id="winbar" hidden>
+  <button type="button" data-win="minimize" aria-label="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10"/></svg></button>
+  <button type="button" data-win="maximize" id="win-max" aria-label="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><path class="one" d="M.5.5h9v9h-9z"/><path class="two" d="M.5 2.500h7v7h-7zM2.500 2.500V.5h7v7H7.500"/></svg></button>
+  <button type="button" data-win="close" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+</div>
+<header class="top">
   <div class="brand"><svg class="mark" viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect class="tile" width="512" height="512" rx="112"/><rect class="surface" x="96" y="140" width="320" height="232" rx="48"/><circle class="touch" cx="318" cy="238" r="34"/></svg><span>Couchpad</span></div>
+  <nav class="tabs" aria-label="Sections">
   <a href="#connect" data-nav="connect">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-4M14 18v2"/></svg>Connect</a>
   <a href="#phones" data-nav="phones">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Phones<span class="count" id="nav-count"></span></a>
   <a href="#macros" data-nav="macros">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>Macros</a>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>Run keys</a>
   <a href="#settings" data-nav="settings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Settings</a>
-  <div class="side-foot">
+  </nav>
+  <div class="top-end">
     <div class="side-update" id="side-update" role="status" hidden>
       <b id="side-update-title"></b>
       <button type="button" class="primary" id="side-update-go">Update and restart</button>
     </div>
     <a href="#settings" id="side-version"></a>
   </div>
-</nav>
+</header>
 
 <main id="main">
   <section id="connect" aria-labelledby="h-connect" hidden>
@@ -96,27 +103,32 @@
   </section>
 
   <section id="macros" aria-labelledby="h-macros" hidden>
-    <header class="head">
-      <h1 id="h-macros">Macros</h1>
-      <div class="head-actions"><button type="button" id="m-reload">Reload</button><button type="button" id="m-open">Open macros.json</button></div>
-    </header>
+    <h1 class="vh" id="h-macros">Run keys</h1>
     <p class="macros-banner" id="m-banner" role="status" hidden></p>
+    <div class="macro-layout">
+    <div class="macro-main">
     <div class="pagebar">
       <div class="chips" id="m-pages" role="group" aria-label="Pages"></div>
       <button type="button" id="m-add-page">Add page</button>
       <button type="button" id="m-rename-page">Rename</button>
       <button type="button" id="m-del-page" class="danger">Delete page</button>
+      <div class="head-actions"><button type="button" id="m-reload">Reload</button><button type="button" id="m-open">Open macros.json</button></div>
     </div>
     <form class="inline-form" id="m-page-form" hidden>
       <input type="text" id="m-page-name" maxlength="24" aria-label="Page name" required>
       <button type="submit" class="primary">Save name</button><button type="button" id="m-page-cancel">Cancel</button>
     </form>
     <div class="confirm" id="m-page-confirm" hidden></div>
-    <div class="macro-layout">
       <div class="macro-grid" id="m-grid"></div>
       <div class="panel card editor" id="m-editor" aria-label="Button editor">
         <p class="muted">Pick a button to edit it, or add one with +.</p>
       </div>
+    </div>
+    <aside class="panel card phone" aria-label="Preview on your phone">
+      <h2>On your phone</h2>
+      <div class="phone-keys" id="m-preview"></div>
+      <div class="phone-pages" id="m-preview-pages"></div>
+    </aside>
     </div>
   </section>
 
@@ -153,6 +165,9 @@
     <div class="panel card settings">
       <label class="row"><span><b>Pair only while this window is open</b><small class="muted">New phones are refused when you are not looking.</small></span>
         <input type="checkbox" class="switch" id="s-pairwin"></label>
+      <label class="row"><span><b>Require encryption (HTTPS)</b><small class="muted">Set up your phone first, or it is shut out. The installed iPhone app and Siri cannot use it yet.</small></span>
+        <input type="checkbox" class="switch" id="s-secure"></label>
+      <div class="row" id="secure-how" hidden><span><b>Set up a phone</b><small class="muted">Open <code id="secure-setup"></code> on it. The certificate&rsquo;s SHA-256 must be<br><code id="secure-print"></code></small></span></div>
       <label class="row"><span><b>Forget unused phones</b><small class="muted">A phone that has not connected for this long must pair again.</small></span>
         <select id="s-expire"><option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After a year</option><option value="0">Never</option></select></label>
       <div class="row"><span><b>Answer devices outside the home network</b><small class="muted" id="s-public-why"></small></span>

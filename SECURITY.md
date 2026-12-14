@@ -4,19 +4,28 @@
 
 Couchpad gives a phone control of your mouse and keyboard. Anyone who controls the keyboard controls the computer.
 
-**The connection is not encrypted.** The phone and the PC talk over plain HTTP and WebSocket on your local
-network. Somebody who can watch or tamper with that network (a shared, public, hotel, school or office Wi-Fi, a
-compromised router, another device doing ARP spoofing) can read what you type through Couchpad, including
-passwords, can capture the pairing PIN or a paired phone's token, and can then control your computer.
+**Encryption is optional and off until you set it up.** Out of the box the phone and PC talk over plain HTTP on your
+local network. Somebody who can watch or tamper with that network (a shared, public, hotel, school or office Wi-Fi,
+a compromised router, another device doing ARP spoofing) can read what you type through Couchpad, including
+passwords, can capture the pairing PIN or a paired phone's token, and can then control your computer. The same
+applies to window titles, clipboard text and OBS scene names.
 
-The same applies to what the extra screens carry: titles of your open windows, names of programs playing sound,
-text you send to the PC's clipboard, and OBS scene names.
+**Turn on HTTPS.** Open `http://<your PC>:8765/setup` on the phone, install the certificate, check its SHA-256
+against the one in the Couchpad window, pair again over HTTPS, then tick "Require encryption" in the window.
+From then on the network port answers nothing but the setup page, and phones paired before are refused.
 
-So:
+- The certificate authority is made on your PC and can only vouch for `.local` names and private addresses, so
+  trusting it does not let this PC pose as any website.
+- Its private key is in your Couchpad data folder. Software running as you could read it and pose as a device on
+  your home network. Remove the profile from the phone when you stop using Couchpad.
+- The first download is over plain HTTP. Comparing the fingerprint is what makes it safe.
+- The installed iPhone and Android apps and Siri shortcuts do not use HTTPS yet.
 
-- Use it only on a network you trust, such as your home Wi-Fi with a strong password.
+So, without it:
+
+- Use Couchpad only on a network you trust, such as your home Wi-Fi with a strong password.
 - Do not type passwords through it on a network other people use.
-- Do not forward its port on your router and do not enable `allow_public`.
+- Either way, do not forward its ports on your router and do not enable `allow_public`.
 - Across networks, use a private VPN such as Tailscale rather than exposing the port.
 
 ## What protects you
@@ -60,6 +69,22 @@ With "Let the phone app unlock this PC" ticked, the app sends your Windows passw
 
 Programs already running as you on the PC are not defended against: they can read Couchpad's data folder and
 control your input without it.
+
+## UAC prompts and the lock screen (off unless you tick it)
+
+With "Also control permission (UAC) prompts and the lock screen" ticked, a paired phone works like a keyboard and
+mouse plugged into the PC, including on the screens Windows protects from ordinary programs.
+
+- **Whoever holds a paired phone's token controls the whole PC.** They can approve a UAC prompt. The connection is
+  plain HTTP, so anyone able to watch your network can capture that token. Use it only on a home network where you
+  trust every device, and revoke phones you no longer use.
+- What you type on the lock screen or a UAC prompt with the trackpad and keyboard screens crosses the network
+  unencrypted. For your Windows password use "Unlock PC", which encrypts it.
+- A small helper runs as SYSTEM to do the typing. It never listens on the network: it reads a local pipe that only
+  SYSTEM and administrators can open. Couchpad sends it input only while Windows shows a protected screen.
+- Macros are never sent there.
+- You cannot see the PC's screen from the phone. Look at the prompt before you approve it.
+- Ctrl+Alt+Del cannot be sent.
 
 ## Siri and Shortcuts (iPhone app)
 

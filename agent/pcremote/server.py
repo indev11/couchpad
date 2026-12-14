@@ -1,13 +1,14 @@
 import asyncio
 import json
 import logging
+from html import escape
 from pathlib import Path
 
 from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import admin, deck, desktop, netinfo, power, protocol, unlock
+from . import admin, deck, desktop, netinfo, power, protocol, tls, unlock
 from .auth import PairResult
 from .curve import MotionCurve
 from .macros import MacroError, is_protected, public_view
@@ -20,9 +21,15 @@ MAX_MSG = 64 * 1024
 MAX_SOCKETS = 16
 # The installed iOS and Android apps. They still need the PIN or a paired token.
 APP_ORIGINS = frozenset({"capacitor://localhost", "http://localhost"})
-MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps", "deck_state", "icon_put"})
+MACRO_KINDS = frozenset({"macros", "macro_save", "macro_run", "apps", "deck_state"})
 EXTRA_KINDS = frozenset({"open_url", "clip", "windows", "window", "mixer", "mix_set", "obs", "obs_do"})
 MAX_CLIP = 10000
+# What a phone may still reach without HTTPS when it is required: how to set HTTPS up.
+PLAIN_PATHS = frozenset({"/setup", "/couchpad-ca.cer"})
+
+
+def is_loopback(ip: str) -> bool:
+    return ip.removeprefix("::ffff:") in ("127.0.0.1", "::1")
 # Phone PWA: same CSP as /desktop except inline style attributes (index.html's sprite <svg style=...>);
 # ws:/wss: listed because older iOS Safari does not match 'self' for WebSockets.
 WEB_HEADERS = {
@@ -47,15 +54,16 @@ def _clamp(v, lo, hi):
     return max(lo, min(hi, float(v)))
 
 
-async def _auth(ws, store, pairing, cfg, may_pair=lambda: True, on_paired=None, features=lambda: []):
+async def _auth(ws, store, pairing, cfg, may_pair=lambda: True, on_paired=None, features=lambda: [], secure=False):
     """Return the token of the authenticated device, or None after sending an error."""
     async def fail(reason):
         await ws.send_json({"t": "err", "reason": reason})
 
-    def ok(token):  # name: a second way to find this PC if its IP address changes
+    async def ok(token):  # name: a second way to find this PC if its IP address changes
         host = netinfo.hostname().split(".")[0]
-        return ws.send_json({"t": "ok", "token": token, "gain": cfg.gain, "accel": cfg.accel, "name": f"{host}.local",
-                             "features": features()})
+        wake = await asyncio.to_thread(netinfo.wake_info)  # may ask Windows, which is slow
+        await ws.send_json({"t": "ok", "token": token, "gain": cfg.gain, "accel": cfg.accel, "name": f"{host}.local",
+                             "features": features(), **({"wake": wake} if wake else {})})
 
     try:
         msg = await asyncio.wait_for(ws.receive(), AUTH_TIMEOUT)
@@ -74,7 +82,8 @@ async def _auth(ws, store, pairing, cfg, may_pair=lambda: True, on_paired=None, 
     if kind == "hello":
         tok = m.get("token")
         store.prune(cfg.expire_days)
-        if store.verify(tok):
+        device = store.verify(tok)
+        if device and (device.tls or not cfg.require_secure):  # an old token may have been seen on the network
             store.touch(tok)
             await ok(tok)
             return tok
@@ -86,7 +95,7 @@ async def _auth(ws, store, pairing, cfg, may_pair=lambda: True, on_paired=None, 
         res = pairing.try_pin(m.get("pin"))
         if res is PairResult.OK:
             name = _clean_name(m.get("name"))
-            tok = store.add(name)
+            tok = store.add(name, tls=secure)
             if on_paired is not None:
                 try:
                     on_paired(name)
@@ -126,14 +135,14 @@ def _dispatch(backend, cmd, curve):
 def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=None, launcher=None, nowplaying=None,
              desktop_opts: dict | None = None, keep_awake=power.keep_awake,
              is_locked=power.is_locked, admin_in_front=power.admin_in_front, window_gate: bool = False, on_paired=None,
-             desk=None, mixer=None, obs=None, refuse_local: bool = False, unlocker=None) -> web.Application:
+             desk=None, mixer=None, obs=None, refuse_local: bool = False, unlocker=None, certs: Path | None = None,
+             local=is_loopback) -> web.Application:
     # refuse_local: admin mode. A program on this PC must not connect as a phone and borrow our rights.
     # desk, mixer, obs: optional extras; a phone only shows controls for what is listed in "features".
     # window_gate: the PIN is only shown in the Couchpad window (not a console), so pairing can require it open.
     tasks: set = set()  # strong refs to running macro tasks
     connected: dict = {}  # device id -> open authenticated sockets (live count in the desktop window)
     launcher = launcher or getattr(runner, "launcher", None)
-    images = deck.Images(macros.path.parent / "deck-images") if macros is not None else None
     sockets: set = set()
     challenges: dict = {}  # socket -> the one-time bytes its next unlock must contain
 
@@ -149,6 +158,9 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             keep_awake(cfg.keep_awake and any(connected.values()))
         except Exception:
             log.debug("keep awake failed", exc_info=True)
+
+    def blocked_plain(request) -> bool:
+        return cfg.require_secure and not request.secure and not local(request.remote or "")
 
     async def ws_handler(request):
         if refuse_local and admin.is_this_computer(request.remote or ""):
@@ -167,7 +179,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         token = dev_id = None
         try:
             may_pair = lambda: not (window_gate and cfg.pair_window_only) or app[desktop.WINDOW_KEY]()
-            token = await _auth(ws, store, pairing, cfg, may_pair, on_paired, features)
+            token = await _auth(ws, store, pairing, cfg, may_pair, on_paired, features, request.secure)
             if token is None:
                 return ws
             dev_id = getattr(store.verify(token), "id", None)
@@ -179,6 +191,8 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
                     continue
                 if not store.verify(token):
                     await ws.send_json({"t": "err", "reason": "revoked"})
+                    break
+                if blocked_plain(request):  # HTTPS was made compulsory while this phone was connected
                     break
                 try:
                     await _handle(ws, msg.data, curve)
@@ -244,7 +258,13 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
 
     async def _pong(ws):
         blocked = "locked" if is_locked() else "admin" if admin_in_front() else None  # input would be dropped
-        await ws.send_json({"t": "pong", **({blocked: True} if blocked else {})})
+        secure = getattr(backend, "secure", False)
+        if secure:
+            backend.watch(power.input_desktop(), blocked == "locked")
+        reach = blocked == "locked" and secure  # input gets through all the same
+        if reach:
+            backend.ready()  # have the helper up before the first tap
+        await ws.send_json({"t": "pong", **({blocked: True} if blocked else {}), **({"input": True} if reach else {})})
 
     async def _unlock(ws, challenge, data):
         try:
@@ -338,9 +358,6 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             await ws.send_json(await _grid(macros.load()))
         elif kind == "deck_state":
             await ws.send_json({"t": "deck_state", **await _deck_state()})
-        elif kind == "icon_put":
-            name = await blocking(images.put, m.get("data"))
-            await ws.send_json({"t": "icon", "img": name, "art": images.get(name)})
         elif kind == "apps":
             apps = await asyncio.get_running_loop().run_in_executor(None, launcher.list_apps)
             await ws.send_json({"t": "apps", "list": [{"id": a["id"], "name": a["name"]} for a in apps]})
@@ -350,8 +367,7 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
             await _run(ws, m)
 
     async def _grid(loaded):
-        view = {"t": "macros", **public_view(loaded)}
-        return await blocking(deck.add_art, view, loaded.pages, launcher, images)
+        return {"t": "macros", **public_view(loaded)}
 
     async def _deck_state():
         """Only what Windows and OBS really report; a key with no entry shows no state."""
@@ -434,7 +450,26 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
         if not cfg.allow_public and not netinfo.is_private_peer(request.remote or ""):
             log.warning("refused non-LAN peer %s (set allow_public in config.json to allow)", request.remote)
             raise web.HTTPForbidden(text="Couchpad only answers devices on your home network.")
+        if blocked_plain(request) and request.path not in PLAIN_PATHS:
+            if request.path == "/":
+                raise web.HTTPFound("/setup")
+            raise web.HTTPForbidden(text="Couchpad needs HTTPS. Open /setup on this address.")
         return await handler(request)
+
+    async def setup_page(request):
+        host = request.headers.get("Host", "")
+        if certs is None or not netinfo.host_ok(host):
+            raise web.HTTPNotFound()
+        name = host.rsplit(":", 1)[0] if not host.endswith("]") else host
+        html = (web_dir / "setup.html").read_text(encoding="utf-8")
+        return web.Response(content_type="text/html", text=html.replace("__URL__", escape(f"https://{name}:{cfg.tls_port}/"))
+                            .replace("__FINGERPRINT__", tls.fingerprint(certs)))
+
+    async def ca_file(request):
+        if certs is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=tls.ca_der(certs), content_type="application/x-x509-ca-cert",
+                            headers={"Content-Disposition": 'attachment; filename="couchpad-ca.cer"'})
 
     async def web_headers(request, response):
         if request.path != "/ws":
@@ -446,8 +481,10 @@ def make_app(cfg, backend, store, pairing, web_dir: Path, macros=None, runner=No
     app.on_shutdown.append(_cancel_tasks)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/", index)
+    app.router.add_get("/setup", setup_page)
+    app.router.add_get("/couchpad-ca.cer", ca_file)
     desktop.add_routes(app, cfg, store, pairing, macros=macros, launcher=launcher, backend=backend,
-                       connected=connected, on_settings=awake,
+                       connected=connected, on_settings=awake, certs=certs,
                        unlock_key=unlock.fingerprint(unlocker.public) if unlocker else None, **(desktop_opts or {}))
     app.router.add_static("/", web_dir, follow_symlinks=False)
     return app

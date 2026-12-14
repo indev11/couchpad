@@ -1,10 +1,10 @@
 ; Inno Setup 6 script. Build from the repo root after PyInstaller:
-;   iscc /DAppVersion=0.5.0 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
+;   iscc /DAppVersion=0.6.0 packaging\windows\couchpad.iss      (output: dist\Couchpad-Setup.exe)
 ; Per-user install. One permission prompt: for administrator windows (on by default), or for the firewall rule if
 ; that box is unticked.
 ; Test status: see packaging/README.md.
 #ifndef AppVersion
-  #define AppVersion "0.5.0"
+  #define AppVersion "0.6.0"
 #endif
 
 [Setup]
@@ -35,6 +35,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Tasks]
 Name: "adminmode"; Description: "Control Task Manager and other administrator windows (untick on shared or public Wi-Fi)"
 Name: "adminmode\unlock"; Description: "Let the phone app unlock this PC with my Windows password"; Flags: unchecked dontinheritcheck
+Name: "adminmode\secure"; Description: "Also control permission (UAC) prompts and the lock screen (gives a paired phone full control; trusted home Wi-Fi only)"; Flags: unchecked dontinheritcheck
 Name: "autostart"; Description: "Start Couchpad when I sign in"; Flags: unchecked
 
 [Files]
@@ -48,8 +49,8 @@ Name: "{userstartup}\PC Remote"; Filename: "{app}\Couchpad.exe"; Parameters: "--
 ; shellexec + runas = a UAC prompt for this one command, even in a per-user install
 Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=all dir=in program=""{app}\Couchpad.exe"" & netsh advfirewall firewall add rule name=""Couchpad"" dir=in action=allow program=""{app}\Couchpad.exe"" profile=private enable=yes"; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Check: WantFirewall; StatusMsg: "Adding firewall rule..."
 ; admin mode: the second run installs the copy, then that copy registers its scheduled task
-Filename: "{srcexe}"; Parameters: "/ALLUSERS /ADMINCOPY=1 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /UNLOCK={code:UnlockParam} /TASKS= /DIR=""{commonpf}\Couchpad Admin"""; Verb: "runas"; Flags: shellexec waituntilterminated; Tasks: adminmode; Check: WantAdminCopy; StatusMsg: "Setting up control of administrator windows..."
-Filename: "{app}\Couchpad.exe"; Parameters: "admin on{code:UnlockFlag}"; Flags: waituntilterminated runhidden; Check: AdminCopy
+Filename: "{srcexe}"; Parameters: "/ALLUSERS /ADMINCOPY=1 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /UNLOCK={code:UnlockParam} /SECURE={code:SecureParam} /TASKS= /DIR=""{commonpf}\Couchpad Admin"""; Verb: "runas"; Flags: shellexec waituntilterminated; Tasks: adminmode; Check: WantAdminCopy; StatusMsg: "Setting up control of administrator windows..."
+Filename: "{app}\Couchpad.exe"; Parameters: "admin on{code:UnlockFlag}{code:SecureFlag}"; Flags: waituntilterminated runhidden; Check: AdminCopy
 Filename: "{app}\Couchpad.exe"; Description: "Start Couchpad now"; Flags: nowait postinstall skipifsilent
 ; the in-app update installs silently and passes /relaunch=window (asked in the window) or /relaunch=1 (by itself)
 Filename: "{app}\Couchpad.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch and not ElevatedUpdate
@@ -80,6 +81,23 @@ begin
     Result := '1'
   else
     Result := '0';
+end;
+
+// The same rule for the secure desktop.
+function SecureParam(Param: String): String;
+begin
+  if (WizardSilent and FileExists(AdminDir + '\.secure')) or (not WizardSilent and WizardIsTaskSelected('adminmode\secure')) then
+    Result := '1'
+  else
+    Result := '0';
+end;
+
+function SecureFlag(Param: String): String;
+begin
+  if ExpandConstant('{param:SECURE|0}') = '1' then
+    Result := ' --secure'
+  else
+    Result := '';
 end;
 
 // In the admin copy's own run.

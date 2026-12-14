@@ -255,6 +255,18 @@ def test_window_falls_back_to_the_browser_when_it_cannot_run(monkeypatch):
     assert seen == [(9100, "/desktop#connect", False)]
 
 
+def test_title_bar_buttons_post_window_commands():
+    from pcremote import window
+    sent = []
+    bridge = window.Bridge(None, lambda: 7, post=lambda hwnd, msg, wp, lp: sent.append((hwnd.value, msg, wp)),
+                           zoomed=lambda hwnd: 1)
+    for name in ("minimize", "maximize", "restore", "close", "anything else"):
+        bridge.command(name)
+    assert sent == [(7, 0x0112, 0xF020), (7, 0x0112, 0xF030), (7, 0x0112, 0xF120), (7, 0x0112, 0xF060)]
+    assert bridge.maximized() is True
+    assert bridge.framed() is False
+
+
 def test_title_bar_takes_the_theme_colours():
     from pcremote import window
     assert window.colorref("#1a1918") == 0x18191A

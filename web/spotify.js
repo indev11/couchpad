@@ -3,13 +3,14 @@ import { fmtTime, progressAt } from "./couch.js";
 const POLL_MS = 2000, TICK_MS = 500;
 
 // Spotify segment: polls {t:"nowplaying"} every 2 s while visible and connected, advances the bar locally in between.
-export function initSpotify({ send, root }) {
+export function initSpotify({ send, root, mini }) {
   const $ = (s) => root.querySelector(s);
   const [title, artist, fill, posEl, durEl, state, msg] = ["#np-title", "#np-artist", "#np-fill", "#np-pos", "#np-dur", "#np-state", "#sp-msg"].map($);
   let np = null, at = 0, poll = 0, tick = 0, active = false, connected = false, msgTimer = 0;
 
   function paint() {
     const has = np && !np.none;
+    if (mini) mini.textContent = has ? [np.title, np.artist].filter(Boolean).join(" · ") : "";
     if (!connected && has) { state.textContent = "Not connected"; return; } // keep the last track on screen
     if (!connected) { title.textContent = "Not connected"; artist.textContent = ""; state.textContent = ""; fill.style.transform = "scaleX(0)"; posEl.textContent = durEl.textContent = fmtTime(null); return; }
     title.textContent = has ? np.title || "Unknown" : "Nothing playing";

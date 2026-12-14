@@ -18,7 +18,7 @@ from pathlib import Path
 import segno
 from aiohttp import web
 
-from . import __version__, autostart as autostart_mod, netinfo, qr, update
+from . import __version__, autostart as autostart_mod, netinfo, qr, tls, update
 from .config import appdata_dir, THEMES
 from .macros import MacroError
 from .protocol import KEY_NAMES
@@ -52,7 +52,7 @@ HEADERS = {
 }
 TYPES = {".js": "text/javascript", ".css": "text/css"}
 SETTING_KEYS = {"autostart", "fullscreen_key", "gain", "accel", "keep_awake", "pair_window_only", "expire_days", "theme", "auto_update", "update_check",
-                "obs", "obs_port", "obs_password"}
+                "obs", "obs_port", "obs_password", "require_secure"}
 
 
 def qr_svg(url: str) -> str:
@@ -134,7 +134,7 @@ def read_key(data_dir: Path | None = None) -> str | None:
 def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launcher=None, backend=None, unlock_key: str | None = None,
                connected=None, addresses=netinfo.lan_addresses, autostart=autostart_mod, open_path=None,
                data_dir: Path | None = None, desktop_dir: Path = DESKTOP_DIR, reach=None, on_settings=None, networks=None,
-               updater=update) -> None:
+               updater=update, certs: Path | None = None) -> None:
     token = secrets.token_urlsafe(32)  # CSRF, embedded in the page
     key = secrets.token_urlsafe(32)  # launch key, written to the data folder for the tray and the CLI
     session = secrets.token_urlsafe(32)  # HttpOnly cookie set by /desktop/login
@@ -207,8 +207,14 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         nets = await run(networks or netinfo.networks) if networks or addresses is netinfo.lan_addresses else []
         labels = {n["ip"]: {"name": n["name"], "kind": n["kind"]} for n in nets}
         live = sum(n > 0 for n in connected.values())
-        return {"pin": pairing.pin, "pairing": pairing.state, "port": cfg.port, "addresses": addrs, "url": f"http://{addrs[0]}:{cfg.port}",
-                "qr": qr_svg(qr.pairing_url(addrs[0], cfg.port, pairing.pin, unlock_key)), "firewall": netinfo.firewall_hint(cfg.port, program),
+        secure, url = None, qr.pairing_url(addrs[0], cfg.port, pairing.pin, unlock_key)
+        if certs is not None:
+            secure = {"on": cfg.require_secure, "url": f"https://{addrs[0]}:{cfg.tls_port}",
+                      "setup": f"http://{addrs[0]}:{cfg.port}/setup", "fingerprint": tls.fingerprint(certs)}
+            if cfg.require_secure:
+                url = qr.pairing_url(addrs[0], cfg.tls_port, pairing.pin, unlock_key, "https")
+        return {"pin": pairing.pin, "pairing": pairing.state, "port": cfg.port, "addresses": addrs, "url": secure["url"] if secure and secure["on"] else f"http://{addrs[0]}:{cfg.port}",
+                "secure": secure, "qr": qr_svg(url), "firewall": netinfo.firewall_hint(cfg.port, program),
                 "connected": live, "reach": None if live else await problem(addrs[0]), "labels": labels,
                 "vpn": next((n["name"] for n in nets if n["kind"] == "vpn"), None)}
 
@@ -279,7 +285,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
     # ---- settings ----
     def settings_view():
         return {"autostart": autostart.is_enabled(), "fullscreen_key": cfg.fullscreen_key, "gain": cfg.gain,
-                "accel": cfg.accel, "allow_public": cfg.allow_public, "keep_awake": cfg.keep_awake, "version": __version__,
+                "accel": cfg.accel, "allow_public": cfg.allow_public, "require_secure": cfg.require_secure, "keep_awake": cfg.keep_awake, "version": __version__,
                 "pair_window_only": cfg.pair_window_only, "expire_days": cfg.expire_days,
                 "data_dir": str(home()), "keys": sorted(KEY_NAMES), "theme": cfg.theme, "auto_update": cfg.auto_update,
                 "update_check": cfg.update_check,
@@ -292,7 +298,7 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
         body = await _body(request)
         fk = body.get("fullscreen_key")
         if (not body or set(body) - SETTING_KEYS
-                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only", "auto_update", "update_check", "obs"))
+                or any(k in body and not isinstance(body[k], bool) for k in ("autostart", "keep_awake", "pair_window_only", "auto_update", "update_check", "obs", "require_secure"))
                 or ("expire_days" in body and not (type(body["expire_days"]) is int and body["expire_days"] in EXPIRE_DAYS))
                 or ("fullscreen_key" in body and not (isinstance(fk, str) and fk in KEY_NAMES))
                 or ("theme" in body and not (isinstance(body["theme"], str) and body["theme"] in THEMES))
@@ -303,6 +309,8 @@ def add_routes(app: web.Application, cfg, store, pairing, *, macros=None, launch
             return _err(422, "invalid", "unknown setting or value out of range")
         changes = {k: float(body[k]) if k in ("gain", "accel") else body[k]
                    for k in SETTING_KEYS - {"autostart"} if k in body}
+        if changes.get("require_secure") and certs is None:
+            return _err(409, "no_https", "HTTPS did not start on this PC, so it cannot be required.")
         if changes:
             path = home() / "config.json"
             try:

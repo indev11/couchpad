@@ -378,9 +378,7 @@ async def test_awake_while_connected_and_lock_reported(aiohttp_client, env):
     assert awake == [True, False]
 
 
-async def test_deck_state_and_key_pictures(aiohttp_client, env, tmp_path):
-    import base64, io
-    from PIL import Image
+async def test_deck_state(aiohttp_client, env, tmp_path):
     from pcremote.macros import MacroStore
     app = make_app(Config(), env["backend"], env["store"], env["pairing"], env["web"], MacroStore(tmp_path / "macros.json"), runner=object())
     ws, _ = await pair(await aiohttp_client(app), env)
@@ -392,8 +390,3 @@ async def test_deck_state_and_key_pictures(aiohttp_client, env, tmp_path):
         return r
 
     assert await ask({"t": "deck_state"}, "deck_state") == {"t": "deck_state"}  # nothing to read, nothing claimed
-    out = io.BytesIO()
-    Image.effect_noise((96, 96), 90).convert("RGBA").save(out, "PNG")
-    put = await ask({"t": "icon_put", "data": base64.b64encode(out.getvalue()).decode()}, "icon")
-    assert put["img"] and put["art"].startswith("data:image/png;base64,")
-    assert (await ask({"t": "icon_put", "data": "nope"}, "icon"))["img"] is None

@@ -46,7 +46,7 @@ $gw = @(Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' | ForEac
 @(Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object {
   $a = Get-NetAdapter -InterfaceIndex $_.InterfaceIndex
   if (-not $a -or $a.Status -eq 'Up') {
-    @{ip=$_.IPAddress; name=$_.InterfaceAlias; desc=[string]$a.InterfaceDescription; hw=[bool]$a.HardwareInterface; gw=($gw -contains $_.InterfaceIndex)}
+    @{ip=$_.IPAddress; name=$_.InterfaceAlias; desc=[string]$a.InterfaceDescription; hw=[bool]$a.HardwareInterface; gw=($gw -contains $_.InterfaceIndex); mac=[string]$a.MacAddress; prefix=[int]$_.PrefixLength}
   } }) | ConvertTo-Json -Compress
 """
 VPN_RE = re.compile(r"vpn|mullvad|wireguard|wintun|tap-windows|openvpn|zerotier|nordlynx|proton|anyconnect|fortinet|zscaler|warp", re.I)
@@ -123,6 +123,19 @@ def networks() -> list[dict]:
 def lan_addresses() -> list[str]:
     """IPv4s a phone might use, best first. Loopback, link-local (169.254) and public are dropped."""
     return [x["ip"] for x in networks()]
+
+
+def wake_info() -> dict | None:
+    """What a phone needs to wake this PC: {mac, broadcast} of the best network, or None where unknown."""
+    best = next(iter(networks()), None)
+    row = next((r for r in _windows_adapters() or [] if best and r["ip"] == best["ip"]), None)
+    if not row or best["kind"] not in ("lan", "bridged"):
+        return None
+    mac = str(row.get("mac", "")).replace("-", ":").upper()
+    if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", mac):
+        return None
+    net = ipaddress.ip_network(f"{row['ip']}/{row.get('prefix') or 24}", strict=False)
+    return {"mac": mac, "broadcast": str(net.broadcast_address)}
 
 
 def hostname() -> str:

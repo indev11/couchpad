@@ -193,20 +193,20 @@ test("ICONS lookup ignores prototype names", async () => {
   assert.equal(iconMarkup("bolt"), ICONS.bolt);
 });
 
-test("deck: keys move to where they are dropped", () => {
+test("keys move to where they are dropped", () => {
   const pages = [{ id: "p", name: "P", buttons: [B("a"), B("b"), B("c")] }];
   assert.deepEqual(M.moveTo(pages, "p", "a", "c")[0].buttons.map((b) => b.id), ["b", "c", "a"]);
   assert.equal(M.moveTo(pages, "p", "a", "zz")[0].buttons, pages[0].buttons);
 });
 
-test("deck: up to 32 keys fit without scrolling, and state only shows what the PC reported", () => {
-  for (let n = 1; n <= 32; n++) {
-    assert.ok(Math.ceil(n / M.deckColumns(n, false)) <= 8);
-    assert.ok(Math.ceil(n / M.deckColumns(n, true)) <= 4);
-  }
+test("key state only shows what the PC reported, and says so in words", () => {
   const mute = B("m", { steps: [{ media: "mute" }] }), scene = B("s", { steps: [{ obs: "scene:Cam" }] });
   assert.equal(M.keyState(mute, {}), "");
   assert.equal(M.keyState(mute, { muted: true }), "live");
+  assert.equal(M.stateText(mute, { muted: true }), "Muted");
   assert.equal(M.keyState(scene, { obs: { scene: "Cam" } }), "on");
-  assert.equal(M.keyState(B("app"), { running: ["app"] }), "on");
+  assert.equal(M.stateText(scene, { obs: { scene: "Cam" } }), "Current");
+  assert.equal(M.stateText(B("app"), { running: ["app"] }), "Open");
+  assert.equal(M.stateText({ id: "r", label: "R", protected: true }, {}), "Asks first");
+  assert.equal(M.stateText(B("f", { steps: [{ page: "p2" }] }), {}), "Folder");
 });

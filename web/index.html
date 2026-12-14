@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="glass.css">
 <title>Couchpad</title>
 </head>
 <body data-tab="pad">
@@ -63,18 +64,26 @@
     <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17.5 20H20v-2.5"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.01"/></symbol>
     <symbol id="i-present" viewBox="0 0 24 24"><path d="M3 4h18M4.5 4v11h15V4M12 15v3M8.5 21l3.5-3 3.5 3"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs>
 </svg>
 
 <header id="bar">
   <button id="conn" aria-label="Connection"><span id="dot" class="dot amber"></span><span id="status">Reconnecting</span></button>
-  <button id="demo-exit" class="ghost" aria-label="Exit demo" hidden>Exit<span class="wide">&nbsp;demo</span></button>
+  <button id="demo-exit" class="ghost" aria-label="Exit demo" hidden>Exit</button>
+  <nav id="tabs" aria-label="Screens">
+    <button data-tab="pad" aria-selected="true"><span>Touch</span></button>
+    <button data-tab="media" aria-selected="false"><span>Play</span></button>
+    <button data-tab="macros" aria-selected="false"><span>Run</span></button>
+  </nav>
   <button id="mode" class="round" aria-label="Pad mode: trackpad. Tap for presentation"><svg><use href="#i-pad"/></svg></button>
+  <button id="gear" class="round" data-tab="more" aria-selected="false" aria-label="Settings"><svg><use href="#i-more"/></svg></button>
 </header>
 
 <button id="admin-out" class="primary" hidden><b>Switch back</b><small>An administrator window on the PC is blocking the phone</small></button>
 <button id="unlock-open" class="primary" hidden><b>Unlock PC</b></button>
+<button id="wake-open" class="primary" data-help="wake" hidden><b>Wake the PC</b></button>
 
 <main>
   <section id="tab-pad" class="tab" data-mode="trackpad">
@@ -95,17 +104,9 @@
       <button id="tune-done" class="primary">Done</button>
     </div>
     <div class="deck">
-      <div class="transport">
-        <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
-        <button data-media="play_pause" class="play" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
-        <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
-      </div>
-      <div class="keys">
-        <button data-key="left" data-mods="alt" aria-label="Back (Alt+Left)"><svg><use href="#i-undo"/></svg></button>
-        <button data-media="vol_down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
-        <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
-        <button data-help="remote">More</button>
-      </div>
+      <button data-key="left" data-mods="alt" aria-label="Back (Alt+Left)"><svg><use href="#i-undo"/></svg></button>
+      <button id="typego" data-tab="type"><svg><use href="#i-keys"/></svg><span>Type on the PC</span></button>
+      <button data-help="remote">More</button>
     </div>
   </section>
 
@@ -209,10 +210,6 @@
         <div id="obs-scenes"></div>
       </div>
     </div>
-    <div class="seg" id="macro-seg" role="tablist" aria-label="Macros or OBS" data-feature="obs" hidden>
-      <button role="tab" data-side="macros" aria-selected="true">Macros</button>
-      <button role="tab" data-side="obs" aria-selected="false">OBS</button>
-    </div>
   </section>
 
   <section id="tab-more" class="tab scroll" hidden>
@@ -233,7 +230,7 @@
         <input id="accel" type="range" min="0" max="0.2" step="0.01">
       </label>
       <label class="toggle"><span>Vibration</span><input id="haptics" type="checkbox" role="switch"></label>
-      <label class="toggle"><span>Deck mode</span><input id="deck-on" type="checkbox" role="switch"></label>
+      <label class="toggle"><span>Keep screen on in Run</span><input id="awake-on" type="checkbox" role="switch"></label>
     </div>
     <div class="group list panel">
       <button class="item" data-help="colour"><svg><use href="#i-more"/></svg><span>Colour</span><svg class="chev"><use href="#i-chev"/></svg></button>
@@ -250,14 +247,16 @@
   <button id="install-x" class="ghost" aria-label="Dismiss"><svg><use href="#i-close"/></svg></button>
 </div>
 
-<nav id="tabs">
-  <button data-tab="pad" aria-selected="true"><svg><use href="#i-pad"/></svg><span>Remote</span></button>
-  <button data-tab="type" aria-selected="false"><svg><use href="#i-keys"/></svg><span>Type</span></button>
-  <button data-tab="media" aria-selected="false"><svg><use href="#i-media"/></svg><span>Media</span></button>
-  <button data-tab="macros" aria-selected="false"><svg><use href="#i-macros"/></svg><span>Macros</span></button>
-  <button data-tab="more" aria-selected="false"><svg><use href="#i-more"/></svg><span>Settings</span></button>
-  <span id="tab-line" aria-hidden="true"></span>
-</nav>
+<div id="mini" role="group" aria-label="Player">
+  <p id="mini-title"></p>
+  <div class="mini-keys">
+    <button data-media="prev" aria-label="Previous"><svg class="fill"><use href="#i-prev"/></svg></button>
+    <button data-media="play_pause" class="play" aria-label="Play or pause"><svg class="fill"><use href="#i-play"/></svg></button>
+    <button data-media="next" aria-label="Next"><svg class="fill"><use href="#i-next"/></svg></button>
+    <button data-media="vol_down" data-repeat aria-label="Volume down"><svg><use href="#i-vdn"/></svg></button>
+    <button data-media="vol_up" data-repeat aria-label="Volume up"><svg><use href="#i-vup"/></svg></button>
+  </div>
+</div>
 
 <div id="toast" role="status" hidden></div>
 
@@ -345,6 +344,7 @@
       <button role="radio" data-theme="lagoon">Lagoon</button>
       <button role="radio" data-theme="linen" aria-label="Linen (day)">Linen</button>
     </div>
+    <label class="toggle"><span>Tinted glass</span><input id="tinted" type="checkbox" role="switch"></label>
       </section>
       <section data-help="help" data-title="Help">
     <div class="helpgrid">
@@ -352,6 +352,7 @@
       <button class="item" data-help="connect"><svg><use href="#i-info"/></svg><span>Can't connect</span></button>
       <button class="item" data-help="pair"><svg><use href="#i-qr"/></svg><span>Pairing</span></button>
       <button class="item web-only" data-help="install"><svg><use href="#i-install"/></svg><span>Install app</span></button>
+      <button class="item" data-help="wake"><svg><use href="#i-pc"/></svg><span>Wake the PC</span></button>
     </div>
         <p class="hint">Couchpad runs on your PC. Nothing leaves your network.</p>
       </section>
@@ -365,6 +366,15 @@
           <button data-key="win">Start menu</button><button data-key="tab" data-mods="win">Task view</button><button data-key="f4" data-mods="alt">Close window</button>
           <button data-key="f5">Start show</button><button data-key="esc">End show</button><button id="win-open" data-feature="windows" hidden>Windows</button>
         </div>
+      </section>
+      <section data-help="wake" data-title="Wake the PC" class="steps-list">
+        <p>A web page cannot wake a PC. Use any free Wake on LAN app on this phone, then add it to Siri or Shortcuts.</p>
+        <p class="hint">MAC address</p><code class="cmd" id="wake-mac">Connect to the PC once to see it</code>
+        <p class="hint">Broadcast address</p><code class="cmd" id="wake-ip">-</code>
+        <ol>
+          <li>Turn on Wake on LAN in the PC's BIOS and network adapter.</li>
+          <li>Keep the PC on a network cable. Wi-Fi rarely wakes.</li>
+        </ol>
       </section>
       <section data-help="connect" data-title="I can't connect" class="steps-list">
         <ol>
