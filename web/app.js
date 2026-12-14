@@ -9,6 +9,9 @@ import { DemoSocket } from "./demo.js";
 import { buzz } from "./haptics.js";
 import { initUnlock } from "./unlock.js";
 import { applyTheme } from "./theme.js";
+import { initSheets } from "./sheets.js";
+
+initSheets();
 
 const $ = (s) => document.querySelector(s);
 const store = {

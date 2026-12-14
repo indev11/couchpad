@@ -41,7 +41,7 @@ function fillApps(s, apps, loaded, current) {
 const restoreFocus = (n) => { if (n && n.isConnected) n.focus(); };
 
 // Small bottom dialog: title, optional input and hint, action buttons. Returns {setError, setSaving, close}.
-export function openDialog(host, { title, hint, input, actions }) {
+export function openDialog(host, { title, hint, input, actions, anchor }) {
   const opener = document.activeElement;
   const sheet = el("div", "sheet");
   sheet.setAttribute("role", "dialog");
@@ -69,6 +69,20 @@ export function openDialog(host, { title, hint, input, actions }) {
   sheet.append(err, row);
   host.replaceChildren(sheet);
   host.hidden = false;
+  if (anchor) { // a menu by the held key, the key itself lifted above the dimmed screen
+    sheet.classList.add("menu");
+    const r = anchor.getBoundingClientRect(), lifted = anchor.cloneNode(true);
+    lifted.classList.add("lifted");
+    lifted.setAttribute("aria-hidden", "true");
+    const css = getComputedStyle(anchor); // the copy leaves the tab, and the tab's layout rules with it
+    for (const p of ["display", "flexDirection", "alignItems", "justifyContent", "gap", "padding", "textAlign", "font", "borderRadius"]) lifted.style[p] = css[p];
+    Object.assign(lifted.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    host.append(lifted);
+    const h = sheet.offsetHeight;
+    sheet.style.left = `${Math.max(8, Math.min(r.left, innerWidth - sheet.offsetWidth - 8))}px`;
+    sheet.style.top = `${r.top - h - 10 > 8 ? r.top - h - 10 : Math.min(r.bottom + 10, innerHeight - h - 8)}px`;
+    host.onclick = (e) => { if (e.target === host) { host.onclick = null; host.hidden = true; host.replaceChildren(); } };
+  } else host.onclick = null;
   (field || buttons.find((b) => !b.disabled) || sheet).focus();
   return {
     setError(t) { err.textContent = t || ""; },

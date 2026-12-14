@@ -4,7 +4,7 @@
 
 # Couchpad
 
-**Your phone as a trackpad, keyboard, media remote and macro pad for your computer, over your own Wi-Fi.**
+**Your phone as a trackpad, keyboard, media remote and shortcut pad for your computer, over your own Wi-Fi.**
 
 No account, no cloud, no telemetry. Free and open source.
 
@@ -17,15 +17,16 @@ No account, no cloud, no telemetry. Free and open source.
 
 [Website](https://indev11.github.io/couchpad/) · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
 
-<img src="site/img/pad.png?v=0.6.0" alt="Trackpad screen" width="200">
-<img src="site/img/media.png?v=0.6.0" alt="Now playing screen" width="200">
-<img src="site/img/macros.png?v=0.6.0" alt="Macro grid screen" width="200">
+<img src="site/img/pad.png?v=20261214" alt="Touch screen: a full-screen trackpad" width="200">
+<img src="site/img/media.png?v=20261214" alt="Play screen: now playing and playback keys" width="200">
+<img src="site/img/macros.png?v=20261214" alt="Run screen: shortcut keys in pages" width="200">
 
 </div>
 
 > [!WARNING]
-> **Plain HTTP, home networks only.** The connection between phone and computer is not encrypted. Do not use
-> Couchpad on public or shared Wi-Fi. Details in [SECURITY.md](SECURITY.md).
+> **Home networks only.** Out of the box the connection between phone and computer is plain HTTP, not encrypted.
+> HTTPS is optional: open `/setup` on the phone. Do not use Couchpad on public or shared Wi-Fi. Details in
+> [SECURITY.md](SECURITY.md).
 
 ## ✨ Features
 
@@ -33,12 +34,15 @@ No account, no cloud, no telemetry. Free and open source.
 |---|---|
 | 🖱️ **Trackpad and keyboard** | Move, click, scroll and type from the couch |
 | 🎵 **Media remote** | Playback and volume, with a now playing screen |
-| 🎛️ **Macro pad** | Your own buttons for shortcuts and commands |
+| 🎛️ **Run screen** | Your own keys for shortcuts and commands, in pages within thumb reach |
 | 📽️ **Presentation remote** | Next, previous, black screen, timer, pointer |
 | 🔊 **Volume mixer** <sub>Windows</sub> | Volume per program |
 | 🪟 **Window switcher** <sub>Windows</sub> | Switch to or close open windows |
 | 📨 **Send to PC** <sub>Windows</sub> | Send a link or text to the computer |
 | 🎥 **OBS** <sub>Windows</sub> | Scene, record and stream buttons |
+| 🔒 **HTTPS** <sub>optional</sub> | Encrypts the browser version once you set it up |
+| 🔑 **Permission prompts and lock screen** <sub>Windows, optional</sub> | Trackpad and keyboard work there too. Read [SECURITY.md](SECURITY.md) first |
+| 🎨 **Themes** | Six colours, liquid glass clear or tinted |
 
 ## 💻 What works where
 
@@ -120,8 +124,9 @@ Building the Windows installer: [packaging/](packaging/README.md).
    Third-party antivirus firewalls need their own exception.
 4. **iPhone:** allow Local Network for Couchpad or Safari; turn off iCloud Private Relay's "Limit IP Address
    Tracking" for this Wi-Fi if the page will not load.
-5. **Computer asleep or locked.** Couchpad keeps it awake while a phone is connected, but cannot wake it. The phone
-   app can unlock it only if you ticked that in the installer.
+5. **Computer asleep or locked.** Couchpad keeps it awake while a phone is connected. If it cannot be reached,
+   "Wake the PC" shows what a Wake on LAN app needs. The phone app can unlock it only if you ticked that in the
+   installer.
 6. **Address changed.** Reserve an IP address for the computer in your router.
 7. **Away from home:** put both devices on a private VPN such as [Tailscale](https://tailscale.com) and use the
    computer's Tailscale address. Never forward the port on your router.
@@ -132,8 +137,9 @@ Building the Windows installer: [packaging/](packaging/README.md).
 
 - Local network only: no relay and no remote access of its own.
 - No screen viewing. It is a remote control, not a remote desktop.
-- It cannot control UAC prompts, and the lock screen only to type your password, if you turn that on. Administrator windows (Task Manager and the like) work with
-  the installer's box ticked (the default); without it the phone says why nothing moves.
+- UAC prompts and the lock screen are closed to it unless you tick that in the installer (Windows). Administrator
+  windows (Task Manager and the like) work with the installer's administrator box ticked (the default); without it
+  the phone says why nothing moves.
 
 ## 📚 More
 

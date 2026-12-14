@@ -8,7 +8,7 @@ The Couchpad window on the PC (tray, Open Couchpad, or `python -m pcremote deskt
 
 - **Connect:** the pairing QR, the PIN with a New PIN button (the old PIN stops working at once), the phone address and any other addresses, and "Can't connect?" firewall steps with a Copy button for the `netsh` command.
 - **Phones:** paired phones, when each was last used, which ones are connected right now, and Revoke (asks first).
-- **Macros:** the full editor for pages and buttons, including Command (`run`) and Script (`script`) steps, which the phone can never create or change. Saves go through the same checks as the phone (a save based on an old version of `macros.json` is refused and the new version is loaded; invalid buttons are refused and nothing is written). If `macros.json` has errors, editing is off and a warning says why; Open macros.json opens the file.
+- **Run keys:** the full editor for pages and buttons, including Command (`run`) and Script (`script`) steps, which the phone can never create or change. Saves go through the same checks as the phone (a save based on an old version of `macros.json` is refused and the new version is loaded; invalid buttons are refused and nothing is written). If `macros.json` has errors, editing is off and a warning says why; Open macros.json opens the file.
 - **Settings:** the window's colour, Start with Windows, the fullscreen key, keep the PC awake while a phone is connected, pair only while the window is open, forget unused phones, default sensitivity and acceleration (written to `config.json`), whether `allow_public` is on (read-only: change it by hand in `config.json`), the data folder and the version.
 
 On Windows it is Couchpad's own window (Windows' built-in WebView2), with the title bar and icon in the chosen colour. Without WebView2, and on macOS and Linux, it opens as an app-like Edge or Chrome window, otherwise in the default browser. `/firstrun` and `/devices` redirect into it.
@@ -45,9 +45,9 @@ The Left, Middle and Right buttons under the trackpad stay pressed while held, s
 
 Couchpad listens on all adapters but answers only peers on your local network: private addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x), link-local, loopback and Tailscale/CGNAT (100.64.0.0/10). Anything else, for example a port-forwarded router, gets a 403. To allow other addresses (not recommended), set `"allow_public": true` in `config.json`; the PIN is then your only protection, so do not do this on a network you do not trust.
 
-## Macros
+## Run keys (macros)
 
-The Macros tab is a grid of buttons that each run a short list of steps on the PC. Stored in `%APPDATA%\pcremote\macros.json` (or `PCREMOTE_HOME\macros.json`). A default set (Switch App, Close Window, Show Desktop, File Explorer, Snip Screen, Task Manager, Lock PC, Sleep) is created on first run.
+The Run screen is a grid of buttons that each run a short list of steps on the PC. Stored in `%APPDATA%\pcremote\macros.json` (or `PCREMOTE_HOME\macros.json`). A default set (Switch App, Close Window, Show Desktop, File Explorer, Snip Screen, Task Manager, Lock PC, Sleep) is created on first run.
 
 ```json
 {
@@ -92,15 +92,15 @@ Step kinds (exactly one per step):
 
 `id` fields are optional when hand-writing: missing ones are assigned and written back on the next load. `icon` defaults to `bolt`, `color` to `accent` (`accent`, `red`, `green`, `blue`, `amber`, `violet`).
 
-**Protected buttons.** Any button with a `run` or `script` step is protected: the phone shows it with a lock mark and asks to confirm before running, the phone never receives its steps, and the phone cannot create or change command steps (it can still rename, recolour, move or delete the button; the stored steps are kept). The reason: a paired phone must not be able to run arbitrary commands on the PC. Write these in the Couchpad window on the PC (Macros) or by editing the file.
+**Protected buttons.** Any button with a `run` or `script` step is protected: the phone shows it with a lock mark and asks to confirm before running, the phone never receives its steps, and the phone cannot create or change command steps (it can still rename, recolour, move or delete the button; the stored steps are kept). The reason: a paired phone must not be able to run arbitrary commands on the PC. Write these in the Couchpad window on the PC (Run keys) or by editing the file.
 
 **Limits.** 8 pages, 60 buttons in total, 12 steps per button, labels and page names up to 24 characters, `text` up to 300 characters, each `wait` up to 2000 ms and 5000 ms per button. One macro runs at a time.
 
-**Editing the file.** Edit `macros.json` while the agent runs; no restart is needed. It is re-read on every request, so reload the Macros tab on the phone. UTF-8 with or without BOM is fine.
+**Editing the file.** Edit `macros.json` while the agent runs; no restart is needed. It is re-read on every request, so reload the Run screen on the phone. UTF-8 with or without BOM is fine.
 
 **Stale saves.** The phone sends the version it last saw with each save. If the file changed on the PC since (for example you edited it), the save is refused with "Macros changed on the PC", the phone reloads the new grid, and you redo your edit.
 
-**Read-only mode.** If the file parses but some buttons are invalid, the Macros tab shows a warning banner, hides the invalid buttons, still runs the valid ones, and disables editing on the phone until the file is fixed (so nothing hidden can be overwritten).
+**Read-only mode.** If the file parses but some buttons are invalid, the Run screen shows a warning banner, hides the invalid buttons, still runs the valid ones, and disables editing on the phone until the file is fixed (so nothing hidden can be overwritten).
 
 **Unreadable file.** If the file is not valid JSON or has the wrong shape, the agent renames it to `macros.json.corrupt-<unix time>` next to it and writes the defaults. To recover, open the `.corrupt-*` file, fix it, and save it as `macros.json`.
 

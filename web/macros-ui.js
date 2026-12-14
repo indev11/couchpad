@@ -212,10 +212,28 @@ export function initMacros({ send, root, panel, onSide }) { // panel: the OBS co
       ],
     });
   }
-  function pageMenu(id) {
+  function keyMenu(b, anchor) {
+    dialog = openDialog(dialogHost, {
+      title: b.label, anchor,
+      actions: [
+        { label: "Edit key", onClick: () => editButton(b, false) },
+        { label: "Move keys", onClick: () => { closeDialog(); editing = true; render(); } },
+        { label: "Delete", kind: "danger", onClick: () => {
+          dialog = openDialog(dialogHost, {
+            title: `Delete ${b.label}?`,
+            actions: [
+              { label: "Cancel", onClick: closeDialog },
+              { label: "Delete", kind: "danger", onClick: () => submit(deleteButton(pages, pageId, b.id), dialogUi) },
+            ],
+          });
+        } },
+      ],
+    });
+  }
+  function pageMenu(id, anchor) {
     const last = pages.length <= 1;
     dialog = openDialog(dialogHost, {
-      title: pageName(id), hint: last ? "The only page cannot be deleted" : "",
+      title: pageName(id), hint: last ? "The only page cannot be deleted" : "", anchor,
       actions: [
         { label: "Rename", onClick: () => askPageName("Rename page", pageName(id), (name) => submit(renamePage(pages, id, name), dialogUi)) },
         { label: "Delete page", kind: "danger", disabled: last, onClick: () => {
@@ -233,7 +251,7 @@ export function initMacros({ send, root, panel, onSide }) { // panel: the OBS co
     });
   }
 
-  // Long-press opens editing; the release that follows must not also run the button.
+  // Long-press opens the key or page menu; the release that follows must not also run the button.
   // A sideways swipe turns the page; while editing, a key can be dragged to a new place.
   let press = null, swallowClick = false, touch = null;
   root.addEventListener("pointerdown", (e) => {
@@ -244,8 +262,8 @@ export function initMacros({ send, root, panel, onSide }) { // panel: the OBS co
     press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
       press = null;
       swallowClick = true;
-      if (t.dataset.id) { const b = findButton(t.dataset.id); if (b) editButton(b, false); }
-      else pageMenu(t.dataset.page);
+      if (t.dataset.id) { const b = findButton(t.dataset.id); if (b) editing ? editButton(b, false) : keyMenu(b, t); }
+      else pageMenu(t.dataset.page, t);
     }, LONG_PRESS_MS) };
   });
   const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };

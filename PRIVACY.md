@@ -14,8 +14,8 @@ run by the project. The authors receive nothing from your use of it.
 
 ## What goes over the network
 
-- Phone and computer talk directly on your local network (or your own VPN). It is **not encrypted**; see
-  [SECURITY.md](SECURITY.md).
+- Phone and computer talk directly on your local network (or your own VPN). It is **not encrypted** unless you set up
+  HTTPS; see [SECURITY.md](SECURITY.md).
 - Buttons that open a link or Spotify make the **computer** open that site or app, under its own privacy policy.
 - **Updates (Windows).** Once a day the computer asks GitHub for the number of the latest release, so it can tell you
   about a new version. Turn this off with Settings, "Tell me about new versions". A release is downloaded only when you

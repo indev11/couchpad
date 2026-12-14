@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Liquid glass on the phone, the iPhone app and the PC window, clear by default with Tinted under Colour.
+- Pull a sheet down to close it, hold a key for a menu, and Settings has a large title.
+
 ## 0.6.0 (14 December 2026)
 
 - PC window redesigned: sections sit in a top bar, and Macros is now Run keys, with wide keys, the editor underneath and a live preview of your phone.

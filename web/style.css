@@ -602,13 +602,13 @@ body.kb-open #kb-hide { display: block; }
 /* Run: wide keys, icon in a well, the name and what the PC is doing with it */
 #tab-macros .macro-grid { grid-template-columns: 1fr 1fr; touch-action: pan-y; }
 #tab-macros .macro { aspect-ratio: auto; min-height: 76px; padding: 12px; flex-direction: row; align-items: center; gap: 10px; border-radius: 18px; }
-#tab-macros .macro > svg { flex: none; width: 40px; height: 40px; margin: 0; padding: 9px; border-radius: 12px; background: var(--panel); }
+:is(#tab-macros .macro, .macro.lifted) > svg { flex: none; width: 40px; height: 40px; margin: 0; padding: 9px; border-radius: 12px; background: var(--panel); }
 .macro-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .macro-state { font-size: var(--fs-xs); color: var(--muted); }
 .macro-state:empty { display: none; }
 #tab-macros .macro[data-state] .macro-state { color: var(--muted); }
 #tab-macros .macro[data-state="on"] .macro-state, #tab-macros .macro[data-state="live"] .macro-state { color: var(--accent); }
-#tab-macros .macro[data-state="live"] > svg { background: var(--accent); color: var(--on-accent); }
+:is(#tab-macros .macro, .macro.lifted)[data-state="live"] > svg { background: var(--accent); color: var(--on-accent); }
 #tab-macros .macro-add { justify-content: center; }
 #tab-macros .macro-add > svg { background: none; }
 .macro-grid.editing .macro[data-id] { outline: 1px dashed var(--line-strong); outline-offset: -4px; touch-action: none; }

@@ -1,38 +1,75 @@
-/* Frosted glass, phone only (the PC window loads style.css alone). Blur sits on the chrome that floats over
-   content; keys are tinted and translucent without blur, so dozens of them stay cheap on a phone. */
+/* Liquid glass, clear; "Tinted glass" (Colour) puts the accent into it. Phone, iOS app and PC window share it.
+   A browser cannot bend light through glass, so this is see-through blur, a bright rim and colour behind. */
 body {
-  --glass-key: color-mix(in srgb, var(--k1) 72%, transparent);
-  --glass-slab: color-mix(in srgb, var(--slab) 62%, transparent);
-  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.04);
-  --blur: blur(20px) saturate(1.5);
+  --glass-key: color-mix(in srgb, #fff 7%, transparent);
+  --glass-slab: color-mix(in srgb, #fff 5%, transparent);
+  --glass-edge: inset 1px 1px 0 rgb(255 255 255 / 0.3), inset -1px -1px 0 rgb(255 255 255 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 6px 18px rgb(0 0 0 / 0.22);
   --backdrop:
-    radial-gradient(120% 55% at 0% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
-    radial-gradient(120% 60% at 100% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    radial-gradient(75% 40% at 0% 22%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 75%),
+    radial-gradient(90% 45% at 100% 72%, color-mix(in srgb, var(--accent) 27%, transparent), transparent 75%),
+    radial-gradient(70% 30% at 5% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 75%),
     var(--bg);
+  --muted: color-mix(in srgb, var(--text) 82%, var(--bg)); /* colour behind the glass eats contrast: give it back */
   --fill: var(--glass-key);
   --panel: var(--glass-slab);
   --edge-hi: var(--glass-edge);
   --depth: var(--glass-edge);
 }
 body.tinted {
-  --glass-key: color-mix(in srgb, color-mix(in srgb, var(--accent) 7%, var(--k1)) 72%, transparent);
-  --muted: color-mix(in srgb, var(--text) 90%, var(--bg)); /* the tint eats contrast: give it back */
-  --glass-slab: color-mix(in srgb, color-mix(in srgb, var(--accent) 6%, var(--slab)) 68%, transparent);
+  --glass-key: color-mix(in srgb, var(--accent) 17%, transparent);
+  --glass-slab: color-mix(in srgb, var(--accent) 11%, transparent);
+  --muted: color-mix(in srgb, var(--text) 92%, var(--bg));
 }
-:root[data-theme="linen"] body { --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(93 84 76 / 0.08); }
+:root[data-theme="linen"] body {
+  --glass-key: rgb(255 255 255 / 0.5);
+  --glass-slab: rgb(255 255 255 / 0.36);
+  --glass-edge: inset 1px 1px 0 rgb(255 255 255 / 0.8), inset 0 0 0 1px rgb(93 84 76 / 0.1), 0 6px 18px rgb(64 40 20 / 0.12);
+  --muted: var(--text);
+}
+:root[data-theme="linen"] body.tinted { --glass-key: color-mix(in srgb, var(--accent) 12%, rgb(255 255 255 / 0.5)); --accent: #7d3608; }
 
-/* one surface language: trackpad, cards, switches */
-.slab, .pad.slim, .seg, #tab-macros .chips { background-color: var(--panel); box-shadow: var(--glass-edge); }
-#tabs, #mini, #install, #toast, .sheet, #status {
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-edge);
+/* one surface language: trackpad, cards, switches, keys */
+.slab, .pad.slim, .seg, #tab-macros .chips, .panel { background-color: var(--panel); box-shadow: var(--glass-edge); }
+#tabs, #mini, #install, #toast, #status, .slab, .seg, #tab-macros .chips, .panel, .macro, .tabs {
+  -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8); /* literal: older iOS ignores var() here */
 }
-.sheet { background: color-mix(in srgb, var(--slab) 84%, transparent); }
-#toast, #status { background: color-mix(in srgb, var(--k1) 82%, transparent); }
+#tabs, #mini, #install, #toast, #status { box-shadow: var(--glass-edge); }
+
+/* what floats over content is thicker, so text on it stays readable */
+.sheet, .help {
+  -webkit-backdrop-filter: blur(32px) saturate(1.8); backdrop-filter: blur(32px) saturate(1.8);
+  background: color-mix(in srgb, var(--slab) 74%, transparent); box-shadow: var(--glass-edge);
+}
+#toast, #status, .sheet.menu { background: color-mix(in srgb, var(--k1) 80%, transparent); }
+
+/* sheets: a bar to pull down */
+.overlay .sheet:not(.menu), #confirm .sheet { position: relative; padding-top: 26px; touch-action: pan-x pan-y; }
+.overlay .sheet:not(.menu)::before, #confirm .sheet::before {
+  content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--muted); opacity: 0.6;
+}
+.sheet.dragged { transition: none; animation: none; }
+
+/* long press: the key lifts, its menu floats beside it */
+.sheet.menu {
+  position: fixed; width: 250px; padding: 0; gap: 0; border-radius: 14px; overflow: hidden; animation: pop 180ms var(--spring);
+}
+.sheet.menu h2, .sheet.menu .sheet-err, .sheet.menu .sheet-hint { display: none; }
+.sheet.menu .sheet-actions { flex-direction: column; gap: 0; }
+.sheet.menu button { flex: none; min-height: 50px; text-align: left; padding: 0 16px; border-radius: 0; background: none; box-shadow: none; }
+.sheet.menu button + button { border-top: 1px solid var(--line); }
+.lifted { position: fixed; margin: 0; pointer-events: none; transform: scale(1.04); background: color-mix(in srgb, var(--k1) 85%, transparent); }
+@keyframes pop { from { transform: scale(0.85); opacity: 0; } }
+
+/* grouped settings under a large title */
+.large-title { margin: 4px 4px 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.item > svg:first-child { box-sizing: content-box; width: 20px; height: 20px; padding: 5px; border-radius: 8px; background: var(--fill); color: var(--accent); }
 
 @media (prefers-reduced-transparency: reduce) {
   body { --glass-key: var(--k1); --glass-slab: var(--slab); }
-  #tabs, #mini, #install, #toast, .sheet, #status { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .sheet { background: var(--slab); }
+  #tabs, #mini, #install, #toast, #status, .slab, .seg, #tab-macros .chips, .panel, .macro, .tabs, .sheet, .help { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sheet, .help { background: var(--slab); }
 }
-/* the day theme has the least room to spare */
-:root[data-theme="linen"] body.tinted { --glass-key: color-mix(in srgb, var(--k1) 50%, var(--bg)); --accent: #7d3608; }
+
+@media (orientation: landscape) and (max-height: 500px) { .large-title { display: none; } }
+@media (max-height: 700px) { .large-title { font-size: 24px; } }
+@media (max-height: 660px) { .large-title { display: none; } }
