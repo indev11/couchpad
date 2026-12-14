@@ -4,7 +4,8 @@ import threading
 
 import pytest
 
-from pcremote import admin, secure
+pytest.importorskip("msvcrt")  # the helper is Windows only
+from pcremote import admin, secure  # noqa: E402
 
 windows = pytest.mark.skipif(sys.platform != "win32", reason="Windows named pipes")
 

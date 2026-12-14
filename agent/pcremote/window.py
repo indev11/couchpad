@@ -43,7 +43,7 @@ def paint_icon(hwnd: int, theme: str) -> None:
 EDGE = 4  # the strip left above the page, at 96 dpi: it resizes the window from the top
 # WM_SYSCOMMAND: posted, so it is safe from any thread and keeps Windows' own animations
 COMMANDS = {"minimize": 0xF020, "maximize": 0xF030, "restore": 0xF120, "close": 0xF060}
-WNDPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+WNDPROC = getattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE)(ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
 _procs = []  # Windows calls these for as long as the window lives
 
 

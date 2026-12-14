@@ -20,3 +20,9 @@ def test_wake_info_is_none_without_a_mac_or_a_real_network(monkeypatch):
     _adapters(monkeypatch, None)
     monkeypatch.setattr(netinfo, "_adapter_ips", lambda: ["10.0.0.5"])
     assert netinfo.wake_info() is None
+
+
+def test_without_windows_the_hello_does_not_wait_for_an_address_lookup(monkeypatch):
+    monkeypatch.setattr(netinfo, "_windows_adapters", lambda run=None: None)
+    monkeypatch.setattr(netinfo, "networks", lambda: (_ for _ in ()).throw(AssertionError("looked up")))
+    assert netinfo.wake_info() is None

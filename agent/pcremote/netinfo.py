@@ -127,8 +127,11 @@ def lan_addresses() -> list[str]:
 
 def wake_info() -> dict | None:
     """What a phone needs to wake this PC: {mac, broadcast} of the best network, or None where unknown."""
+    rows = _windows_adapters()
+    if not rows:  # only Windows tells us a MAC; do not look up addresses for nothing, it takes seconds on some Macs
+        return None  # and the phone gives up on a slow hello
     best = next(iter(networks()), None)
-    row = next((r for r in _windows_adapters() or [] if best and r["ip"] == best["ip"]), None)
+    row = next((r for r in rows if best and r["ip"] == best["ip"]), None)
     if not row or best["kind"] not in ("lan", "bridged"):
         return None
     mac = str(row.get("mac", "")).replace("-", ":").upper()
