@@ -28,23 +28,23 @@ No account, no cloud, no telemetry. Free and open source.
 > HTTPS is optional: open `/setup` on the phone. Do not use Couchpad on public or shared Wi-Fi. Details in
 > [SECURITY.md](SECURITY.md).
 
-## ✨ Features
+## Features
 
 | Feature | What it does |
 |---|---|
-| 🖱️ **Trackpad and keyboard** | Move, click, scroll and type from the couch |
-| 🎵 **Media remote** | Playback and volume, with a now playing screen |
-| 🎛️ **Run screen** | Your own keys for shortcuts and commands, in pages within thumb reach |
-| 📽️ **Presentation remote** | Next, previous, black screen, timer, pointer |
-| 🔊 **Volume mixer** <sub>Windows</sub> | Volume per program |
-| 🪟 **Window switcher** <sub>Windows</sub> | Switch to or close open windows |
-| 📨 **Send to PC** <sub>Windows</sub> | Send a link or text to the computer |
-| 🎥 **OBS** <sub>Windows</sub> | Scene, record and stream buttons |
-| 🔒 **HTTPS** <sub>optional</sub> | Encrypts the browser version once you set it up |
-| 🔑 **Permission prompts and lock screen** <sub>Windows, optional</sub> | Trackpad and keyboard work there too. Read [SECURITY.md](SECURITY.md) first |
-| 🎨 **Themes** | Six colours, liquid glass clear or tinted |
+| **Trackpad and keyboard** | Move, click, scroll and type from the couch |
+| **Media remote** | Playback and volume, with a now playing screen |
+| **Run screen** | Your own keys for shortcuts and commands, in pages within thumb reach |
+| **Presentation remote** | Next, previous, black screen, timer, pointer |
+| **Volume mixer** <sub>Windows</sub> | Volume per program |
+| **Window switcher** <sub>Windows</sub> | Switch to or close open windows |
+| **Send to PC** <sub>Windows</sub> | Send a link or text to the computer |
+| **OBS** <sub>Windows</sub> | Scene, record and stream buttons |
+| **HTTPS** <sub>optional</sub> | Encrypts the browser version once you set it up |
+| **Permission prompts and lock screen** <sub>Windows, optional</sub> | Trackpad and keyboard work there too. Read [SECURITY.md](SECURITY.md) first |
+| **Themes** | Six colours, liquid glass clear or tinted |
 
-## 💻 What works where
+## What works where
 
 | | Status |
 |---|---|
@@ -53,7 +53,7 @@ No account, no cloud, no telemetry. Free and open source.
 | Phone: any modern browser | Web app, nothing to install |
 | Phone: iPhone app, Android app | In [releases](https://github.com/indev11/couchpad/releases/latest) for sideloading ([mobile/](mobile/README.md)). Not in any store |
 
-## 📦 Install on Windows
+## Install on Windows
 
 Download `Couchpad-Setup.exe` from the [latest release](https://github.com/indev11/couchpad/releases/latest).
 
@@ -66,7 +66,7 @@ Download `Couchpad-Setup.exe` from the [latest release](https://github.com/indev
 
 <a name="run-from-source"></a>
 
-## 🛠️ Run from source
+## Run from source
 
 <details>
 <summary>Windows, macOS and Linux commands (Python 3.11 or later)</summary>
@@ -105,7 +105,7 @@ Building the Windows installer: [packaging/](packaging/README.md).
 
 </details>
 
-## 🔌 Phone cannot connect
+## Phone cannot connect
 
 <details>
 <summary>Seven things to check</summary>
@@ -133,7 +133,7 @@ Building the Windows installer: [packaging/](packaging/README.md).
 
 </details>
 
-## 🚧 Limits
+## Limits
 
 - Local network only: no relay and no remote access of its own.
 - No screen viewing. It is a remote control, not a remote desktop.
@@ -141,7 +141,7 @@ Building the Windows installer: [packaging/](packaging/README.md).
   windows (Task Manager and the like) work with the installer's administrator box ticked (the default); without it
   the phone says why nothing moves.
 
-## 📚 More
+## More
 
 - [Reference](docs/reference.md): desktop window, macros, config, command line.
 - [Store requirements](docs/app-store.md): what publishing the iPhone app would take.
