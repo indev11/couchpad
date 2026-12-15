@@ -1,6 +1,6 @@
-One Run screen replaces Macros and Deck mode, the PC window is redesigned with its own title bar, and there are two opt-in extras: HTTPS, and typing on permission prompts and the lock screen.
-
-**Gone:** Deck mode, app icons on keys and your own key pictures. "Keep screen on in Run" replaces the Deck switch.
+Liquid glass on the phone, the iPhone and Android apps and the PC window: clear by default, Tinted under Colour.
+Pull a sheet down to close it, hold a key for a menu, and Settings has a large title. A held key now keeps its
+icon beside the label.
 
 | File | What it is |
 |---|---|

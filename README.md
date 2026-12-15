@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/icon-192.png?v=0.6.0" alt="" width="96">
+<img src="web/icon-192.png?v=0.6.1" alt="" width="96">
 
 # Couchpad
 

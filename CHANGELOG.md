@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 (15 December 2026)
 
 - Liquid glass on the phone, the iPhone app and the PC window, clear by default with Tinted under Colour.
 - Pull a sheet down to close it, hold a key for a menu, and Settings has a large title.
+- Fixed: a key lifted by its hold menu keeps its icon beside the label.
 
 ## 0.6.0 (14 December 2026)
 
