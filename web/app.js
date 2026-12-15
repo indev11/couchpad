@@ -147,7 +147,7 @@ function onMessage(m, host) {
     needsPin = false;
     authed = true;
     $("#pair").hidden = true;
-    $("#pc-addr").textContent = demo ? "Demo" : host;
+    $("#pc-addr").textContent = demo ? "Living-room PC" : host;
     setStatus("ok");
     const features = m.features || []; // an older PC program lists none
     extras.features(features);

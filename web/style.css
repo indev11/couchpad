@@ -44,7 +44,7 @@
   --line-strong: rgb(var(--glow) / 0.3);
   --edge-hi: 0 0 transparent; --depth: 0 0 transparent; --depth-press: 0 0 transparent; --recess: 0 0 transparent; --shadow: 0 0 transparent;
   --lit: var(--k1); --lit-shadow: 0 0 transparent;
-  --c-accent: var(--accent);
+  --c-accent: var(--text);
   /* the logo: tile, trackpad, dot */
   --mark-tile: var(--slab);
   --mark-pad: var(--k1);
@@ -66,7 +66,7 @@
   --tap: 44px;
   --tap-lg: 56px;
   --gap: 8px;
-  --edge: 14px;
+  --edge: 16px;
   /* motion: transform/opacity only */
   --dur: 140ms;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -105,7 +105,7 @@ button.ghost, button.ghost:active:not(:disabled) { background: none; box-shadow:
 input { font-family: inherit; }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 svg.fill { fill: currentColor; }
-h2 { margin: 12px 4px 0; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+h2 { margin: 12px 4px -4px; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
 p { margin: 0; }
 .muted { color: var(--muted); }
 .hint { margin: 4px 4px 0; font-size: var(--fs-sm); color: var(--muted); }
@@ -215,7 +215,7 @@ body.kb-open .tab { padding-bottom: 8px; }
 /* Spotify: a big now-playing panel; the art is our colours (the PC sends no cover) */
 .np-head { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .np-art {
-  flex: 1; min-height: 0; overflow: hidden; border-radius: var(--r-lg); display: grid; place-items: center; color: var(--muted);
+  flex: 0 1 220px; min-height: 0; overflow: hidden; border-radius: var(--r-lg); display: grid; place-items: center; color: var(--muted);
   background: var(--k1);
 }
 .np-art svg { width: 64px; height: 64px; opacity: 0.75; }
@@ -249,7 +249,7 @@ body.kb-open .tab { padding-bottom: 8px; }
 .round svg { width: 20px; height: 20px; }
 .device { flex: none; padding: var(--edge); display: flex; flex-direction: column; gap: 16px; }
 .device-top { display: flex; align-items: center; gap: 12px; }
-.device-ic { flex: none; width: 48px; height: 48px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--fill); box-shadow: inset 0 1px 0 var(--rim); }
+.device-ic { flex: none; width: 48px; height: 48px; border-radius: var(--r-md); display: grid; place-items: center; }
 .device-name { flex: 1; min-width: 0; }
 .device-name .figure { font-size: var(--fs-lg); }
 .device-state { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
@@ -602,7 +602,7 @@ body.kb-open #kb-hide { display: block; }
 /* Run: wide keys, icon in a well, the name and what the PC is doing with it */
 #tab-macros .macro-grid { grid-template-columns: 1fr 1fr; touch-action: pan-y; }
 #tab-macros .macro { aspect-ratio: auto; min-height: 76px; padding: 12px; flex-direction: row; align-items: center; gap: 10px; border-radius: 18px; }
-:is(#tab-macros .macro, .macro.lifted) > svg { flex: none; width: 40px; height: 40px; margin: 0; padding: 9px; border-radius: 12px; background: var(--panel); }
+:is(#tab-macros .macro, .macro.lifted) > svg { flex: none; width: 40px; height: 40px; margin: 0; padding: 7px; border-radius: 12px; }
 .macro-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .macro-state { font-size: var(--fs-xs); color: var(--muted); }
 .macro-state:empty { display: none; }
@@ -610,7 +610,7 @@ body.kb-open #kb-hide { display: block; }
 #tab-macros .macro[data-state="on"] .macro-state, #tab-macros .macro[data-state="live"] .macro-state { color: var(--accent); }
 :is(#tab-macros .macro, .macro.lifted)[data-state="live"] > svg { background: var(--accent); color: var(--on-accent); }
 #tab-macros .macro-add { justify-content: center; }
-#tab-macros .macro-add > svg { background: none; }
+
 .macro-grid.editing .macro[data-id] { outline: 1px dashed var(--line-strong); outline-offset: -4px; touch-action: none; }
 .macro-grid .macro.dragging { z-index: 2; pointer-events: none; opacity: 0.85; transition: none; }
 
