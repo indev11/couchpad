@@ -1,6 +1,5 @@
-Liquid glass on the phone, the iPhone and Android apps and the PC window: clear by default, Tinted under Colour.
-Pull a sheet down to close it, hold a key for a menu, and Settings has a large title. A held key now keeps its
-icon beside the label.
+A calmer look on the phone, the iPhone and Android apps and the PC window: one soft light at the top instead of colour blobs,
+bare icons instead of tinted squares, and the accent colour only on what is selected or running. Liquid glass, pull-down sheets and hold menus from 0.6.1 stay.
 
 | File | What it is |
 |---|---|

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2 (15 December 2026)
+
+- Calmer look: one soft light at the top instead of colour blobs, bare icons instead of tinted squares, accent only for what is selected or running, 16 px side margins.
+- The demo shows a PC name instead of "Demo".
+
 ## 0.6.1 (15 December 2026)
 
 - Liquid glass on the phone, the iPhone app and the PC window, clear by default with Tinted under Colour.
