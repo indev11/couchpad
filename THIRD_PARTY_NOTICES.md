@@ -42,7 +42,7 @@ from source with your own copy installed. The LGPL-3.0 text is at https://www.gn
 
 ## Website
 
-Inter and JetBrains Mono fonts, SIL Open Font License 1.1 ([site/fonts/OFL.txt](site/fonts/OFL.txt)).
+Instrument Sans, Figtree and JetBrains Mono fonts, SIL Open Font License 1.1 ([site/fonts/](site/fonts/)).
 
 ## Names
 
